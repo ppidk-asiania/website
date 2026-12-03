@@ -36,6 +36,7 @@ import { createCronRoute, CRON_JOBS } from "./cron";
 import { createChapterRecords } from "./chapter-records";
 import { createDashboard } from "./dashboard";
 import { createEventActions } from "./events";
+import { createEventFeedImport } from "./event-feeds";
 import { createEventRegistrationActions } from "./event-registration";
 import { createFinanceActions } from "./finance";
 import { createFormActions } from "./forms";
@@ -733,6 +734,15 @@ export const auditLogActions = lazyEnv(() =>
   }),
 );
 
+const eventFeedImport = lazyEnv(() =>
+  createEventFeedImport({
+    chapters: () => adminStores().chapters.listForAdmin(),
+    feeds: adminStores().eventFeeds,
+    fetchImpl: fetch,
+    now: () => new Date(),
+  }),
+);
+
 export const cronRoute = lazyEnv(() =>
   createCronRoute({
     secret: getAdminEnv().CRON_SECRET,
@@ -751,6 +761,7 @@ export const cronRoute = lazyEnv(() =>
       "zoom-rooms": () => zoomActions().retryRooms(),
       "recording-archive": () => recordingArchive()(),
       "deadline-reminders": () => deadlineReminders()(),
+      "event-feeds": () => eventFeedImport()(),
       "ai-jobs": () => analysisActions().runNext(),
       jobs: () => jobRunner()(),
     },
@@ -1479,6 +1490,7 @@ export const adminReads = {
   seats: (uid: string) => adminStores().appointments.activeSeats(uid),
   listUnitDocuments: (periodId: string) => adminStores().unitDocuments.listForPeriod(periodId),
   listChapters: () => adminStores().chapters.listForAdmin(),
+  listEventFeeds: () => adminStores().eventFeeds.list(),
   getChapter: (id: string) => adminStores().chapters.get(id),
   chapterOfficers: (id: string) => adminStores().chapterRecords.officers(id),
   chapterReports: (id: string) => adminStores().chapterRecords.reportsOf(id),

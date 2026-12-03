@@ -17,6 +17,7 @@ export const COLLECTIONS = [
   "content",
   "contentSlugs",
   "eventCounters",
+  "eventFeeds",
   "eventRegistrations",
   "eventSlugs",
   "events",

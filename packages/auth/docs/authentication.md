@@ -108,6 +108,10 @@ sign in: POST /api/passkeys/login-options → browser signs → POST /api/passke
   code (it is not used for recovery or notices yet). A new _primary_ address is set on the
   sign-in account only after its code is right (`changeEmail` also ends every session, so the person signs in
   again). An unverified primary address proves itself with the same code.
+- **WhatsApp number**: the same code flow with `kind: "whatsapp"` (the code is sent to the number
+  through the WhatsApp channel; needs a saved member profile). The right code saves the number on
+  the profile as verified (`verifyWhatsapp`, audited); a number verified on another account is
+  refused (`whatsapp_taken`). One code waits at a time, e-mail or WhatsApp.
 - **Disconnect Google**: removes the Google link (`unlinkProvider`), refused when Google is the
   only way in.
 - **Delete account** (anonymise, decided 27 Nov 2026): typed "DELETE ACCOUNT"; refused while the

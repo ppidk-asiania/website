@@ -73,21 +73,16 @@ event stays reachable and says so (with the reason). Once an event is past the r
 to "This event has ended", with the final attendance, its note, the recap link and the album's first
 photos when they are filled in (step N1.1).
 
-**Events from other PPI websites**: `/events` lists the events of every row of `EVENT_SOURCES`
-(`src/server/external-events.ts`) together with our own, in one list (`listedEvents` in
-`src/server/events.ts`, newest first): the same cards, type chips, search, PPI and date filters and
-pages. A source's events belong to the chapter whose country code matches the source's
-`countryCode` (PPI Tiongkok: `CN`), so they show under that PPI in the filter. Such an event keeps its source's time zone, its type is mapped onto ours (`meetup` is a meeting,
-an unknown type is general), it has no image, and its card links to its page on that site instead of
-`/events/[slug]` (its id and slug are `<source>:<id>`, so they never clash with ours). Each source is
-fetched on the server (5 s timeout, 3 MB cap, each item checked with zod) and cached for hours on its
-own (`externalEvents`, tag `external-events`). When a site is down, slow or redesigned its events are
-left out, the warning `external_events_failed` is logged and the fetch is tried again after a few
-minutes; our own events are not affected. PPI Tiongkok has no feed: `parseNextEventsPage` reads the
-`events` list its Next.js page embeds, so a redesign there shows up as that warning. To add a PPI
-website add a row (id, name, events page, time zone, `parse`); a site with another format (a JSON feed,
-say) needs its own `parse`. Home and the highlights still show our own events only. Tests:
-`tests/unit/external-events.test.ts`.
+**Events from national PPI websites**: `/events` lists the events the daily import stored for the
+PPIs (admin cron job `event-feeds`, collection `eventFeeds`) together with our own, in one list
+(`listedEvents` in `src/server/events.ts`, newest first, cached for minutes, tag `event-feeds`): the
+same cards, type chips, search, PPI and date filters and pages. The page never contacts another
+site. An imported event belongs to its PPI (`chapterId`), keeps its own time zone, has no image, and
+its card links to its page on that site (or the PPI's website; no link when it has neither) instead of
+`/events/[slug]`; its id and slug are `<chapter id>:<feed id>`, so they never clash with ours
+(`toExternalEvent` in `src/server/external-events.ts`). How the import works:
+`packages/domain/docs/organization.md` → Events feed. Home and the highlights still show our own
+events only. Tests: `tests/unit/external-events.test.ts`.
 
 **Gallery**: `/gallery` shows one card per published album (cover, event title, photo count),
 filtered like `/events`: the event-type chips, the period, a search and "PPI Negara"
@@ -142,8 +137,8 @@ Rules: `packages/domain/docs/documents.md` → Certificates (D5) → Pickup.
 **Settings** (`/settings/profile|account|certificates|signature`, `src/app/settings/settings-shell.tsx`): one page per tab,
 tabs on the left. The old `/account`, `/account/profile` and `/account/signature` redirect there
 (`next.config.ts`), so links in e-mails already sent keep working. Black page, light cards and
-fields (`globals.css` "Settings"). Profile is always the editable form (dark cards, one **Save Changes**), followed by proof and graduation once the profile is complete (not on a `?next=` return). Account:
-Google, primary and backup e-mail, WhatsApp verification (card under the backup e-mail), passkeys (add/rename/delete) and Danger Zone — see
+fields (`globals.css` "Settings"). Profile is always the editable form (dark cards: Profile Information, Education, Address abroad, Address in Indonesia, Emergency Contact, Time zone; one full-width **Save Changes**), with the student-proof upload (an admin-style drop zone: the file is sent on pick, the preview then replaces it with a round pencil button to swap it; the optional student card appears after the main file) and the graduation row as the last rows of the **Education** card once the profile is complete (not on a `?next=` return; the page passes them as `studyExtra`). Account:
+Google, primary and backup e-mail, WhatsApp verification (card under the backup e-mail: add the number, a code arrives on WhatsApp), passkeys (add/rename/delete) and Danger Zone — see
 `packages/auth/docs/authentication.md` "Own account settings". Certificates show "not switched on"
 when `SUBSCRIBER_HASH_SECRET`/`LINK_SIGNING_SECRET`/`ADMIN_URL` are missing instead of failing.
 
@@ -285,7 +280,7 @@ back and keeps settling it flat until its title bar is 90% of the way up the scr
 other scrolling effects", dark cinematic look chosen): one dark scroll story (`.site-about__story`, black/maroon,
 light Poppins display type, gold accents) that fades into the cream page above the AD/ART section, which is
 unchanged. Chapters, top to bottom: **hero** (full screen: only the bold h1 `about.title`, centred, over a huge outline "ASIANIA", a maroon glow and a grid floor,
-"scroll to explore" cue `about.scrollCue`); **Profil** (no heading: the short `about.profilParagraphs` text set like VISI, same size, pinned while its words light up one by one, with extra white space below before the next chapter); **Tally** (`.site-about__tally`, pinned full screen: the number of active chapters, `activeChapters()`, counts up from 0 as the
+"scroll to explore" cue `about.scrollCue`); **Profil** (no heading: the short `about.profilParagraphs` text set like VISI, same size, pinned while its words light up one by one; the Tally follows with no gap); **Tally** (`.site-about__tally`, pinned full screen: the number of active chapters, `activeChapters()`, counts up from 0 as the
 visitor scrolls, as a very large bold outline (`--story-size-count`) centred on the screen (the section is exactly one screen tall), with `about.countriesHeading` + `about.countriesRegion` centred under it; hidden when there are no chapters; the title then travels to the title of the PPI Country section, see below); **PPI Country** (`about.countriesHeading` + `about.countriesRegion` pinned (sticky) on the left from 64rem up, the logos of `activeChapters()` on the right, one per row, alternately at the left and right edge of their column on a white tile; a chapter without a logo is skipped and the section is hidden when none has one); **Kolaborasi** (title and three cards); **VISI** (one
 large statement, one span per word); **MISI** (heading `about.missionHeading`, "Our Mission" / "Misi Kami"; two halves: on the left the title centred over the huge `AKSI` (`.site-about__aksi`, one span per initial, `--story-size-aksi`; the lit letter is also slightly larger), on the right `.site-about__missions`, one block per A—K—S—I point, split at
 the first colon into the initial, the slogan in `<strong>` and the text; below 64rem the two halves are stacked); **Struktur** (`OrgChart`, `src/components/org-chart.tsx`: the 14 units of the structure as buttons, who reports to whom in `PARENT`, names in `about.org.names`

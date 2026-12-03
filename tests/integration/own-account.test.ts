@@ -67,7 +67,6 @@ const profileInput = {
     countryCode: "JP",
   },
   addressIndonesia: { line1: "Jl. Merdeka 10", city: "Kota Bandung", province: "Jawa Barat" },
-  whatsappNumber: "+6281111111111",
   emergencyContact: { phone: "+6281222222222" },
   timezone: "Asia/Tokyo",
 };
@@ -107,6 +106,25 @@ const account = () =>
     now: () => now,
     securityEvent: (event) => events.push(`${event.actorId}:${event.type}`),
   });
+const saveProfile = (uid: string) =>
+  createSqlMemberProfileStore(db()).save(
+    {
+      ...profileInput,
+      id: uid,
+      userId: uid,
+      email: `${uid}@gmail.com`,
+      consent: { privacyPolicyVersion: PRIVACY_POLICY_VERSION, consentedAt: now },
+      chapterId: null,
+      graduation: { on: null, markedBy: null },
+      whatsappNumber: null,
+      whatsappVerifiedAt: null,
+      version: 1,
+      createdAt: now,
+      updatedAt: now,
+      deletedAt: null,
+    },
+    null,
+  );
 const sentCode = () =>
   /code: (\d{6})/.exec((send.mock.lastCall?.[0] as { text: string }).text)?.[1];
 
@@ -322,27 +340,81 @@ describe("disconnecting Google", () => {
   });
 });
 
+describe("WhatsApp verification", () => {
+  const number = "+6281234567890";
+  const ask = (who = siti) => account().requestCode(who, { kind: "whatsapp", number });
+
+  it("sends the code to the number and saves it as verified on the profile", async () => {
+    await saveProfile("siti");
+    expect(await ask()).toEqual({ ok: true, email: number });
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({ channel: "whatsapp", to: number }),
+      `whatsapp-code:siti:${later(EMAIL_CODE_TTL_MS).getTime()}`,
+    );
+    expect(sentCode()).toBe("000042");
+    expect(await account().confirmCode(siti, { code: "000042" })).toEqual({
+      ok: true,
+      kind: "whatsapp",
+    });
+    const profile = await createSqlMemberProfileStore(db()).findByUserId("siti");
+    expect(profile).toMatchObject({ whatsappNumber: number, whatsappVerifiedAt: now, version: 2 });
+    expect((await emails().get("siti"))?.pending).toBeNull();
+    expect(events).toEqual([]);
+  });
+
+  it("takes international numbers only, and not one that is already verified", async () => {
+    await saveProfile("siti");
+    expect(await account().requestCode(siti, { kind: "whatsapp", number: "0812" })).toEqual({
+      ok: false,
+      error: "invalid",
+    });
+    expect(send).not.toHaveBeenCalled();
+    await ask();
+    await account().confirmCode(siti, { code: "000042" });
+    expect(await ask()).toEqual({ ok: false, error: "whatsapp_same" });
+  });
+
+  it("needs a saved profile, a recent sign-in and stays within the daily limit", async () => {
+    expect(await ask()).toEqual({ ok: false, error: "profile" });
+    await saveProfile("siti");
+    expect(await ask(stale)).toEqual({ ok: false, error: "reauthenticate" });
+    limited = [number];
+    expect(await ask()).toEqual({ ok: false, error: "limit" });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("says so when WhatsApp could not send the code", async () => {
+    await saveProfile("siti");
+    send.mockResolvedValueOnce("failed");
+    expect(await ask()).toEqual({ ok: false, error: "failed" });
+  });
+
+  it("refuses a number another member verified, and a profile deleted meanwhile", async () => {
+    await saveProfile("siti");
+    await saveProfile("budi");
+    await ask({ ...siti, uid: "budi" });
+    await account().confirmCode({ ...siti, uid: "budi" }, { code: "000042" });
+    codes = [7];
+    await ask();
+    expect(await account().confirmCode(siti, { code: "000007" })).toEqual({
+      ok: false,
+      error: "whatsapp_taken",
+    });
+    codes = [8];
+    await account().requestCode(siti, { kind: "whatsapp", number: "+6289999999999" });
+    await createSqlMemberProfileStore(db()).remove("siti", now);
+    expect(await account().confirmCode(siti, { code: "000008" })).toEqual({
+      ok: false,
+      error: "profile",
+    });
+  });
+});
+
 describe("deleting the account", () => {
   const seed = async () => {
     await users().recordSignIn({ uid: "siti", email: "siti@gmail.com", name: "Siti" }, now);
     const profiles = createSqlMemberProfileStore(db());
-    await profiles.save(
-      {
-        ...profileInput,
-        id: "siti",
-        userId: "siti",
-        email: "siti@gmail.com",
-        consent: { privacyPolicyVersion: PRIVACY_POLICY_VERSION, consentedAt: now },
-        chapterId: null,
-        graduation: { on: null, markedBy: null },
-        whatsappVerifiedAt: null,
-        version: 1,
-        createdAt: now,
-        updatedAt: now,
-        deletedAt: null,
-      },
-      null,
-    );
+    await saveProfile("siti");
     await profiles.updateProof("siti", () => ({
       studentProof: {
         main: { path: "members/proofs/siti/main.png", type: "png" },

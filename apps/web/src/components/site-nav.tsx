@@ -1,7 +1,17 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { Suspense, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import {
+  Suspense,
+  useCallback,
+  useEffect,
+  useId,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type SyntheticEvent,
+} from "react";
 
 type Link = readonly [href: string, text: string];
 
@@ -44,24 +54,56 @@ function NavMenu({
 }: Props & { pathname: string }) {
   const [collapsed, setCollapsed] = useState(false);
   const [open, setOpen] = useState(false);
+  // The sliding underline: shown under the hovered/focused link, parked under the current page's link otherwise (the
+  // CSS mark on that link is the resting underline, so it is there before this script runs). It animates only after
+  // the first placement, so a page load does not sweep it in from the left.
+  const [line, setLine] = useState({ x: 0, w: 0, on: false });
+  const [ready, setReady] = useState(false);
   const rootRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const moreRef = useRef<HTMLButtonElement>(null);
   const burgerRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
 
+  const place = useCallback((li: HTMLElement | null, on: boolean) => {
+    setLine((value) =>
+      li ? { x: li.offsetLeft, w: li.offsetWidth, on } : { ...value, on: false },
+    );
+  }, []);
+  const restLine = useCallback(
+    () =>
+      place(
+        listRef.current?.querySelector('[aria-current="page"], [data-current]')?.closest("li") ??
+          null,
+        false,
+      ),
+    [place],
+  );
+
+  useLayoutEffect(() => {
+    restLine();
+  }, [pathname, restLine]);
+
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(frame);
+  }, []);
+
   // The inline list keeps its natural width (hidden when collapsed), so it is measured in both modes.
   useLayoutEffect(() => {
     const root = rootRef.current;
     const list = listRef.current;
     if (!root || !list) return;
-    const measure = () => setCollapsed(list.offsetWidth > root.clientWidth);
+    const measure = () => {
+      setCollapsed(list.offsetWidth > root.clientWidth);
+      restLine();
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(root);
     observer.observe(list);
     return () => observer.disconnect();
-  }, []);
+  }, [restLine]);
 
   useEffect(() => {
     if (!open) return;
@@ -99,6 +141,8 @@ function NavMenu({
     </li>
   );
   const storeItem = store && item(store);
+  const showLine = (event: SyntheticEvent) =>
+    place((event.target as HTMLElement).closest("li"), true);
 
   return (
     <nav
@@ -108,7 +152,14 @@ function NavMenu({
       data-collapsed={collapsed || undefined}
     >
       <div className="site-header__row">
-        <ul ref={listRef} className="site-header__nav">
+        <ul
+          ref={listRef}
+          className="site-header__nav"
+          onPointerOver={showLine}
+          onFocus={showLine}
+          onPointerLeave={restLine}
+          onBlur={restLine}
+        >
           {links.map(item)}
           {storeItem}
           <li>
@@ -133,6 +184,13 @@ function NavMenu({
             </button>
           </li>
         </ul>
+        <span
+          aria-hidden="true"
+          className="site-header__line"
+          data-on={line.on || undefined}
+          data-ready={ready || undefined}
+          style={{ "--x": `${line.x}px`, "--w": `${line.w}px` } as CSSProperties}
+        />
       </div>
       {collapsed && (
         <button

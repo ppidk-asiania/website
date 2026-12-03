@@ -4,8 +4,18 @@ import {
   type Chapter,
   type ChapterRegion,
   type ChapterRisk,
+  type EventFeedType,
   type SocialLink,
 } from "@website/domain/organizations";
+import { formatUtc } from "./format";
+
+/** The last import of a PPI's feed (`EventFeedState` of the `eventFeeds` store). */
+interface FeedRun {
+  readonly events: readonly unknown[];
+  readonly syncedAt: Date | null;
+  readonly attemptedAt: Date;
+  readonly error: string | null;
+}
 
 export interface ChapterItem {
   id: string;
@@ -36,6 +46,18 @@ export interface ChapterItem {
   memberCount: number;
   conditions: string[];
   risk: ChapterRisk;
+  eventsFeedUrl: string | null;
+  eventsFeedType: EventFeedType;
+  /** The last import of the feed, as one line; null before the first run. */
+  feedStatus: string | null;
+}
+
+/** "12 events, synced 2026-12-03 09:00 UTC" or "Failed 2026-12-03 10:00 UTC: HTTP 503 (…)". */
+export function feedStatusLine(feed: FeedRun): string {
+  const synced = `${feed.events.length} events, synced ${formatUtc(feed.syncedAt)}`;
+  if (feed.error === null) return synced;
+  const last = feed.syncedAt ? ` (still showing ${synced})` : "";
+  return `Failed ${formatUtc(feed.attemptedAt)}: ${feed.error}${last}`;
 }
 
 const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
@@ -47,7 +69,7 @@ function utcOffset(timeZone: string): string {
   return name === "GMT" || !name ? "UTC+00:00" : name.replace("GMT", "UTC");
 }
 
-export function toChapterItem(c: Chapter): ChapterItem {
+export function toChapterItem(c: Chapter, feed: FeedRun | null = null): ChapterItem {
   return {
     id: c.id,
     version: c.version,
@@ -77,5 +99,8 @@ export function toChapterItem(c: Chapter): ChapterItem {
     memberCount: c.memberCount,
     conditions: [...c.conditions],
     risk: c.risk,
+    eventsFeedUrl: c.eventsFeedUrl,
+    eventsFeedType: c.eventsFeedType,
+    feedStatus: feed && c.eventsFeedUrl ? feedStatusLine(feed) : null,
   };
 }

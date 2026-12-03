@@ -15,7 +15,6 @@ export const toFormValues = (p: MemberProfile | null): ProfileFormValues | null 
     estimatedGraduationYear: p.estimatedGraduationYear,
     addressAbroad: p.addressAbroad,
     addressIndonesia: p.addressIndonesia,
-    whatsappNumber: p.whatsappNumber,
     emergencyContact: p.emergencyContact,
     timezone: p.timezone,
   };

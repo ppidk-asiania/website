@@ -1,14 +1,14 @@
 import "server-only";
-import { City, Country, State } from "country-state-city";
+import data from "./locations.json";
 
-/** Countries, their provinces and cities for the address pickers (names as stored in the profile). */
-export const countryCodes = (): string[] => Country.getAllCountries().map((c) => c.isoCode);
+/** Asia and Oceania only: country code -> province -> city names, as stored in the profile.
+ *  Built by `scripts/build-locations.mjs` from `country-state-city`. */
+const LOCATIONS: Record<string, Record<string, string[]>> = data;
+
+export const countryCodes = (): string[] => Object.keys(LOCATIONS);
 
 export const provinces = (countryCode: string): string[] =>
-  State.getStatesOfCountry(countryCode).map((s) => s.name);
+  Object.keys(LOCATIONS[countryCode] ?? {});
 
-export function cities(countryCode: string, province: string): string[] {
-  const state = State.getStatesOfCountry(countryCode).find((s) => s.name === province);
-  if (!state) return [];
-  return [...new Set(City.getCitiesOfState(countryCode, state.isoCode).map((c) => c.name))];
-}
+export const cities = (countryCode: string, province: string): string[] =>
+  LOCATIONS[countryCode]?.[province] ?? [];

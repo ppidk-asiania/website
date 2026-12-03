@@ -27,7 +27,6 @@ const input = {
     countryCode: "JP",
   },
   addressIndonesia: { line1: "Jl. Merdeka No. 10", city: "Kota Bandung", province: "Jawa Barat" },
-  whatsappNumber: "+6281234567890",
   emergencyContact: { phone: "+6281111111111" },
   timezone: "Asia/Tokyo",
   consent: { privacyPolicyVersion: PRIVACY_POLICY_VERSION, accepted: true },
@@ -106,11 +105,14 @@ describe("member profile on the website (B3)", () => {
 
   it("refuses bad fields, a stale version, an old policy and anything but the own profile", async () => {
     expect(
-      await own().save(siti, { version: null, profile: { ...input, whatsappNumber: "0812" } }),
+      await own().save(siti, {
+        version: null,
+        profile: { ...input, emergencyContact: { phone: "0812" } },
+      }),
     ).toMatchObject({
       ok: false,
       error: "invalid",
-      fields: { whatsappNumber: "Use international format, e.g. +6281234567890" },
+      fields: { emergencyContact: "Use international format, e.g. +6281234567890" },
     });
     expect(
       await own().save(siti, { version: null, profile: { ...input, userId: "someone-else" } }),

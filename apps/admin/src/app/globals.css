@@ -15,7 +15,7 @@
   --tab-in: 180ms;
   --tab-swap: calc(var(--tab-out) + var(--tab-pause) + var(--tab-in));
   --admin-ease-spring: linear(0, 0.55 10%, 1.12 30%, 0.98 55%, 1.01 75%, 1);
-  --admin-page-dark: color-mix(in srgb, var(--color-brand-950) 60%, var(--color-black));
+  --admin-page-dark: color-mix(in srgb, var(--color-brand-950) 40%, var(--color-black));
 }
 
 @media (max-width: 767px) {
@@ -675,6 +675,7 @@ span.admin-nav-link {
   display: block;
   height: 100%;
   border-radius: inherit;
+  corner-shape: inherit;
   background: var(--color-primary);
 }
 
@@ -793,6 +794,7 @@ a.admin-stat-card:hover {
   border: 2px solid currentColor;
   border-right-color: transparent;
   border-radius: var(--radius-full);
+  corner-shape: round;
   animation: admin-spin 0.7s linear infinite;
 }
 
@@ -888,6 +890,7 @@ a.admin-stat-card:hover {
   gap: var(--space-1);
   padding: var(--space-0-5) var(--space-2-5);
   border-radius: var(--radius-full);
+  corner-shape: round;
   font-size: var(--text-xs);
   font-weight: var(--font-semibold);
   line-height: var(--admin-leading-badge);
@@ -898,6 +901,7 @@ a.admin-stat-card:hover {
   width: 6px;
   height: 6px;
   border-radius: var(--radius-full);
+  corner-shape: round;
   background: currentColor;
 }
 
@@ -1071,6 +1075,7 @@ a.admin-stat-card:hover {
   width: 44px;
   height: 24px;
   border-radius: var(--radius-full);
+  corner-shape: round;
   background: var(--color-brand-200);
   border: 1px solid var(--color-border-subtle);
   transition:
@@ -1086,6 +1091,7 @@ a.admin-stat-card:hover {
   width: 18px;
   height: 18px;
   border-radius: var(--radius-full);
+  corner-shape: round;
   background: var(--color-white);
   transform: translateX(20px);
   transition: transform var(--duration-base) var(--ease-out);
@@ -1235,6 +1241,7 @@ a.admin-stat-card:hover {
   inset: 0;
   border: 0;
   border-radius: inherit;
+  corner-shape: inherit;
   background: transparent;
   cursor: pointer;
 }
@@ -1264,6 +1271,7 @@ a.admin-stat-card:hover {
   top: var(--space-2);
   right: var(--space-2);
   border-radius: var(--radius-full);
+  corner-shape: round;
 }
 
 .admin-qr-preview__tile .admin-qr-clear {
@@ -1271,6 +1279,7 @@ a.admin-stat-card:hover {
   top: var(--space-1);
   right: var(--space-1);
   border-radius: var(--radius-full);
+  corner-shape: round;
 }
 
 .admin-dropzone .admin-dropzone__remove,
@@ -1925,6 +1934,7 @@ a.admin-stat-card:hover {
   z-index: 2000;
   padding: var(--space-2-5) var(--space-5);
   border-radius: var(--radius-full);
+  corner-shape: round;
   background: var(--color-panel);
   border: 1px solid var(--color-panel-line);
   color: var(--color-on-panel);
@@ -2055,6 +2065,7 @@ a.admin-stat-card:hover {
   padding: 0;
   border: 1px solid var(--color-panel-line);
   border-radius: var(--radius-full);
+  corner-shape: round;
   background: var(--color-brand-950);
   color: var(--color-brand-50);
   translate: 0 -50%;
@@ -2894,6 +2905,7 @@ form.admin-toolbar::before {
   height: var(--space-6);
   flex: 0 0 auto;
   border-radius: var(--radius-full);
+  corner-shape: round;
   background: var(--color-success);
   color: var(--color-brand-50);
   font-size: var(--text-3xs);
@@ -3017,6 +3029,7 @@ form.admin-toolbar::before {
   padding: 0;
   border: 0;
   border-radius: var(--radius-full);
+  corner-shape: round;
   background: color-mix(in srgb, var(--color-danger-bright) 88%, transparent);
   color: var(--color-brand-800);
   cursor: pointer;
@@ -3357,6 +3370,7 @@ form.admin-toolbar::before {
     padding: var(--space-1);
     border-bottom: 0;
     border-radius: var(--radius-full);
+    corner-shape: round;
     background: var(--color-panel-hover);
     mask-image: none;
   }
@@ -3383,6 +3397,7 @@ form.admin-toolbar::before {
     bottom: var(--space-1);
     height: auto;
     border-radius: var(--radius-full);
+    corner-shape: round;
     background: var(--color-panel-active);
   }
 
@@ -3504,6 +3519,7 @@ form.admin-toolbar::before {
   content: "";
   height: var(--space-1);
   border-radius: var(--radius-full);
+  corner-shape: round;
   background: var(--color-panel-line);
 }
 
@@ -3528,6 +3544,7 @@ form.admin-toolbar::before {
   gap: var(--space-1);
   padding: var(--space-0-5) var(--space-2-5);
   border-radius: var(--radius-full);
+  corner-shape: round;
   background: var(--color-brand-50);
   color: var(--color-brand-950);
   font-size: var(--text-2xs);
@@ -3595,6 +3612,7 @@ form.admin-toolbar::before {
   gap: var(--space-1);
   padding: var(--space-0-5) var(--space-0-5) var(--space-0-5) var(--space-2-5);
   border-radius: var(--radius-full);
+  corner-shape: round;
   background: var(--admin-field-bg);
   color: var(--admin-field-ink);
   font-size: var(--text-2xs);
@@ -3608,6 +3626,7 @@ form.admin-toolbar::before {
   padding: 0;
   border: 0;
   border-radius: var(--radius-full);
+  corner-shape: round;
   background: transparent;
   color: inherit;
   cursor: pointer;
@@ -3738,6 +3757,7 @@ form.admin-toolbar::before {
   height: var(--space-5);
   padding: 0;
   border-radius: var(--radius-full);
+  corner-shape: round;
   background: var(--color-brand-950);
   color: var(--color-brand-50);
 }
@@ -4536,6 +4556,7 @@ form.admin-toolbar::before {
   width: var(--space-3-5);
   height: var(--space-3-5);
   border-radius: var(--radius-full);
+  corner-shape: round;
   background: var(--color-success);
   color: var(--color-brand-50);
   font-size: var(--text-3xs);
@@ -4769,6 +4790,7 @@ form.admin-toolbar::before {
   min-height: var(--space-6);
   padding: 0 var(--space-3);
   border-radius: var(--radius-full);
+  corner-shape: round;
   background: var(--role-color);
   font-size: var(--text-xs);
   font-weight: var(--font-semibold);
@@ -5285,6 +5307,7 @@ form.admin-toolbar::before {
     justify-self: start;
     padding: var(--space-0-5) var(--space-2-5);
     border-radius: var(--radius-full);
+    corner-shape: round;
     background: var(--color-brand-950);
     color: var(--color-brand-50);
     font-weight: var(--font-semibold);

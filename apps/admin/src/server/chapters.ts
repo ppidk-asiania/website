@@ -28,6 +28,9 @@ const BOARD_FIELDS = [
   "memberCount",
   "conditions",
   "risk",
+  // The server fetches the feed address every day.
+  "eventsFeedUrl",
+  "eventsFeedType",
 ] as const satisfies readonly (keyof Chapter)[];
 
 const chapterAudit =

@@ -13,6 +13,13 @@ export {
   type Transaction,
 } from "./store";
 export { createSqlRateLimitStore } from "./rate-limit";
+export {
+  createSqlEventFeedReader,
+  createSqlEventFeedStore,
+  type EventFeedState,
+  type SqlEventFeedReader,
+  type SqlEventFeedStore,
+} from "./event-feeds";
 export { createSqlApiKeyStore, type ApiKeyRow, type SqlApiKeyStore } from "./api-keys";
 export {
   createSqlAuditStore,

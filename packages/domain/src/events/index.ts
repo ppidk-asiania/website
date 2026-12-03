@@ -82,6 +82,21 @@ export function sortedSponsors(sponsors: readonly Sponsor[]): Sponsor[] {
   return [...sponsors].sort((a, b) => a.order - b.order);
 }
 
+/** An event read from a national PPI's own feed by the scheduled import (`eventFeeds`). */
+export interface ImportedEvent {
+  /** Stable within its feed: the calendar UID (plus the start, for one occurrence of a series). */
+  readonly id: string;
+  readonly title: string;
+  readonly type: EventType;
+  readonly startsAt: Date;
+  readonly endsAt: Date | null;
+  readonly timezone: string;
+  readonly location: string | null;
+  readonly description: string;
+  /** The event's page on the PPI's site (or the PPI's website); null when there is none. */
+  readonly url: string | null;
+}
+
 export interface PublicEvent {
   readonly id: string;
   readonly slug: string;

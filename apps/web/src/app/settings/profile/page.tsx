@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { safeReturnUrl, signInUrl } from "@website/auth";
-import { isProfileComplete, PRIVACY_POLICY_VERSION, studyStatus } from "@website/domain/members";
+import { isProfileComplete, PRIVACY_POLICY_VERSION } from "@website/domain/members";
 import { DICTIONARIES, LANG_COOKIE, languageFrom } from "@/i18n/dictionaries";
 import { activeChapters } from "@/server/chapters";
 import { getAppUrls } from "@/server/env";
@@ -24,7 +24,7 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 export default async function ProfilePage({ searchParams }: { searchParams: SearchParams }) {
   const user = await getSignedInUser();
   if (!user) redirect(signInUrl("", "/settings/profile"));
-  await connection(); // dates below are read at request time
+  await connection(); // read per request, never prerendered
   const [profile, proof, chapters, jar, params] = await Promise.all([
     ownProfile().load(user),
     ownStudentProof().summary(user),
@@ -42,10 +42,8 @@ export default async function ProfilePage({ searchParams }: { searchParams: Sear
   const next = typeof params["next"] === "string" ? safeReturnUrl(params["next"], allowed) : null;
   const chapterChoices = chapters.map((c) => ({ countryCode: c.countryCode, name: c.name }));
   const complete = profile !== null && isProfileComplete(profile);
-  const now = new Date();
   return (
     <SettingsShell d={d} tab="profile">
-      <p className="site-settings-hint">{t.intro}</p>
       {!user.emailVerified ? (
         <p role="alert">{t.verifyFirst}</p>
       ) : (
@@ -57,29 +55,20 @@ export default async function ProfilePage({ searchParams }: { searchParams: Sear
           policyVersion={PRIVACY_POLICY_VERSION}
           chapters={chapterChoices}
           next={next}
+          studyExtra={
+            complete &&
+            next === null && (
+              <>
+                {proof && <StudentProofForm t={t.proof} current={proof} />}
+                <GraduationForm
+                  t={t}
+                  version={profile.version}
+                  graduatedOn={profile.graduation.on}
+                />
+              </>
+            )
+          }
         />
-      )}
-      {complete && next === null && (
-        <>
-          <hr className="site-settings-rule" />
-          {proof && (
-            <>
-              <h2 className="site-settings-section-title">{t.proof.title}</h2>
-              <StudentProofForm t={t.proof} current={proof} />
-            </>
-          )}
-          <h2 className="site-settings-section-title">{t.graduation}</h2>
-          <p>
-            {
-              {
-                student: t.graduationStudent,
-                graduating: `${t.graduationGraduating} ${profile.graduation.on}.`,
-                alumni: `${t.graduationAlumni} ${profile.graduation.on}.`,
-              }[studyStatus(profile.graduation.on, now.toISOString().slice(0, 10))]
-            }
-          </p>
-          <GraduationForm t={t} version={profile.version} graduatedOn={profile.graduation.on} />
-        </>
       )}
     </SettingsShell>
   );

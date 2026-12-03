@@ -24,13 +24,15 @@ export default async function OrganizationsRoute({
   const canReadPeriods = can(viewer.principal, "periods.read");
   const canReadUniversities = can(viewer.principal, "universities.read");
   const contactScope = scopedChapterIds(viewer.principal, "organizations.edit");
-  const [chapters, periods, pending] = await Promise.all([
+  const [chapters, periods, pending, feeds] = await Promise.all([
     adminReads.listChapters(),
     canReadPeriods ? adminReads.listPeriods() : null,
     canReadUniversities ? adminReads.listPendingUniversities() : null,
+    adminReads.listEventFeeds(),
   ]);
   const signals = await chapterRecords().signals(chapters);
-  const chapterItems = chapters.map(toChapterItem);
+  const feedOf = new Map(feeds.map((f) => [f.chapterId, f]));
+  const chapterItems = chapters.map((c) => toChapterItem(c, feedOf.get(c.id) ?? null));
 
   let universities = null;
   if (pending) {

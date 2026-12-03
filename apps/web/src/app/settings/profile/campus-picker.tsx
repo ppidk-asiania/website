@@ -1,11 +1,17 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState, type KeyboardEvent } from "react";
+import { useDropdown } from "@website/ui";
+import { SiteDialog } from "@/components/site-dialog";
+import { FieldIcon } from "@/components/site-field-icon";
 import type { Dictionary } from "@/i18n/dictionaries";
 import type { UniversityChoice } from "@/server/universities";
 import { campusChoicesAction, proposeCampusAction } from "./actions";
 
 type Text = Dictionary["profile"];
+
+/** The dropdown's only item while the typed search finds no campus. */
+const MISSING = "missing";
 
 export function CampusPicker(props: {
   t: Text;
@@ -17,9 +23,13 @@ export function CampusPicker(props: {
   const { t, countryCode } = props;
   const [choices, setChoices] = useState<UniversityChoice[]>([]);
   const [proposing, setProposing] = useState(false);
+  const [name, setName] = useState("");
   const [city, setCity] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
+  const dropdown = useDropdown<HTMLInputElement>();
+  const listId = useId();
+  const [active, setActive] = useState(0);
 
   useEffect(() => {
     let current = true;
@@ -41,9 +51,47 @@ export function CampusPicker(props: {
     )
     .slice(0, 50);
 
+  const items =
+    matches.length > 0
+      ? matches.map((c) => ({
+          id: c.id,
+          label: c.pending ? `${c.name} (${t.universityPending})` : c.name,
+        }))
+      : [{ id: MISSING, label: t.universityMissing }];
+  const activeId = dropdown.open && items[active] ? `${listId}-${active}` : undefined;
+
+  const choose = (id: string) => {
+    dropdown.hide();
+    if (id === MISSING) {
+      setName(props.value.name);
+      setCity("");
+      setMessage(null);
+      setProposing(true);
+      return;
+    }
+    const choice = matches.find((c) => c.id === id);
+    if (choice) props.onChange({ id: choice.id, name: choice.name });
+  };
+
+  const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
+    if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      if (!dropdown.open) dropdown.show();
+      else
+        setActive((i) =>
+          Math.min(Math.max(i + (event.key === "ArrowDown" ? 1 : -1), 0), items.length - 1),
+        );
+    } else if (event.key === "Enter" && dropdown.open && items[active]) {
+      event.preventDefault();
+      choose(items[active].id);
+    } else if (event.key === "Escape" || event.key === "Tab") {
+      dropdown.hide();
+    }
+  };
+
   const propose = async () => {
     setBusy(true);
-    const result = await proposeCampusAction({ name: props.value.name, countryCode, city });
+    const result = await proposeCampusAction({ name, countryCode, city });
     setBusy(false);
     if (result.ok) {
       setChoices((list) => [
@@ -62,63 +110,125 @@ export function CampusPicker(props: {
     <div className="site-profile-row">
       <label htmlFor="profile-university">{t.university}</label>
       <div className="site-profile-stack">
-        <input
-          id="profile-university"
-          className="ui-input"
-          value={props.value.name}
-          required
-          onChange={(e) => props.onChange({ id: null, name: e.target.value })}
-        />
-        {countryCode && (
-          <select
+        <div className="ui-combo" ref={dropdown.box}>
+          <input
+            id="profile-university"
+            ref={dropdown.trigger}
             className="ui-input"
-            aria-label={t.university}
-            size={Math.min(6, Math.max(2, matches.length))}
-            value={props.value.id ?? ""}
+            role="combobox"
+            aria-expanded={dropdown.open}
+            aria-controls={dropdown.open ? listId : undefined}
+            aria-activedescendant={activeId}
+            aria-autocomplete="list"
+            autoComplete="off"
+            value={props.value.name}
+            required
+            onFocus={() => countryCode && dropdown.show()}
+            onClick={() => countryCode && dropdown.show()}
+            onKeyDown={onKeyDown}
             onChange={(e) => {
-              const choice = matches.find((c) => c.id === e.target.value);
-              if (choice) props.onChange({ id: choice.id, name: choice.name });
+              props.onChange({ id: null, name: e.target.value });
+              setActive(0);
+              if (countryCode) dropdown.show();
             }}
-          >
-            {matches.length === 0 && (
-              <option value="" disabled>
-                {t.universityNone}
-              </option>
-            )}
-            {matches.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.pending ? `${c.name} (${t.universityPending})` : c.name}
-              </option>
-            ))}
-          </select>
-        )}
-        {countryCode && !proposing && (
-          <button className="ui-button" type="button" onClick={() => setProposing(true)}>
-            + {t.universityMissing}
-          </button>
-        )}
-        {proposing && (
-          <>
-            <label className="ui-field">
-              {t.universityCity}
-              <input className="ui-input" value={city} onChange={(e) => setCity(e.target.value)} />
-            </label>
-            <button
-              className="ui-button"
-              type="button"
-              disabled={busy || props.value.name.trim().length < 3}
-              onClick={() => void propose()}
-            >
-              {t.universityPropose}: {props.value.name}
-            </button>
-          </>
-        )}
-        {(message ?? props.error) && (
+          />
+          {dropdown.open && countryCode && (
+            <div className="ui-combo__panel" style={dropdown.position}>
+              <ul id={listId} role="listbox" className="ui-combo__list" aria-label={t.university}>
+                {items.map((item, i) => (
+                  <li
+                    key={item.id}
+                    id={`${listId}-${i}`}
+                    role="option"
+                    aria-selected={item.id === props.value.id}
+                    className={[
+                      "ui-combo__option",
+                      i === active ? "ui-combo__option--active" : "",
+                      item.id === props.value.id ? "ui-combo__option--selected" : "",
+                      item.id === MISSING ? "site-profile-add" : "",
+                    ]
+                      .filter(Boolean)
+                      .join(" ")}
+                    onMouseEnter={() => setActive(i)}
+                    onMouseDown={(e) => e.preventDefault()}
+                    onClick={() => choose(item.id)}
+                  >
+                    {item.id === MISSING && (
+                      <FieldIcon name="plus" className="site-settings-icon" />
+                    )}
+                    {item.label}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </div>
+        {(props.error ?? (!proposing && message)) && (
           <p role="status" className="ui-message" data-tone={props.error ? "error" : "info"}>
             {props.error ?? message}
           </p>
         )}
       </div>
+      {proposing && (
+        <SiteDialog
+          title={t.universityMissing}
+          intro={t.universityProposeIntro}
+          onClose={() => setProposing(false)}
+        >
+          {/* no <form>: this sits inside the profile form, and Enter must not save the profile */}
+          <div
+            className="site-settings-dialog__form"
+            onKeyDown={(e) => {
+              if (e.key !== "Enter") return;
+              e.preventDefault();
+              if (!busy && name.trim().length >= 3) void propose();
+            }}
+          >
+            <label className="ui-field site-settings-dialog__field">
+              <span className="site-settings-label">{t.university}</span>
+              <input
+                className="ui-input"
+                value={name}
+                autoFocus
+                maxLength={200}
+                onChange={(e) => setName(e.target.value)}
+              />
+            </label>
+            <label className="ui-field site-settings-dialog__field">
+              <span className="site-settings-label">{t.universityCity}</span>
+              <input
+                className="ui-input"
+                value={city}
+                maxLength={100}
+                onChange={(e) => setCity(e.target.value)}
+              />
+            </label>
+            {message && (
+              <p role="alert" className="ui-message">
+                {message}
+              </p>
+            )}
+            <div className="site-settings-dialog__actions">
+              <button
+                type="button"
+                className="site-settings-button"
+                onClick={() => setProposing(false)}
+              >
+                <FieldIcon name="back" className="site-settings-icon" />
+                {t.universityBack}
+              </button>
+              <button
+                type="button"
+                className="site-settings-button"
+                disabled={busy || name.trim().length < 3}
+                onClick={() => void propose()}
+              >
+                {t.universityPropose}
+              </button>
+            </div>
+          </div>
+        </SiteDialog>
+      )}
     </div>
   );
 }

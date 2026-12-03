@@ -122,6 +122,9 @@
 *::before,
 *::after {
   box-sizing: border-box;
+  /* G2 (curvature-continuous) corners on every rounded box. Circles and pills set `corner-shape: round`
+     next to their `--radius-full`. Browsers without corner-shape keep plain round corners. */
+  corner-shape: squircle;
 }
 
 body {
@@ -516,6 +519,7 @@ a {
   min-height: var(--size-touch);
   padding: 0 var(--space-5);
   border-radius: var(--radius-full);
+  corner-shape: round;
   transition:
     background-color var(--duration-fast) var(--ease-out),
     translate var(--duration-fast) var(--ease-out);
@@ -779,6 +783,7 @@ a.ui-button {
   height: var(--space-1-5);
   border: 0;
   border-radius: var(--radius-full);
+  corner-shape: round;
   background: color-mix(in srgb, currentColor 20%, transparent);
   overflow: hidden;
   appearance: none;
@@ -876,6 +881,7 @@ html[data-page-scrollbar]::-webkit-scrollbar {
   width: 0.75rem;
   border: 3px solid transparent;
   border-radius: var(--radius-full);
+  corner-shape: round;
   background: var(--scrollbar-thumb);
   background-clip: padding-box;
   /* a light rim keeps the handle visible where it floats over a dark header or footer */

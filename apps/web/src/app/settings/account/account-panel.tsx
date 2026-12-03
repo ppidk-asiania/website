@@ -13,16 +13,17 @@ import {
   disconnectGoogleAction,
   requestEmailCodeAction,
 } from "./actions";
-import { WhatsappLink } from "./whatsapp-link";
 
 type Text = Dictionary["settingsAccount"];
 type ErrorKey = keyof Text["errors"];
+/** What a 6-digit code proves: an e-mail address or a WhatsApp number. */
+type CodeKind = "primary" | "backup" | "whatsapp";
 type Dialog =
   | { kind: "add" }
   | { kind: "rename"; passkey: PasskeyRow }
   | { kind: "deletePasskey"; passkey: PasskeyRow }
-  | { kind: "email"; email: "primary" | "backup" }
-  | { kind: "code"; email: string; emailKind: "primary" | "backup" }
+  | { kind: "email"; email: CodeKind }
+  | { kind: "code"; email: string; emailKind: CodeKind }
   | { kind: "disconnect" }
   | { kind: "close" };
 
@@ -75,7 +76,7 @@ export function AccountPanel(props: {
   overview: AccountOverview;
   deviceGuess: string;
   methodsNote: string | null;
-  profileText: Dictionary["profile"];
+  whatsappNumber: string | null;
   whatsappVerified: boolean;
 }) {
   const { t, overview, language } = props;
@@ -121,11 +122,13 @@ export function AccountPanel(props: {
     return false;
   };
 
-  const sendCode = (kind: "primary" | "backup", email: string) =>
+  const sendCode = (kind: CodeKind, address: string) =>
     run(async () => {
-      const result = await requestEmailCodeAction({ kind, email });
+      const result = await requestEmailCodeAction(
+        kind === "whatsapp" ? { kind, number: address } : { kind, email: address },
+      );
       if (!refused(result)) return false;
-      open({ kind: "code", email, emailKind: kind });
+      open({ kind: "code", email: address, emailKind: kind });
       return false;
     });
 
@@ -173,7 +176,7 @@ export function AccountPanel(props: {
     </span>
   );
   const editButton = (onClick: () => void, label = t.edit) => (
-    <button type="button" className="site-settings-button" data-tone="dark" onClick={onClick}>
+    <button type="button" className="site-settings-button" onClick={onClick}>
       <FieldIcon name="pen" className="site-settings-icon" />
       {label}
     </button>
@@ -181,7 +184,7 @@ export function AccountPanel(props: {
 
   return (
     <>
-      <section aria-labelledby="connected-title">
+      <section className="site-settings-panel" aria-labelledby="connected-title">
         <h2 id="connected-title" className="site-settings-section-title">
           {t.connected}
         </h2>
@@ -219,7 +222,6 @@ export function AccountPanel(props: {
               <button
                 type="button"
                 className="site-settings-button"
-                data-tone="dark"
                 onClick={() => open({ kind: "disconnect" })}
               >
                 {t.disconnectGoogle}
@@ -239,7 +241,6 @@ export function AccountPanel(props: {
               <button
                 type="button"
                 className="site-settings-button"
-                data-tone="dark"
                 disabled={busy}
                 onClick={() => void sendCode("primary", overview.primary.email as string)}
               >
@@ -261,7 +262,6 @@ export function AccountPanel(props: {
               <button
                 type="button"
                 className="site-settings-button"
-                data-tone="dark"
                 disabled={busy}
                 onClick={() => void sendCode("backup", overview.backup?.email as string)}
               >
@@ -273,14 +273,35 @@ export function AccountPanel(props: {
               overview.backup ? t.edit : t.add,
             )}
           </li>
-          <WhatsappLink t={props.profileText} verified={props.whatsappVerified} />
+          <li className="site-settings-card">
+            <span className="site-settings-card__icon" aria-hidden="true">
+              <FieldIcon name="phone" className="site-settings-icon" />
+            </span>
+            <div className="site-settings-card__text">
+              <strong>{props.whatsappNumber ?? t.noWhatsapp}</strong>
+              <span>{t.whatsappTitle}</span>
+            </div>
+            {props.whatsappNumber && status(props.whatsappVerified)}
+            {props.whatsappNumber && !props.whatsappVerified && (
+              <button
+                type="button"
+                className="site-settings-button"
+                disabled={busy}
+                onClick={() => void sendCode("whatsapp", props.whatsappNumber as string)}
+              >
+                {t.resend}
+              </button>
+            )}
+            {editButton(
+              () => open({ kind: "email", email: "whatsapp" }, props.whatsappNumber ?? ""),
+              props.whatsappNumber ? t.edit : t.add,
+            )}
+          </li>
         </ul>
         {!dialog && message}
       </section>
 
-      <hr className="site-settings-rule" />
-
-      <section aria-labelledby="passkeys-title">
+      <section className="site-settings-panel" aria-labelledby="passkeys-title">
         <div className="site-settings-section-head">
           <div>
             <h2 id="passkeys-title" className="site-settings-section-title">
@@ -334,8 +355,6 @@ export function AccountPanel(props: {
         )}
         {props.methodsNote && <p className="site-settings-hint">{props.methodsNote}</p>}
       </section>
-
-      <hr className="site-settings-rule" />
 
       <section className="site-settings-danger" aria-labelledby="danger-title">
         <h2 id="danger-title">{t.danger}</h2>
@@ -418,8 +437,12 @@ export function AccountPanel(props: {
 
       {dialog?.kind === "email" && (
         <SiteDialog
-          title={dialog.email === "primary" ? t.changePrimary : t.changeBackup}
-          intro={t.emailFormIntro}
+          title={
+            { primary: t.changePrimary, backup: t.changeBackup, whatsapp: t.whatsappTitle }[
+              dialog.email
+            ]
+          }
+          intro={dialog.email === "whatsapp" ? t.whatsappFormIntro : t.emailFormIntro}
           onClose={close}
         >
           <form
@@ -430,14 +453,16 @@ export function AccountPanel(props: {
             }}
           >
             <label className="ui-field site-settings-dialog__field">
-              <span className="site-settings-label">{t.newEmail}</span>
+              <span className="site-settings-label">
+                {dialog.email === "whatsapp" ? t.whatsappLabel : t.newEmail}
+              </span>
               <input
                 className="ui-input"
-                type="email"
+                type={dialog.email === "whatsapp" ? "tel" : "email"}
                 value={text}
                 required
                 autoFocus
-                autoComplete="email"
+                autoComplete={dialog.email === "whatsapp" ? "tel" : "email"}
                 onChange={(e) => setText(e.target.value)}
               />
             </label>
@@ -453,10 +478,10 @@ export function AccountPanel(props: {
 
       {dialog?.kind === "code" && (
         <SiteDialog
-          title={t.emailTitle}
+          title={dialog.emailKind === "whatsapp" ? t.whatsappTitle : t.emailTitle}
           intro={
             <>
-              {t.emailIntro} {dialog.email}
+              {dialog.emailKind === "whatsapp" ? t.whatsappCodeIntro : t.emailIntro} {dialog.email}
             </>
           }
           onClose={close}
@@ -531,7 +556,7 @@ export function AccountPanel(props: {
                 className="site-settings-button"
                 disabled={busy || digits.some((d) => !d)}
               >
-                {t.verifyEmail}
+                {dialog.emailKind === "whatsapp" ? t.verifyWhatsapp : t.verifyEmail}
               </button>,
             )}
           </form>

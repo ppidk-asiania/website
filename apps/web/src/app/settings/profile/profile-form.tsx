@@ -9,7 +9,6 @@ import {
   type MemberProfileInput,
 } from "@website/domain/members";
 import { Select } from "@website/ui";
-import { FieldIcon } from "@/components/site-field-icon";
 import type { Dictionary, Language } from "@/i18n/dictionaries";
 import { countryName } from "@/lib/country-names";
 import {
@@ -49,7 +48,6 @@ function toInput(f: Flat): Record<string, unknown> {
       city: f["id.city"],
       province: f["id.province"],
     },
-    whatsappNumber: f["whatsappNumber"],
     emergencyContact: {
       phone: f["emergency.phone"],
       name: optional(f["emergency.name"]),
@@ -81,7 +79,6 @@ function fromValues(v: StoredValues | null): Flat {
     "id.line1": v?.addressIndonesia?.line1 ?? "",
     "id.city": v?.addressIndonesia?.city ?? "",
     "id.province": v?.addressIndonesia?.province ?? "",
-    whatsappNumber: v?.whatsappNumber ?? "",
     "emergency.phone": v?.emergencyContact?.phone ?? "",
     "emergency.name": v?.emergencyContact?.name ?? "",
     "emergency.relationship": v?.emergencyContact?.relationship ?? "",
@@ -119,6 +116,8 @@ export function ProfileForm(props: {
   policyVersion: string;
   chapters: { countryCode: string; name: string }[];
   next: string | null;
+  /** Rows added to the end of the Studies card (proof upload, graduation). */
+  studyExtra?: ReactNode;
 }) {
   const { t } = props;
   const router = useRouter();
@@ -325,13 +324,13 @@ export function ProfileForm(props: {
           {input("major1", t.majors)}
           {input("yearOfEntry", t.yearOfEntry, "number")}
           {input("estimatedGraduationYear", t.graduationYear, "number")}
+          {props.studyExtra}
         </>,
       )}
       {card(
-        t.address,
-        [field("addressAbroad"), field("addressIndonesia")],
+        t.abroad,
+        [field("addressAbroad")],
         <>
-          <h3 className="site-profile-subtitle">{t.abroad}</h3>
           {select("abroad.countryCode", t.countryCode, countryOptions, (value) =>
             setForm((f) => ({
               ...f,
@@ -345,7 +344,12 @@ export function ProfileForm(props: {
           )}
           {place("abroad.city", t.city, abroadCities)}
           {area("abroad.line1", t.line1)}
-          <h3 className="site-profile-subtitle">{t.indonesia}</h3>
+        </>,
+      )}
+      {card(
+        t.indonesia,
+        [field("addressIndonesia")],
+        <>
           {select(
             "id.province",
             t.province,
@@ -362,12 +366,17 @@ export function ProfileForm(props: {
       )}
       {card(
         t.contact,
-        [field("whatsappNumber") ?? field("emergencyContact") ?? field("timezone")],
+        [field("emergencyContact")],
         <>
-          {input("whatsappNumber", t.whatsapp, "tel")}
-          {input("emergency.phone", t.emergencyPhone, "tel")}
           {input("emergency.name", t.emergencyName, "text", false)}
+          {input("emergency.phone", t.emergencyPhone, "tel")}
           {input("emergency.relationship", t.emergencyRelationship, "text", false)}
+        </>,
+      )}
+      {card(
+        t.timezone,
+        [field("timezone")],
+        <>
           {select(
             "timezone",
             t.timezone,
@@ -378,15 +387,19 @@ export function ProfileForm(props: {
           )}
         </>,
       )}
-      <label className="ui-field">
+      <label className="site-profile-consent">
+        <input
+          type="checkbox"
+          checked={agreed}
+          required
+          onChange={(e) => setAgreed(e.target.checked)}
+        />
         <span>
-          <input
-            type="checkbox"
-            checked={agreed}
-            required
-            onChange={(e) => setAgreed(e.target.checked)}
-          />{" "}
-          <a href="/privacy">{t.consent}</a> ({props.policyVersion})
+          {t.consent}{" "}
+          <a href="/privacy" target="_blank" rel="noopener">
+            {t.consentLink}
+          </a>{" "}
+          ({props.policyVersion})
         </span>
       </label>
       {message && (
@@ -400,7 +413,6 @@ export function ProfileForm(props: {
       )}
       <div className="site-settings-actions">
         <button className="site-settings-button" type="submit" disabled={busy}>
-          <FieldIcon name="save" className="site-settings-icon" />
           {busy ? t.saving : t.save}
         </button>
       </div>

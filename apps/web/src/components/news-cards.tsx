@@ -16,15 +16,15 @@ export function NewsCards({ items, t }: { items: readonly PublicNews[]; t: Dicti
               loading="lazy"
             />
           )}
-          <p className="site-card__type">{t.news.categories[n.category]}</p>
-          <h3 className="site-card__title">
-            <a href={`/news/${n.slug}`}>{n.title}</a>
-          </h3>
           <p className="site-card__meta">
             {formatEventDate(n.publishAt, "UTC")}
             <span aria-hidden="true">•</span>
             {t.news.categories[n.category]}
           </p>
+          <h3 className="site-card__title">
+            <a href={`/news/${n.slug}`}>{n.title}</a>
+          </h3>
+          <p className="site-muted site-card__excerpt">{n.summary}</p>
         </li>
       ))}
     </ul>

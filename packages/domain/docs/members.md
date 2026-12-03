@@ -4,25 +4,25 @@ Collected once per user in `memberProfiles/{uid}` and reused for event registrat
 (registrations reference the user; they do not copy personal data).
 Schema and validation: `packages/domain/src/members/profile.ts` (Zod, shared by every app).
 
-| Field                        | Stored as                 | Validation                                                                                       | Class      |
-| ---------------------------- | ------------------------- | ------------------------------------------------------------------------------------------------ | ---------- |
-| Full Name                    | `fullName`                | 1–200 chars                                                                                      | basic      |
-| Gender                       | `gender`                  | `male` \| `female`                                                                               | restricted |
-| Date of Birth                | `dateOfBirth`             | `YYYY-MM-DD`, age 15–100                                                                         | restricted |
-| PPI Country                  | `ppiCountry`              | ISO 3166-1 alpha-2 (matches `countries`)                                                         | basic      |
-| University                   | `university`              | 1–200 chars (reference list later)                                                               | basic      |
-| Education Level              | `educationLevel`          | `diploma` (D3/D4), `bachelor` (S1), `master` (S2), `doctoral` (S3), `postdoctoral`, `non_degree` | basic      |
-| Majors                       | `majors`                  | exactly 1 entry                                                                                  | basic      |
-| Year of Entry                | `yearOfEntry`             | 1950 … next year                                                                                 | basic      |
-| Estimated Year of Graduation | `estimatedGraduationYear` | ≥ entry, ≤ entry + 15                                                                            | basic      |
-| Detail Address Abroad        | `addressAbroad`           | line1 (multi-line address, ≤ 500 chars), city, stateOrProvince, countryCode                      | restricted |
-| Detail Address in Indonesia  | `addressIndonesia`        | line1 (multi-line address, ≤ 500 chars), city, province                                          | restricted |
-| WhatsApp Number              | `whatsappNumber`          | E.164 (`+62…`), spaces/dashes stripped                                                           | restricted |
-| WhatsApp verified at         | `whatsappVerifiedAt`      | Set only by linking through the bot (below); typing another number clears it                     | —          |
-| Emergency Contact Number     | `emergencyContact`        | `phone` E.164 (required), `name`?, `relationship`?                                               | restricted |
-| Timezone                     | `timezone`                | IANA (`Asia/Tokyo`)                                                                              | basic      |
-| Email                        | `email`                   | Copied from the verified sign-in account; not typed by the user                                  | restricted |
-| Consent                      | `consent`                 | privacy-policy version + timestamp, required                                                     | —          |
+| Field                        | Stored as                 | Validation                                                                                               | Class      |
+| ---------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------------- | ---------- |
+| Full Name                    | `fullName`                | 1–200 chars                                                                                              | basic      |
+| Gender                       | `gender`                  | `male` \| `female`                                                                                       | restricted |
+| Date of Birth                | `dateOfBirth`             | `YYYY-MM-DD`, age 15–100                                                                                 | restricted |
+| PPI Country                  | `ppiCountry`              | ISO 3166-1 alpha-2 (matches `countries`)                                                                 | basic      |
+| University                   | `university`              | 1–200 chars (reference list later)                                                                       | basic      |
+| Education Level              | `educationLevel`          | `diploma` (D3/D4), `bachelor` (S1), `master` (S2), `doctoral` (S3), `postdoctoral`, `non_degree`         | basic      |
+| Majors                       | `majors`                  | exactly 1 entry                                                                                          | basic      |
+| Year of Entry                | `yearOfEntry`             | 1950 … next year                                                                                         | basic      |
+| Estimated Year of Graduation | `estimatedGraduationYear` | ≥ entry, ≤ entry + 15                                                                                    | basic      |
+| Detail Address Abroad        | `addressAbroad`           | line1 (multi-line address, ≤ 500 chars), city, stateOrProvince, countryCode                              | restricted |
+| Detail Address in Indonesia  | `addressIndonesia`        | line1 (multi-line address, ≤ 500 chars), city, province                                                  | restricted |
+| WhatsApp Number              | `whatsappNumber`          | E.164 (`+62…`). Not in the profile form: set with `whatsappVerifiedAt` when the member proves it (below) | restricted |
+| WhatsApp verified at         | `whatsappVerifiedAt`      | Set only when the number is proven (code sent to it, or linked through the bot); see below               | —          |
+| Emergency Contact Number     | `emergencyContact`        | `phone` E.164 (required), `name`?, `relationship`?                                                       | restricted |
+| Timezone                     | `timezone`                | IANA (`Asia/Tokyo`)                                                                                      | basic      |
+| Email                        | `email`                   | Copied from the verified sign-in account; not typed by the user                                          | restricted |
+| Consent                      | `consent`                 | privacy-policy version + timestamp, required                                                             | —          |
 
 ## Profile page and completeness gate (B3, A4)
 
@@ -66,17 +66,22 @@ Schema and validation: `packages/domain/src/members/profile.ts` (Zod, shared by 
 - The student card (KTM) is now the optional supporting file of the student proof (next section).
 - Tests: `tests/integration/profile-graduation.test.ts`.
 
-## WhatsApp number linked by message (step 10.4)
+## WhatsApp number (step 10.4, changed 3 Dec 2026)
 
-- Rules: `packages/domain/src/members/whatsapp-link.ts` (code alphabet and length, 30 minutes,
-  `/asiania CODE` parsing, chat id to E.164); `ownProfile` clears `whatsappVerifiedAt` when the
-  typed number differs from the stored one.
-- Database: `issueWhatsappCode` and `linkWhatsapp` in `packages/db/src/sql/member-profiles.ts`
-  (`whatsappLinkCodes/{HMAC(code)}`, `memberProfiles/{uid}.whatsappVerifiedAt`); the link is audited
-  (actor `member`, number redacted). A number verified on another account is refused.
-- Web: "Link my WhatsApp" on `/settings/profile` (`apps/web/src/server/whatsapp-link.ts`); admin:
-  the `message` event of `/webhooks/waha` (`apps/admin/src/server/whatsapp-link.ts`, see
-  `apps/admin/docs/messaging.md`). The Role Manager popup shows verified / not verified only.
+- The number is not typed in the profile (`ownProfile` carries the stored number and verification
+  over unchanged). The member adds it on `/settings/account`, "WhatsApp Verification" card under the
+  backup e-mail: a 6-digit code is sent to the number on WhatsApp and typed back, the same flow as
+  the backup e-mail (`requestCode` / `confirmCode` with `kind: "whatsapp"` in
+  `apps/web/src/server/own-account.ts`; `packages/auth/docs/authentication.md`). A saved profile is
+  needed; the number is then saved with `whatsappVerifiedAt` by `verifyWhatsapp`
+  (`packages/db/src/sql/member-profiles.ts`), audited with the number redacted. A number verified
+  on another account is refused.
+- Linking by message still works: rules in `packages/domain/src/members/whatsapp-link.ts` (code
+  alphabet and length, 30 minutes, `/asiania CODE` parsing, chat id to E.164), `issueWhatsappCode`
+  and `linkWhatsapp` (`whatsappLinkCodes/{HMAC(code)}`), admin: the `message` event of
+  `/webhooks/waha` (`apps/admin/src/server/whatsapp-link.ts`, see `apps/admin/docs/messaging.md`).
+  No page issues those codes any more (`apps/web/src/server/whatsapp-link.ts` is unused by the UI).
+  The Role Manager popup shows verified / not verified only.
 - Not built: staff typing someone else's number (`profile.update_any`; no staff profile editor
   exists). The PPIDK import of `phone_wa_verified_at` is finished in step 16.4.
 - Tests: `tests/security/whatsapp-webhook.test.ts`, `tests/integration/whatsapp-link.test.ts`.
@@ -150,7 +155,7 @@ fixed, note, by, at }`. Only `updateProof` / `proofsOf` (`packages/db/src/sql/me
   `memberProfiles/{uid}.universityId` points at the campus and `university` holds its name; a
   pick must be approved (or the member's own proposal) in the PPI country. Without a pick the
   typed name is kept (`universityId` null).
-- "My campus is not listed" proposes one. Obvious duplicates are refused in the same country:
+- "Propose University Name" (shown in the campus dropdown when the search finds nothing) proposes one. Obvious duplicates are refused in the same country:
   the same `normalizeUniversityName` (deliberately conservative, PPIDK §6) of a listed or
   proposed campus, or of an alias of a listed one. ALL CAPS / lower case names are tidied.
 - Admin: **Organizations → Universities** tab (`organizations.read` to open the page, then

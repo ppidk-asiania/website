@@ -65,7 +65,6 @@ const profileInput = (universityId: string | null, ppiCountry = "JP") => ({
     countryCode: "JP",
   },
   addressIndonesia: { line1: "Jl. Merdeka 10", city: "Kota Bandung", province: "Jawa Barat" },
-  whatsappNumber: "+6281234567890",
   emergencyContact: { phone: "+6281111111111" },
   timezone: "Asia/Tokyo",
   consent: { privacyPolicyVersion: PRIVACY_POLICY_VERSION, accepted: true },

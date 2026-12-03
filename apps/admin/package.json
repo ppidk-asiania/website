@@ -23,6 +23,7 @@
     "@website/permissions": "workspace:*",
     "@website/security": "workspace:*",
     "@website/ui": "workspace:*",
+    "ical.js": "2.2.1",
     "jsqr": "^1.4.0",
     "next": "16.4.6",
     "pdfjs-dist": "6.4.299",
