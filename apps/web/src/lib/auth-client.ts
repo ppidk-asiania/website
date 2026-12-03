@@ -85,7 +85,7 @@ export function continueWithGoogle(credential: string): Promise<void> {
 }
 
 export function signUpWithEmail(email: string, password: string): Promise<void> {
-  return startSession({ method: "signup", email, password }, { 409: "email-in-use" });
+  return startSession({ method: "signup", email, password }, {});
 }
 
 export function signInWithEmail(email: string, password: string): Promise<void> {
@@ -110,7 +110,10 @@ export async function signInWithPasskey(): Promise<void> {
 
 export async function addPasskey(name?: string): Promise<void> {
   const options = (await (
-    await postJson("/api/passkeys/register-options", undefined, { 401: "passkey/reauthenticate" })
+    await postJson("/api/passkeys/register-options", undefined, {
+      401: "passkey/reauthenticate",
+      403: "verify",
+    })
   ).json()) as Parameters<typeof startRegistration>[0]["optionsJSON"];
   const attestation = await startRegistration({ optionsJSON: options });
   await postJson("/api/passkeys/register-verify", { ...attestation, ...(name ? { name } : {}) });

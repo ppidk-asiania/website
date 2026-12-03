@@ -153,8 +153,9 @@ function aboutTally(gsap: typeof Gsap) {
 }
 
 /**
- * Kolaborasi is pinned. The title springs in as you scroll, then its two halves part like a door (Kolaborasi to the left, ASIANIA
- * to the right). The first card grows in the gap; each next card rises from below and stacks on the one before, which sinks back.
+ * Kolaborasi is pinned. The title springs in as you scroll (both halves together), then its two halves part like a door and stop
+ * beside the cards (Kolaborasi to the left, ASIANIA to the right). The first card grows in the gap; each next card rises from below
+ * and stacks on the one before, which sinks back.
  */
 function aboutKolaborasi(gsap: typeof Gsap) {
   const section = document.querySelector<HTMLElement>(".site-about__kolaborasi");
@@ -163,9 +164,28 @@ function aboutKolaborasi(gsap: typeof Gsap) {
     : [];
   const cards = section ? gsap.utils.toArray<HTMLElement>(".site-about__card", section) : [];
   const [left, right] = halves;
-  if (!section || !left || !right || cards.length === 0) return;
+  const [first] = cards;
+  if (!section || !left || !right || !first) return;
   section.classList.add("is-stacking");
-  const reach = (half: HTMLElement) => (window.innerWidth + half.offsetWidth) / 2; // far enough to leave the screen
+  const gap = 32;
+  /** Where a half stops, as the `x` / `y` it has to reach: beside the cards; with no room there (a phone), above / below them. */
+  const park = (half: HTMLElement, side: -1 | 1) => {
+    const box = half.getBoundingClientRect();
+    const top = section.getBoundingClientRect().top;
+    const x = Number(gsap.getProperty(half, "x"));
+    const y = Number(gsap.getProperty(half, "y"));
+    const room = (window.innerWidth - first.offsetWidth) / 2 - gap - half.offsetWidth >= gap;
+    // offset* are layout sizes: the scale of the spring and the tilt of the stack do not change where it stops
+    const stack = first.offsetHeight / 2 + 56 + gap + half.offsetHeight / 2; // 56: the cards behind peek out above
+    return {
+      x: room
+        ? window.innerWidth / 2 +
+          side * (first.offsetWidth / 2 + gap + half.offsetWidth / 2) -
+          (box.left + box.width / 2 - x)
+        : 0,
+      y: room ? 0 : section.offsetHeight / 2 + side * stack - (box.top - top + box.height / 2 - y),
+    };
+  };
 
   const timeline = gsap.timeline({
     defaults: { ease: "none" },
@@ -183,10 +203,18 @@ function aboutKolaborasi(gsap: typeof Gsap) {
     .fromTo(
       halves,
       { autoAlpha: 0, y: 80, scale: 0.85 },
-      { autoAlpha: 1, y: 0, scale: 1, duration: 1, stagger: 0.25, ease: "back.out(2)" },
+      { autoAlpha: 1, y: 0, scale: 1, duration: 1, ease: "back.out(2)" },
     )
-    .to(left, { x: () => -reach(left), duration: 1, ease: "power2.inOut" }, 1.6)
-    .to(right, { x: () => reach(right), duration: 1, ease: "power2.inOut" }, 1.6);
+    .to(
+      left,
+      { x: () => park(left, -1).x, y: () => park(left, -1).y, duration: 1, ease: "power2.inOut" },
+      1.6,
+    )
+    .to(
+      right,
+      { x: () => park(right, 1).x, y: () => park(right, 1).y, duration: 1, ease: "power2.inOut" },
+      1.6,
+    );
   cards.forEach((card, i) => {
     if (i === 0) {
       timeline.fromTo(
@@ -213,11 +241,6 @@ function aboutKolaborasi(gsap: typeof Gsap) {
       );
     });
   });
-  timeline.to(
-    section.querySelector(".site-about__outline"),
-    { xPercent: 25, duration: timeline.duration() },
-    0,
-  );
   return () => section.classList.remove("is-stacking");
 }
 

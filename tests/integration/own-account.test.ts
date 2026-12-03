@@ -60,7 +60,12 @@ const profileInput = {
   majors: ["Civil Engineering"],
   yearOfEntry: 2025,
   estimatedGraduationYear: 2027,
-  addressAbroad: { line1: "1-2-3 Sakyo-ku", city: "Kyoto", countryCode: "JP" },
+  addressAbroad: {
+    line1: "1-2-3 Sakyo-ku",
+    city: "Kyoto",
+    stateOrProvince: "Kyoto",
+    countryCode: "JP",
+  },
   addressIndonesia: { line1: "Jl. Merdeka 10", city: "Kota Bandung", province: "Jawa Barat" },
   whatsappNumber: "+6281111111111",
   emergencyContact: { phone: "+6281222222222" },
@@ -76,6 +81,8 @@ let passkeys: ReturnType<typeof createMemoryPasskeyStore>;
 let send: ReturnType<typeof vi.fn<(message: unknown, key: string) => Promise<unknown>>>;
 let removed: string[];
 let codes: number[];
+let codeMax: number | undefined;
+let limited: string[];
 let events: string[];
 
 const db = () => fake.db as unknown as Db;
@@ -92,12 +99,16 @@ const account = () =>
     storage: { remove: (path) => Promise.resolve(void removed.push(path)) },
     send,
     hash: (uid, code) => `${uid}-${code}`,
-    randomInt: () => codes.shift() ?? 0,
+    randomInt: (max) => {
+      codeMax = max;
+      return codes.shift() ?? 0;
+    },
+    withinLimit: (email) => Promise.resolve(!limited.includes(email)),
     now: () => now,
     securityEvent: (event) => events.push(`${event.actorId}:${event.type}`),
   });
 const sentCode = () =>
-  /code: (\d{4})/.exec((send.mock.lastCall?.[0] as { text: string }).text)?.[1];
+  /code: (\d{6})/.exec((send.mock.lastCall?.[0] as { text: string }).text)?.[1];
 
 beforeEach(() => {
   fake = fakeDb();
@@ -112,6 +123,8 @@ beforeEach(() => {
   send = vi.fn(() => Promise.resolve("logged"));
   removed = [];
   codes = [42];
+  codeMax = undefined;
+  limited = [];
   events = [];
 });
 
@@ -144,7 +157,7 @@ describe("account overview", () => {
 });
 
 describe("e-mail codes", () => {
-  it("sends a 4-digit code and proves a backup address with it", async () => {
+  it("sends a 6-digit code and proves a backup address with it", async () => {
     expect(await account().requestCode(siti, { kind: "backup", email: "b@example.org" })).toEqual({
       ok: true,
       email: "b@example.org",
@@ -153,8 +166,9 @@ describe("e-mail codes", () => {
       expect.objectContaining({ channel: "email", to: "b@example.org" }),
       `email-code:siti:${later(EMAIL_CODE_TTL_MS).getTime()}`,
     );
-    expect(sentCode()).toBe("0042");
-    expect(await account().confirmCode(siti, { code: "0042" })).toEqual({
+    expect(sentCode()).toBe("000042");
+    expect(codeMax).toBe(1_000_000);
+    expect(await account().confirmCode(siti, { code: "000042" })).toEqual({
       ok: true,
       kind: "backup",
     });
@@ -163,7 +177,7 @@ describe("e-mail codes", () => {
       backupVerifiedAt: now,
       pending: null,
     });
-    expect(await account().confirmCode(siti, { code: "0042" })).toEqual({
+    expect(await account().confirmCode(siti, { code: "000042" })).toEqual({
       ok: false,
       error: "none",
     });
@@ -174,7 +188,7 @@ describe("e-mail codes", () => {
   it("changes the sign-in e-mail only after the new address is proven", async () => {
     await account().requestCode(siti, { kind: "primary", email: "new@example.org" });
     expect(admin.changeEmail).not.toHaveBeenCalled();
-    expect(await account().confirmCode(siti, { code: "0042" })).toEqual({
+    expect(await account().confirmCode(siti, { code: "000042" })).toEqual({
       ok: true,
       kind: "primary",
     });
@@ -203,12 +217,12 @@ describe("e-mail codes", () => {
   it("counts wrong codes, stops after the limit and expires codes", async () => {
     await account().requestCode(siti, { kind: "backup", email: "b@example.org" });
     for (let i = 0; i < EMAIL_CODE_ATTEMPTS; i++) {
-      expect(await account().confirmCode(siti, { code: "9999" })).toEqual({
+      expect(await account().confirmCode(siti, { code: "999999" })).toEqual({
         ok: false,
         error: "wrong",
       });
     }
-    expect(await account().confirmCode(siti, { code: "0042" })).toEqual({
+    expect(await account().confirmCode(siti, { code: "000042" })).toEqual({
       ok: false,
       error: "none",
     });
@@ -222,7 +236,7 @@ describe("e-mail codes", () => {
       now: () => later(EMAIL_CODE_TTL_MS),
     });
     expect(
-      await expired.confirmCode({ ...siti, authTime: nowSeconds + 900 - 60 }, { code: "0007" }),
+      await expired.confirmCode({ ...siti, authTime: nowSeconds + 900 - 60 }, { code: "000007" }),
     ).toEqual({
       ok: false,
       error: "expired",
@@ -230,28 +244,38 @@ describe("e-mail codes", () => {
     expect((await emails().get("siti"))?.pending).toBeNull();
   });
 
+  it("sends at most the daily number of codes to one address, whichever account asks", async () => {
+    limited = ["b@example.org"];
+    expect(await account().requestCode(siti, { kind: "backup", email: "B@example.org" })).toEqual({
+      ok: false,
+      error: "limit",
+    });
+    expect(send).not.toHaveBeenCalled();
+    expect(await emails().get("siti")).toBeNull();
+  });
+
   it("reports an address already used by another account", async () => {
     admin.changeEmail.mockRejectedValueOnce(Object.assign(new Error("x"), { code: "email_taken" }));
     await account().requestCode(siti, { kind: "primary", email: "taken@example.org" });
-    expect(await account().confirmCode(siti, { code: "0042" })).toEqual({
+    expect(await account().confirmCode(siti, { code: "000042" })).toEqual({
       ok: false,
       error: "taken",
     });
     admin.changeEmail.mockRejectedValueOnce(new Error("network"));
     codes = [42];
     await account().requestCode(siti, { kind: "primary", email: "taken@example.org" });
-    await expect(account().confirmCode(siti, { code: "0042" })).rejects.toThrow("network");
+    await expect(account().confirmCode(siti, { code: "000042" })).rejects.toThrow("network");
   });
 
   it("needs a recent sign-in and valid input", async () => {
-    expect(await account().confirmCode(siti, { code: "0042" })).toEqual({
+    expect(await account().confirmCode(siti, { code: "000042" })).toEqual({
       ok: false,
       error: "none",
     });
     for (const run of [
       (o: typeof siti | null) =>
         account().requestCode(o, { kind: "backup", email: "b@example.org" }),
-      (o: typeof siti | null) => account().confirmCode(o, { code: "0042" }),
+      (o: typeof siti | null) => account().confirmCode(o, { code: "000042" }),
     ]) {
       expect(await run(null)).toEqual({ ok: false, error: "signin" });
       expect(await run(stale)).toEqual({ ok: false, error: "reauthenticate" });

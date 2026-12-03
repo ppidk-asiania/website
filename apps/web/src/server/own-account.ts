@@ -1,4 +1,5 @@
 import "server-only";
+import { PUBLIC_NAME } from "@website/domain/shared";
 import { z } from "zod";
 import {
   GOOGLE_PROVIDER as GOOGLE,
@@ -30,6 +31,8 @@ export interface OwnAccountDeps {
   readonly send: (message: Message, key: string) => Promise<unknown>;
   readonly hash: (uid: string, code: string) => string;
   readonly randomInt: (max: number) => number;
+  /** Codes sent to this address today are within the daily limit (any account, any IP). */
+  readonly withinLimit: (email: string) => Promise<boolean>;
   readonly now: () => Date;
   /** Every change to how the person signs in is logged (docs/security.md). */
   readonly securityEvent: (event: SecurityEvent) => void;
@@ -61,7 +64,7 @@ const CodeRequest = z
     email: z.string().trim().toLowerCase().max(254).pipe(z.email()),
   })
   .strict();
-const CodeAnswer = z.object({ code: z.string().regex(/^\d{4}$/) }).strict();
+const CodeAnswer = z.object({ code: z.string().regex(/^\d{6}$/) }).strict();
 const CloseInput = z.object({ confirm: z.string() }).strict();
 
 export function createOwnAccount(deps: OwnAccountDeps) {
@@ -100,11 +103,11 @@ export function createOwnAccount(deps: OwnAccountDeps) {
       };
     },
 
-    /** Sends a 4-digit code to an address the person wants to prove (new primary, or backup). */
+    /** Sends a 6-digit code to an address the person wants to prove (new primary, or backup). */
     async requestCode(
       owner: AccountOwner | null,
       input: unknown,
-    ): Promise<Result<"invalid" | "same", { email: string }>> {
+    ): Promise<Result<"invalid" | "same" | "limit", { email: string }>> {
       const me = allowed(owner);
       if (typeof me === "string") return { ok: false, error: me };
       const parsed = CodeRequest.safeParse(input);
@@ -113,7 +116,8 @@ export function createOwnAccount(deps: OwnAccountDeps) {
       if (email === me.email?.toLowerCase() && (kind === "backup" || me.emailVerified)) {
         return { ok: false, error: "same" };
       }
-      const code = String(deps.randomInt(10_000)).padStart(4, "0");
+      if (!(await deps.withinLimit(email))) return { ok: false, error: "limit" };
+      const code = String(deps.randomInt(1_000_000)).padStart(6, "0");
       const expiresAt = new Date(deps.now().getTime() + EMAIL_CODE_TTL_MS);
       await deps.emails.issueCode(me.uid, {
         kind,
@@ -121,7 +125,7 @@ export function createOwnAccount(deps: OwnAccountDeps) {
         codeHash: deps.hash(me.uid, code),
         expiresAt,
       });
-      const text = `Kode verifikasi e-mail PPIDK Asia dan Oseania: ${code}\nBerlaku 15 menit.\n\nYour PPIDK Asia dan Oseania e-mail verification code: ${code}\nIt is valid for 15 minutes. If you did not ask for it, ignore this e-mail.`;
+      const text = `Kode verifikasi e-mail ${PUBLIC_NAME.short}: ${code}\nBerlaku 15 menit.\n\nYour ${PUBLIC_NAME.short} e-mail verification code: ${code}\nIt is valid for 15 minutes. If you did not ask for it, ignore this e-mail.`;
       await deps.send(
         {
           channel: "email",

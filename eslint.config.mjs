@@ -34,7 +34,7 @@ const APP_RULES = {
   ],
   admin: [
     {
-      group: ["@website/domain/store", "@website/apikeys"],
+      group: ["@website/domain/store"],
       message: "Not part of the admin's approved dependencies yet.",
     },
   ],

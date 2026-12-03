@@ -102,6 +102,7 @@ describe("chapters (PPI Negara, feature A2)", () => {
         "description",
         "email",
         "facebook",
+        "id",
         "instagram",
         "linkedin",
         "logo",

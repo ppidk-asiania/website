@@ -261,6 +261,9 @@ importers:
 
   apps/admin:
     dependencies:
+      '@website/apikeys':
+        specifier: workspace:*
+        version: link:../../packages/apikeys
       '@website/audit':
         specifier: workspace:*
         version: link:../../packages/audit
@@ -367,6 +370,9 @@ importers:
       hono:
         specifier: 4.13.23
         version: 4.13.23
+      mysql2:
+        specifier: 3.24.6
+        version: 3.24.6(@types/node@24.19.1)
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -468,6 +474,9 @@ importers:
       '@website/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      country-state-city:
+        specifier: ^3.2.1
+        version: 3.2.1
       gsap:
         specifier: 3.15.1
         version: 3.15.1
@@ -1916,6 +1925,9 @@ packages:
 
   convert-source-map@2.0.0:
     resolution: {integrity: sha512-Kvp459HrV2FEJ1CAsi1Ku+MY3kasH19TFykTz2xWmMeq6bk2NU3XXvfJ+Q61m0xktWwt+1HSYf3JZsTms3aRJg==}
+
+  country-state-city@3.2.1:
+    resolution: {integrity: sha512-kxbanqMc6izjhc/EHkGPCTabSPZ2G6eG4/97akAYHJUN4stzzFEvQPZoF8oXDQ+10gM/O/yUmISCR1ZVxyb6EA==}
 
   cross-spawn@7.0.6:
     resolution: {integrity: sha512-uV2QOWP2nWzsy2aMp8aRibhi9dlzF5Hgh5SHaB9OiTGEyDTiJJyx0uy51QXdyWbtAHNua4XJzUKca3OzKUd3vA==}
@@ -4077,6 +4089,8 @@ snapshots:
   consola@3.4.2: {}
 
   convert-source-map@2.0.0: {}
+
+  country-state-city@3.2.1: {}
 
   cross-spawn@7.0.6:
     dependencies:

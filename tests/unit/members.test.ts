@@ -25,14 +25,13 @@ const valid = {
   addressAbroad: {
     line1: "1-2-3 Sakyo-ku",
     city: "Kyoto",
-    postalCode: "606-8501",
+    stateOrProvince: "Kyoto",
     countryCode: "JP",
   },
   addressIndonesia: {
     line1: "Jl. Merdeka No. 10",
     city: "Bandung",
     province: "Jawa Barat",
-    postalCode: "40111",
   },
   whatsappNumber: "+62 812-3456-7890",
   emergencyContact: { phone: "+6281111111111", name: "Ibu", relationship: "Mother" },
@@ -57,6 +56,29 @@ describe("member profile", () => {
     expect(schema.safeParse({ ...valid, timezone: "Mars/Olympus" }).success).toBe(false);
     expect(schema.safeParse({ ...valid, estimatedGraduationYear: 2024 }).success).toBe(false);
     expect(schema.safeParse({ ...valid, dateOfBirth: "2015-01-01" }).success).toBe(false);
+  });
+
+  it("takes exactly one major", () => {
+    expect(schema.safeParse({ ...valid, majors: [] }).success).toBe(false);
+    expect(schema.safeParse({ ...valid, majors: ["Civil Engineering", "Law"] }).success).toBe(
+      false,
+    );
+  });
+
+  it("addresses are country, province, city and a multi-line address, nothing else", () => {
+    const abroad = { ...valid.addressAbroad, line1: "Room 5\n1-2-3 Sakyo-ku" };
+    expect(schema.parse({ ...valid, addressAbroad: abroad }).addressAbroad.line1).toContain("\n");
+    const noProvince = { ...valid.addressAbroad, stateOrProvince: undefined };
+    expect(schema.safeParse({ ...valid, addressAbroad: noProvince }).success).toBe(false);
+    expect(
+      schema.safeParse({ ...valid, addressAbroad: { ...abroad, postalCode: "606-8501" } }).success,
+    ).toBe(false);
+    expect(
+      schema.safeParse({
+        ...valid,
+        addressIndonesia: { ...valid.addressIndonesia, line2: "Kelurahan X" },
+      }).success,
+    ).toBe(false);
   });
 
   it("computes age correctly around birthdays", () => {

@@ -12,7 +12,6 @@ describe("sign-in error messages (no account enumeration, no internal details)",
 
   it("explains actionable cases and hides everything else", () => {
     expect(authErrorMessage({ code: "too-many-requests" })).toMatch(/Too many attempts/);
-    expect(authErrorMessage({ code: "email-in-use" })).toMatch(/sign in or reset/);
     expect(authErrorMessage({ code: "network" })).toMatch(/connection/);
     expect(authErrorMessage({ code: "google/failed" })).toMatch(/Google sign-in didn't work/);
     expect(authErrorMessage({ code: "reset/expired" })).toMatch(/Ask for a new one/);

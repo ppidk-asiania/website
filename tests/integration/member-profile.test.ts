@@ -20,7 +20,12 @@ const input = {
   majors: ["Civil Engineering"],
   yearOfEntry: 2025,
   estimatedGraduationYear: 2027,
-  addressAbroad: { line1: "1-2-3 Sakyo-ku", city: "Kyoto", countryCode: "JP" },
+  addressAbroad: {
+    line1: "1-2-3 Sakyo-ku",
+    city: "Kyoto",
+    stateOrProvince: "Kyoto",
+    countryCode: "JP",
+  },
   addressIndonesia: { line1: "Jl. Merdeka No. 10", city: "Kota Bandung", province: "Jawa Barat" },
   whatsappNumber: "+6281234567890",
   emergencyContact: { phone: "+6281111111111" },

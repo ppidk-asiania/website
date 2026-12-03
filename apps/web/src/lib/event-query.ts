@@ -1,4 +1,4 @@
-import { type EventType, type PublicEvent } from "@website/domain/events";
+import { EVENT_TYPES, type EventType, type PublicEvent } from "@website/domain/events";
 import { ORGANISATION_TIME_ZONE } from "@website/domain/documents";
 import type { PublicAlbum } from "@website/domain/gallery";
 
@@ -40,21 +40,15 @@ export function homeEvents(
 export const TIME_RANGES = ["upcoming", "week", "month", "year", "custom"] as const;
 export type TimeRange = (typeof TIME_RANGES)[number];
 
-const CATEGORY_TYPES = [
-  "seminar",
-  "workshop",
-  "webinar",
-  "conference",
-  "meeting",
-] as const satisfies readonly EventType[];
-export type PillCategory = (typeof CATEGORY_TYPES)[number];
-export type EventCategory = "all" | PillCategory | "other";
-export const EVENT_CATEGORIES: readonly EventCategory[] = ["all", ...CATEGORY_TYPES, "other"];
+/** One chip per event type the admin can choose. */
+export type EventCategory = "all" | EventType;
+export const EVENT_CATEGORIES: readonly EventCategory[] = ["all", ...EVENT_TYPES];
 
 export interface EventQuery {
   readonly category: EventCategory | null;
   readonly q: string | null;
-  readonly region: string | null;
+  /** The national PPI (chapter id) the event belongs to. */
+  readonly ppi: string | null;
   readonly time: TimeRange;
   readonly from: string | null;
   readonly to: string | null;
@@ -68,13 +62,13 @@ const day = (value: string | undefined) =>
 export function eventQuery(params: Record<string, string | string[] | undefined>): EventQuery {
   const category = one(params["category"]);
   const q = one(params["q"])?.trim().slice(0, 100) || null;
-  const region = one(params["region"])?.trim().slice(0, 60) || null;
+  const ppi = one(params["ppi"])?.trim().slice(0, 60) || null;
   const time = one(params["time"]);
   const page = Number(one(params["page"]));
   return {
     category: EVENT_CATEGORIES.find((c) => c === category) ?? null,
     q,
-    region,
+    ppi,
     time: TIME_RANGES.find((r) => r === time) ?? "upcoming",
     from: day(one(params["from"])),
     to: day(one(params["to"])),
@@ -83,32 +77,11 @@ export function eventQuery(params: Record<string, string | string[] | undefined>
 }
 
 export function matchesEventType(type: EventType | null, category: EventCategory | null): boolean {
-  return (
-    category === null ||
-    category === "all" ||
-    (category === "other"
-      ? !(CATEGORY_TYPES as readonly EventType[]).includes(type as EventType)
-      : type === category)
-  );
+  return category === null || category === "all" || type === category;
 }
 
 export function matchesCategory(e: PublicEvent, category: EventCategory | null): boolean {
   return matchesEventType(e.type, category);
-}
-
-export function regionsOf(events: readonly PublicEvent[]): string[] {
-  const regions: string[] = [];
-  for (const e of events) {
-    if (!e.location) continue;
-    const region = e.location
-      .split(",")
-      .pop()
-      ?.trim()
-      .replace(/\s*\(.*\)\s*$/, "")
-      .trim();
-    if (region && !regions.includes(region)) regions.push(region);
-  }
-  return regions;
 }
 
 export function timeBounds(
@@ -127,16 +100,19 @@ export function timeBounds(
   return { from: null, to: null };
 }
 
-export function pageOfEvents(all: readonly PublicEvent[], query: EventQuery, now = new Date()) {
+export function pageOfEvents<T extends PublicEvent>(
+  all: readonly T[],
+  query: EventQuery,
+  now = new Date(),
+) {
   const { from: presetFrom, to: presetTo } = timeBounds(query.time, now);
   const q = query.q?.toLocaleLowerCase() ?? null;
-  const region = query.region?.toLocaleLowerCase() ?? null;
   const matching = all.filter((e) => {
     const start = dayIn(e.startsAt, e.timezone);
     return (
       matchesCategory(e, query.category) &&
       (q === null || e.title.toLocaleLowerCase().includes(q)) &&
-      (region === null || (e.location ?? "").toLocaleLowerCase().endsWith(region)) &&
+      (query.ppi === null || e.chapterId === query.ppi) &&
       (presetFrom === null || start >= presetFrom) &&
       (presetTo === null || start <= presetTo) &&
       (query.from === null || start >= query.from) &&
@@ -160,7 +136,7 @@ export function eventsHref(query: EventQuery, page: number): string {
   const params = new URLSearchParams();
   if (query.category && query.category !== "all") params.set("category", query.category);
   if (query.q) params.set("q", query.q);
-  if (query.region) params.set("region", query.region);
+  if (query.ppi) params.set("ppi", query.ppi);
   if (query.time !== "upcoming") params.set("time", query.time);
   if (query.from) params.set("from", query.from);
   if (query.to) params.set("to", query.to);
@@ -172,7 +148,8 @@ export function eventsHref(query: EventQuery, page: number): string {
 export interface AlbumQuery {
   readonly category: EventCategory | null;
   readonly q: string | null;
-  readonly region: string | null;
+  /** The national PPI (chapter id) of the album's event. */
+  readonly ppi: string | null;
   readonly time: TimeRange | null;
   readonly page: number;
 }
@@ -191,44 +168,32 @@ export function albumQuery(params: Record<string, string | string[] | undefined>
   const category = Array.isArray(params["category"]) ? params["category"][0] : params["category"];
   const q =
     (Array.isArray(params["q"]) ? params["q"][0] : params["q"])?.trim().slice(0, 100) || null;
-  const region =
-    (Array.isArray(params["region"]) ? params["region"][0] : params["region"])
-      ?.trim()
-      .slice(0, 60) || null;
+  const ppi =
+    (Array.isArray(params["ppi"]) ? params["ppi"][0] : params["ppi"])?.trim().slice(0, 60) || null;
   return {
     category: EVENT_CATEGORIES.find((c) => c === category) ?? null,
     q,
-    region,
+    ppi,
     time: range(params["time"]),
     page: num(params["page"]),
   };
 }
 
-export function albumRegionsOf(albums: readonly PublicAlbum[]): string[] {
-  const regions: string[] = [];
-  for (const a of albums) {
-    if (!a.eventLocation) continue;
-    const region = a.eventLocation
-      .split(",")
-      .pop()
-      ?.trim()
-      .replace(/\s*\(.*\)\s*$/, "")
-      .trim();
-    if (region && !regions.includes(region)) regions.push(region);
-  }
-  return regions;
-}
-
-export function pageOfAlbums(albums: readonly PublicAlbum[], query: AlbumQuery, now = new Date()) {
+/** `chapterOf` gives the national PPI (chapter id) of each album's event, by event id. */
+export function pageOfAlbums(
+  albums: readonly PublicAlbum[],
+  query: AlbumQuery,
+  chapterOf: ReadonlyMap<string, string | null>,
+  now = new Date(),
+) {
   const { from, to } = query.time ? timeBounds(query.time, now) : { from: null, to: null };
   const q = query.q?.toLocaleLowerCase() ?? null;
-  const region = query.region?.toLocaleLowerCase() ?? null;
   const matching = albums.filter((a) => {
     const start = a.eventStartsAt ? dayIn(a.eventStartsAt, ORGANISATION_TIME_ZONE) : null;
     return (
       matchesEventType(a.eventType, query.category) &&
       (q === null || a.eventTitle.toLocaleLowerCase().includes(q)) &&
-      (region === null || (a.eventLocation ?? "").toLocaleLowerCase().endsWith(region)) &&
+      (query.ppi === null || chapterOf.get(a.eventId) === query.ppi) &&
       (from === null || (start !== null && start >= from)) &&
       (to === null || (start !== null && start <= to))
     );
@@ -247,7 +212,7 @@ export function albumsHref(query: AlbumQuery, page = 1): string {
   const params = new URLSearchParams();
   if (query.category && query.category !== "all") params.set("category", query.category);
   if (query.q) params.set("q", query.q);
-  if (query.region) params.set("region", query.region);
+  if (query.ppi) params.set("ppi", query.ppi);
   if (query.time) params.set("time", query.time);
   if (page > 1) params.set("page", String(page));
   const search = params.toString();

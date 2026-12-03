@@ -28,6 +28,15 @@ export const SOCIAL_LINKS = [
   },
 ] as const;
 
+/** PPIDK Asiania's own accounts, shown in the footer (the generic `href`s above are only the map's fallback). */
+export const PPIDK_SOCIALS = {
+  LinkedIn: "https://www.linkedin.com/company/ppidkasiania",
+  YouTube: "https://www.youtube.com/@ppidkasiania",
+  Instagram: "https://www.instagram.com/ppidkasiania/",
+  X: "https://x.com/ppidkasiania",
+  Facebook: "https://www.facebook.com/ppiasiania/",
+} as const;
+
 /** A chapter's own links by SOCIAL_LINKS name; "Other links" count when their label names a network. */
 export function chapterSocialHrefs(
   c: Pick<PublicChapter, "instagram" | "facebook" | "x" | "youtube" | "linkedin" | "socials">,

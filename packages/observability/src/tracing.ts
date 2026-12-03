@@ -40,7 +40,8 @@ export function createSlowRequestCollector(options: {
   now?: () => number;
 }) {
   const maxTraces = options.maxTraces ?? 500;
-  const now = options.now ?? Date.now;
+  // Not Date.now: Next.js rejects it while prerendering, and ages only need a monotonic clock.
+  const now = options.now ?? (() => performance.now());
   const traces = new Map<string, { at: number; spans: FinishedSpan[] }>();
   const prune = () => {
     for (const [id, entry] of traces) {

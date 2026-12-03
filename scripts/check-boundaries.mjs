@@ -20,6 +20,7 @@ const ALLOWED = {
     "ui",
   ],
   admin: [
+    "apikeys",
     "audit",
     "auth",
     "config",

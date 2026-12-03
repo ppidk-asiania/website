@@ -163,8 +163,7 @@ export function eventCategoryPills(
     const active = (current ?? "all") === category;
     return {
       key: category,
-      label:
-        category === "all" ? t.allTypes : category === "other" ? t.other : t.pillTypes[category],
+      label: category === "all" ? t.allTypes : t.types[category],
       href: hrefOf(active ? null : category),
       active,
     };

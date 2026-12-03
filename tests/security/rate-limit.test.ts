@@ -4,6 +4,7 @@ import {
   createMemoryRateLimitStore,
   DEFAULT_RATE_LIMIT,
   type RateLimitState,
+  withinDailyLimit,
 } from "@website/security";
 
 const at = (iso: string) => new Date(iso);
@@ -94,5 +95,17 @@ describe("rate limit policy (100/min, 10k/day, then slowed down)", () => {
     );
     expect(results.filter((r) => r.allowed)).toHaveLength(100);
     expect((await store.consume("ip-b", DEFAULT_RATE_LIMIT, now)).allowed).toBe(true);
+  });
+});
+
+describe("daily limit per key (e-mail address, not IP)", () => {
+  it("allows perDay uses in a UTC day, whatever the minute, then refuses until the next day", async () => {
+    const store = createMemoryRateLimitStore();
+    const morning = at("2026-10-07T10:00:00Z");
+    for (let i = 0; i < 3; i++) expect(await withinDailyLimit(store, "a", 3, morning)).toBe(true);
+    expect(await withinDailyLimit(store, "a", 3, morning)).toBe(false);
+    expect(await withinDailyLimit(store, "a", 3, at("2026-10-07T23:59:00Z"))).toBe(false);
+    expect(await withinDailyLimit(store, "b", 3, morning)).toBe(true);
+    expect(await withinDailyLimit(store, "a", 3, at("2026-10-08T00:00:01Z"))).toBe(true);
   });
 });

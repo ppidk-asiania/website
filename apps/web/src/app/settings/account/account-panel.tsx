@@ -13,6 +13,7 @@ import {
   disconnectGoogleAction,
   requestEmailCodeAction,
 } from "./actions";
+import { WhatsappLink } from "./whatsapp-link";
 
 type Text = Dictionary["settingsAccount"];
 type ErrorKey = keyof Text["errors"];
@@ -28,6 +29,8 @@ type Dialog =
 const CLOSE_WORDS = "DELETE ACCOUNT";
 const NAME_MAX = 32;
 const SIGN_IN_AGAIN = `/login?next=${encodeURIComponent("/settings/account")}`;
+const CODE_DIGITS = 6;
+const noDigits = () => Array<string>(CODE_DIGITS).fill("");
 
 /** "12 Mar 2026" in the reader's language. */
 const day = (date: Date, language: string) =>
@@ -71,7 +74,9 @@ export function AccountPanel(props: {
   language: string;
   overview: AccountOverview;
   deviceGuess: string;
-  methodsNote: string;
+  methodsNote: string | null;
+  profileText: Dictionary["profile"];
+  whatsappVerified: boolean;
 }) {
   const { t, overview, language } = props;
   const router = useRouter();
@@ -79,13 +84,13 @@ export function AccountPanel(props: {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ErrorKey | null>(null);
   const [text, setText] = useState("");
-  const [digits, setDigits] = useState(["", "", "", ""]);
+  const [digits, setDigits] = useState(noDigits);
   const digitRefs = useRef<Array<HTMLInputElement | null>>([]);
 
   const open = (next: Dialog, initial = "") => {
     setError(null);
     setText(initial);
-    setDigits(["", "", "", ""]);
+    setDigits(noDigits());
     setDialog(next);
   };
   const close = () => setDialog(null);
@@ -268,6 +273,7 @@ export function AccountPanel(props: {
               overview.backup ? t.edit : t.add,
             )}
           </li>
+          <WhatsappLink t={props.profileText} verified={props.whatsappVerified} />
         </ul>
         {!dialog && message}
       </section>
@@ -326,7 +332,7 @@ export function AccountPanel(props: {
             ))}
           </ul>
         )}
-        <p className="site-settings-hint">{props.methodsNote}</p>
+        {props.methodsNote && <p className="site-settings-hint">{props.methodsNote}</p>}
       </section>
 
       <hr className="site-settings-rule" />
@@ -501,16 +507,19 @@ export function AccountPanel(props: {
                     if (e.key === "Backspace" && !digit && i > 0) digitRefs.current[i - 1]?.focus();
                   }}
                   onPaste={(e) => {
-                    const pasted = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, 4);
-                    if (pasted.length !== 4) return;
+                    const pasted = e.clipboardData
+                      .getData("text")
+                      .replace(/\D/g, "")
+                      .slice(0, CODE_DIGITS);
+                    if (pasted.length !== CODE_DIGITS) return;
                     e.preventDefault();
                     setDigits(pasted.split(""));
-                    digitRefs.current[3]?.focus();
+                    digitRefs.current[CODE_DIGITS - 1]?.focus();
                   }}
                   onChange={(e) => {
                     const value = e.target.value.replace(/\D/g, "").slice(-1);
                     setDigits((all) => all.map((d, j) => (j === i ? value : d)));
-                    if (value && i < 3) digitRefs.current[i + 1]?.focus();
+                    if (value && i < CODE_DIGITS - 1) digitRefs.current[i + 1]?.focus();
                   }}
                 />
               ))}

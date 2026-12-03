@@ -4,7 +4,7 @@
 
 Every public page has the same dark header and footer (Figma design). Header: logo (links home),
 About Us, Events, Gallery, News, the Store link (only when `STORE_URL` is set) and a **More** dropdown (Map, Universities, Opportunities, Sponsors, Support Us, Inventory). As soon as those do not fit next to the logo and account chip (measured, not a fixed breakpoint) they become one burger menu with every link, store first; the current section is bold (`aria-current="page"`). The header is sticky: it hides on scroll down and returns on scroll up (`header-scroll.tsx`); on wide screens, once the page is scrolled, it floats as a rounded, blurred bar, and the burger menu opens as a full-width sheet under it (page scroll locked while open); on Home and About it floats over the universe and is transparent until the page scrolls. Footer:
-logo, address and social icons (new tab); Explore (Home … Map, Universities, Opportunities); Our
+logo, address and social icons (new tab; PPIDK Asiania's own accounts, `PPIDK_SOCIALS` in `social-links.tsx`); Explore (Home … Map, Universities, Opportunities); Our
 Community (the first five active chapters that have a website in the PPI Country database, linking to that website in a new tab; loaded at request time); Services (Store = `STORE_URL`, Sponsors, Donate,
 Inventory); copyright year, Organisation documents, Terms of Use, Privacy Policy. The four blocks sit in one row from 64rem; below that each takes a full row (never two side by side). On phones (up to 48rem) the footer type, logo, headings and social icons are larger. All labels come from the dictionaries, so they follow the page
 language. The header has no language switch; on the right it streams a **Get Started** chip (links to `/login`) for
@@ -58,9 +58,10 @@ chips). Drafts, future and deleted articles are never shown; an unknown slug sho
 response is already streaming).
 Old `/articles` links redirect to `/news`.
 
-**Events**: an event with a registration form sends the register button to `/events/[slug]/register` (sign-in, the member's own data, attendance mode, the form's questions; `?practice=1` stores nothing); see `packages/domain/docs/events.md`; a paid event also shows its prices and asks for a ticket category; every registration has `/events/[slug]/ticket` (a QR code for the door once the registration may enter; for a paid event also how to pay, upload the proof and the payment state). `/events` lists published events as cards (newest first), filtered by type and a
-date range (`?type=webinar&from=2026-01-01&to=2026-12-31`, 12 per page; the country filter comes
-with chapters, step 2.7). `/events/[slug]` shows, next to the register button, the open forms the event links: volunteers and committee applications, the evaluation once it is past, the committee evaluation while its window is open (`/f/<token>`; N1.6, N1.7), banner, type, date and time on the event's clock
+**Events**: an event with a registration form sends the register button to `/events/[slug]/register` (sign-in, the member's own data, attendance mode, the form's questions; `?practice=1` stores nothing); see `packages/domain/docs/events.md`; a paid event also shows its prices and asks for a ticket category; every registration has `/events/[slug]/ticket` (a QR code for the door once the registration may enter; for a paid event also how to pay, upload the proof and the payment state). `/events` lists published events as cards (newest first), filtered by type (one chip per
+event type the admin can choose, `EVENT_TYPES`; the gallery uses the same chips), the national PPI
+("PPI Negara": the active chapters, by the event's `chapterId`) and a date range
+(`?category=webinar&ppi=<chapter id>&from=2026-01-01&to=2026-12-31`, 12 per page). `/events/[slug]` shows, next to the register button, the open forms the event links: volunteers and committee applications, the evaluation once it is past, the committee evaluation while its window is open (`/f/<token>`; N1.6, N1.7), banner, type, date and time on the event's clock
 (and, in the browser, in the visitor's own zone), location, deadline, description, schedule,
 speakers and sponsors (by order number). Registration (flowchart decision): before the deadline
 an external registration link opens in a new tab; without one, a signed-in member registers here
@@ -72,7 +73,27 @@ event stays reachable and says so (with the reason). Once an event is past the r
 to "This event has ended", with the final attendance, its note, the recap link and the album's first
 photos when they are filled in (step N1.1).
 
-**Gallery**: `/gallery` shows one card per published album (cover, event title, photo count);
+**Events from other PPI websites**: `/events` lists the events of every row of `EVENT_SOURCES`
+(`src/server/external-events.ts`) together with our own, in one list (`listedEvents` in
+`src/server/events.ts`, newest first): the same cards, type chips, search, PPI and date filters and
+pages. A source's events belong to the chapter whose country code matches the source's
+`countryCode` (PPI Tiongkok: `CN`), so they show under that PPI in the filter. Such an event keeps its source's time zone, its type is mapped onto ours (`meetup` is a meeting,
+an unknown type is general), it has no image, and its card links to its page on that site instead of
+`/events/[slug]` (its id and slug are `<source>:<id>`, so they never clash with ours). Each source is
+fetched on the server (5 s timeout, 3 MB cap, each item checked with zod) and cached for hours on its
+own (`externalEvents`, tag `external-events`). When a site is down, slow or redesigned its events are
+left out, the warning `external_events_failed` is logged and the fetch is tried again after a few
+minutes; our own events are not affected. PPI Tiongkok has no feed: `parseNextEventsPage` reads the
+`events` list its Next.js page embeds, so a redesign there shows up as that warning. To add a PPI
+website add a row (id, name, events page, time zone, `parse`); a site with another format (a JSON feed,
+say) needs its own `parse`. Home and the highlights still show our own events only. Tests:
+`tests/unit/external-events.test.ts`.
+
+**Gallery**: `/gallery` shows one card per published album (cover, event title, photo count),
+filtered like `/events`: the event-type chips, the period, a search and "PPI Negara"
+(`?ppi=<chapter id>`, the active chapters). The PPI is read from the album's event at request time
+(`chapterOf` in `pageOfAlbums`), so an album follows its event when the admin changes the event's PPI;
+an album whose event is not public matches no PPI;
 `/gallery/[slug]` shows the featured images with a native `<dialog>` lightbox and **See all
 photos** (external album, new tab, `rel="noopener noreferrer"`). Rules:
 `packages/domain/docs/gallery.md`.
@@ -121,9 +142,8 @@ Rules: `packages/domain/docs/documents.md` → Certificates (D5) → Pickup.
 **Settings** (`/settings/profile|account|certificates|signature`, `src/app/settings/settings-shell.tsx`): one page per tab,
 tabs on the left. The old `/account`, `/account/profile` and `/account/signature` redirect there
 (`next.config.ts`), so links in e-mails already sent keep working. Black page, light cards and
-fields (`globals.css` "Settings"). Profile shows the saved profile read-only with **Edit Profile**
-(`?edit=1`); a new or incomplete profile (or a `?next=` return) opens the form directly. Account:
-Google, primary and backup e-mail, passkeys (add/rename/delete) and Danger Zone — see
+fields (`globals.css` "Settings"). Profile is always the editable form (dark cards, one **Save Changes**), followed by proof and graduation once the profile is complete (not on a `?next=` return). Account:
+Google, primary and backup e-mail, WhatsApp verification (card under the backup e-mail), passkeys (add/rename/delete) and Danger Zone — see
 `packages/auth/docs/authentication.md` "Own account settings". Certificates show "not switched on"
 when `SUBSCRIBER_HASH_SECRET`/`LINK_SIGNING_SECRET`/`ADMIN_URL` are missing instead of failing.
 
@@ -266,7 +286,7 @@ other scrolling effects", dark cinematic look chosen): one dark scroll story (`.
 light Poppins display type, gold accents) that fades into the cream page above the AD/ART section, which is
 unchanged. Chapters, top to bottom: **hero** (full screen: only the bold h1 `about.title`, centred, over a huge outline "ASIANIA", a maroon glow and a grid floor,
 "scroll to explore" cue `about.scrollCue`); **Profil** (no heading: the short `about.profilParagraphs` text set like VISI, same size, pinned while its words light up one by one, with extra white space below before the next chapter); **Tally** (`.site-about__tally`, pinned full screen: the number of active chapters, `activeChapters()`, counts up from 0 as the
-visitor scrolls, as a very large bold outline (`--story-size-count`) centred on the screen (the section is exactly one screen tall), with `about.countriesHeading` + `about.countriesRegion` centred under it; hidden when there are no chapters; the title then travels to the title of the PPI Country section, see below); **PPI Country** (`about.countriesHeading` + `about.countriesRegion` pinned (sticky) on the left from 64rem up, the logos of `activeChapters()` on the right, one per row, alternately at the left and right edge of their column on a white tile; a chapter without a logo is skipped and the section is hidden when none has one); **Kolaborasi** (title and three numbered cards); **VISI** (one
+visitor scrolls, as a very large bold outline (`--story-size-count`) centred on the screen (the section is exactly one screen tall), with `about.countriesHeading` + `about.countriesRegion` centred under it; hidden when there are no chapters; the title then travels to the title of the PPI Country section, see below); **PPI Country** (`about.countriesHeading` + `about.countriesRegion` pinned (sticky) on the left from 64rem up, the logos of `activeChapters()` on the right, one per row, alternately at the left and right edge of their column on a white tile; a chapter without a logo is skipped and the section is hidden when none has one); **Kolaborasi** (title and three cards); **VISI** (one
 large statement, one span per word); **MISI** (heading `about.missionHeading`, "Our Mission" / "Misi Kami"; two halves: on the left the title centred over the huge `AKSI` (`.site-about__aksi`, one span per initial, `--story-size-aksi`; the lit letter is also slightly larger), on the right `.site-about__missions`, one block per A—K—S—I point, split at
 the first colon into the initial, the slogan in `<strong>` and the text; below 64rem the two halves are stacked); **Struktur** (`OrgChart`, `src/components/org-chart.tsx`: the 14 units of the structure as buttons, who reports to whom in `PARENT`, names in `about.org.names`
 (id + en; add a unit there and in `PARENT`). Every name carries one `\n` so every box shows exactly two rows (CSS `white-space: pre-line`; the detail card shows the name on one line); keep both lines short enough for a directorate box (about 25 characters at 1280 px). Hover, focus or tap lights the unit's line of command (gold border, no glow) and shows who it reports to and how many units it oversees. From 80rem it is a tree
@@ -297,8 +317,8 @@ interactive Asia–Oceania dot map (`ChapterMap`) still exists for them. Rules:
 - Frame: `src/components/site-frame.tsx` (header, footer, legal page; address and
   social profile URLs are constants at the top; the community list comes from `activeChapters()`), `site-nav.tsx` (header links, More dropdown, burger switch, current section).
   Logo: `public/logo.webp` (shield and name in one image; the admin app has the same file).
-- Header account (`src/components/site-account.tsx`): Get Started chip, or photo/initials, short name
-  and a menu (Profile, Account, Log out); streamed, never prerendered. While the session check
+- Header account (`src/components/site-account.tsx`): Get Started chip, or just the round photo/initials
+  button and its menu (Profile, Account, Log out); streamed, never prerendered. While the session check
   streams in, the header shows the last signed-in account kept in this browser
   (`src/lib/remembered-account.ts`, `localStorage` key `site-account`: name, initials, photo URL);
   a signed-out answer from the server replaces it with the Get Started chip and forgets it.
@@ -338,9 +358,12 @@ completeness test fail until both exist.
   is read in these components.
 - `/` never redirects and always contains the purpose statement and the Google data notice.
 - Content from the database (news, events) is shown in the language it was written in.
+- Names: public channels use `PUBLIC_NAME` (`@website/domain/shared`): "PPI Dunia Kawasan Asia dan Oseania", short "PPIDK Asiania". E-mails, WhatsApp bot, passkey and calendar feed use `PUBLIC_NAME.short`; letters, finance reports and PDF metadata keep the old name on purpose (official documents).
+- Page title and description follow the visitor's language: `meta` in the dictionaries (one entry per page, the layout uses `meta.home`), read by `generateMetadata` through `pageMetadata("<page>")` (`i18n/localized.tsx`). Visitors and bots without the `lang` cookie get the default language (English). A new indexable page needs its own `meta` entry in both languages; private pages stay `noindex`.
+- `Localized` has no fallback copy: the HTML holds one copy of the header, footer and page text in the visitor's language (checked on a production build: 1 header, 1 footer, 1 h1). Pages that already run at request time (Home's slider and welcome) use `currentDictionary()` directly.
 - `LEGAL_VERSION` is the "last updated" date of Terms and Privacy: change it with the text. Bumping it (= `PRIVACY_POLICY_VERSION`) makes every member agree again on the profile gate.
 
-- Terms (21 sections) and Privacy (15 sections, UU PDP 27/2022) describe what the platform really does: when a feature adds a data flow, a cookie, a provider (e-mail, WhatsApp, Zoom, AI, Drive) or a retention period, update the matching section in both languages. Retention figures in Privacy (12 months guest book, 2 days visit hashes, 30 min WhatsApp link code) come from `packages/db/docs/database.md`.
+- Terms (21 sections) and Privacy (18 sections, UU PDP 27/2022, with its article numbers; sections 3-5 cover sign-in, donations and sponsorship) describe what the platform really does: when a feature adds a data flow, a cookie, a provider (e-mail, WhatsApp, Zoom, AI, Drive) or a retention period, update the matching section in both languages. Retention figures in Privacy (12 months guest book, 2 days visit hashes, 30 min WhatsApp link code) come from `packages/db/docs/database.md`.
 - `<html lang>` stays `id` (the root layout is static).
 - The social icons link to the networks' home pages until the organisation's profile URLs are put in
   `SOCIAL` (`site-frame.tsx`).
@@ -442,7 +465,7 @@ slides (on a fine pointer every `[data-depth]` layer also leans with the mouse);
 the PPI Country section rises over it (`is-handoff`: pulled up one screen) while the two title lines under the number (centred) each travel to their twin in that
 section (left-aligned), which takes over at the end (the scrub is unsmoothed so the two meet exactly; without logos there is no hand-off step);
 Kolaborasi is pinned (`is-stacking` on `.site-about__kolaborasi` puts the title and the cards in one cell): the title
-springs in as you scroll, its two halves part like a door (Kolaborasi to the left, ASIANIA to the right), the first card
+springs in as you scroll, its two halves part like a door and stop beside the cards (Kolaborasi to the left, ASIANIA to the right; above and below them where there is no room, a phone), the first card
 grows in the gap and each next card rises from below and stacks on the one before, which sinks back; MISI is pinned (`missionLetters`, 60% of a screen of scrolling per mission) and nothing in it scrolls: the missions are stacked in one place (`is-tracking` on `.site-about__mission`) and the scroll only swaps the text, moving `is-active` (mission: the slogan and then the text rise in) and `is-lit` (its one letter of AKSI) to the next one; unlit letters are pale outlines set back, the lit one solid gold and slightly larger (the only gold in the section; title, slogan and text are cream), and the text comes into focus from a blur; no backdrop or background letter, the section keeps the story's own background; four screens of white space follow the section (without the motion all four letters are lit and the missions are a plain list); the chart opens from a small window; the AD/ART window tilts flat
 (`documentScroll`). With reduced motion none of the classes are added and every chapter is plain content.
 Transforms and opacity only; `ignoreMobileResize` keeps the phone address bar from re-measuring

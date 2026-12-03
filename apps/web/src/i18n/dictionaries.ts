@@ -17,7 +17,84 @@ interface Section {
 }
 
 const id = {
-  siteName: "PPIDK Asia dan Oseania",
+  siteName: "PPIDK Asiania",
+  meta: {
+    home: {
+      title: "PPIDK Asiania | PPI Dunia Kawasan Asia dan Oseania",
+      description:
+        "Wadah pelajar Indonesia di Asia dan Oseania: kegiatan, berita, galeri, peta komunitas PPI negara, dan peluang untuk anggota.",
+    },
+    about: {
+      title: "Tentang Kami",
+      description:
+        "Kenali PPIDK Asiania: visi, misi, kabinet, dan struktur kepengurusan PPI Dunia Kawasan Asia dan Oseania yang menaungi PPI negara di Asia dan Oseania.",
+    },
+    events: {
+      title: "Acara",
+      description:
+        "Daftar acara PPIDK Asiania dan PPI negara di Asia dan Oseania: seminar, diskusi, dan kegiatan komunitas yang akan datang maupun yang sudah berlalu.",
+    },
+    gallery: {
+      title: "Galeri",
+      description:
+        "Galeri foto kegiatan PPIDK Asiania dan PPI negara di Asia dan Oseania, dikelompokkan per acara.",
+    },
+    news: {
+      title: "Berita",
+      description:
+        "Berita dan pengumuman terbaru seputar PPIDK Asiania, PPI negara, dan pelajar Indonesia di Asia dan Oseania.",
+    },
+    map: {
+      title: "Peta PPI Negara",
+      description:
+        "Peta PPI negara di Asia dan Oseania lengkap dengan kontak, media sosial, dan situs web masing-masing perhimpunan.",
+    },
+    universities: {
+      title: "Universitas",
+      description:
+        "Daftar universitas tempat pelajar Indonesia di Asia dan Oseania berkuliah, dikelompokkan per negara.",
+    },
+    opportunities: {
+      title: "Peluang",
+      description:
+        "Informasi beasiswa, magang, lomba, dan peluang lain untuk pelajar Indonesia di Asia dan Oseania.",
+    },
+    sponsorship: {
+      title: "Sponsor dan Kemitraan",
+      description:
+        "Sponsor dan mitra PPIDK Asiania periode ini, serta cara bekerja sama dengan sekretariat kami.",
+    },
+    donate: {
+      title: "Dukung Kami",
+      description:
+        "Dukung kegiatan PPIDK Asiania lewat donasi sukarela. Pilih saluran transfer, lalu unggah bukti untuk diverifikasi.",
+    },
+    inventory: {
+      title: "Inventaris",
+      description:
+        "Inventaris perlengkapan PPIDK Asiania yang dapat dipinjam anggota dan pihak luar, beserta cara mengajukan peminjaman.",
+    },
+    documents: {
+      title: "Dokumen",
+      description:
+        "Dokumen resmi PPIDK Asiania yang terbuka untuk umum: anggaran dasar, laporan, dan dokumen organisasi lainnya.",
+    },
+    terms: {
+      title: "Syarat dan Ketentuan",
+      description:
+        "Syarat dan ketentuan penggunaan situs dan layanan digital PPIDK Asiania, termasuk akun, acara, donasi, dan pendaftaran pengurus.",
+    },
+    privacy: {
+      title: "Kebijakan Privasi",
+      description:
+        "Kebijakan privasi PPIDK Asiania: data pribadi yang kami proses untuk login, donasi, sponsorship, dan layanan lain sesuai UU PDP No. 27 Tahun 2022.",
+    },
+    recruitment: {
+      title: "Pendaftaran Pengurus",
+      description:
+        "Pendaftaran pengurus PPIDK Asiania: lihat posisi yang dibuka, syarat, dan jadwal seleksi.",
+    },
+  },
   nav: {
     label: "Navigasi utama",
     menu: "Menu",
@@ -81,9 +158,9 @@ const id = {
     privacy: "Kebijakan Privasi",
   },
   home: {
-    title: "PPIDK Asia dan Oseania",
+    title: "PPIDK Asiania",
     tagline:
-      "PERHIMPUNAN PELAJAR INDONESIA DUNIA KAWASAN ASIA DAN OSEANIA — rumah bersama PPI Negara di kawasan Asia dan Oseania.",
+      "PPI Dunia Kawasan Asia dan Oseania — rumah bersama PPI Negara di kawasan Asia dan Oseania.",
     purposeHeading: "Tentang situs ini",
     purpose:
       "Situs ini memuat berita, acara, galeri, dan peta PPI Negara di kawasan Asia-Oseania. Anggota dapat membuat akun untuk mendaftar acara dan mengelola profilnya; pengurus memakai akun yang sama untuk mengelola konten.",
@@ -104,16 +181,16 @@ const id = {
     newsAll: "Lihat Berita",
     exploreMore: "Jelajahi lebih banyak",
     welcomeHeading: "Sambutan Sekretaris Jenderal",
-    welcomeRole: "Sekretaris Jenderal PPIDK Asia dan Oseania",
+    welcomeRole: "Sekretaris Jenderal PPIDK Asiania",
     sponsorLabel: "Sponsor",
     partnersHeading: "Mitra Kami",
     statutesDescription:
-      "AD/ART merupakan dokumen fundamental organisasi yang memuat Anggaran Dasar (AD) dan Anggaran Rumah Tangga (ART) — landasan hukum dan operasional PPIDK Asia dan Oseania.",
+      "AD/ART merupakan dokumen fundamental organisasi yang memuat Anggaran Dasar (AD) dan Anggaran Rumah Tangga (ART) — landasan hukum dan operasional PPIDK Asiania.",
     statutesDownload: "Unduh",
     statutesLink: "Tautan",
     recruitmentHeading: "Pendaftaran Pengurus Dibuka",
     recruitmentText:
-      "Jadilah bagian dari PPIDK Asia dan Oseania. Daftar sekarang dan ikuti setiap tahap seleksi secara daring.",
+      "Jadilah bagian dari PPIDK Asiania. Daftar sekarang dan ikuti setiap tahap seleksi secara daring.",
     recruitmentRegister: "Daftar Sekarang",
     slider: {
       previous: "PPI sebelumnya",
@@ -163,7 +240,6 @@ const id = {
     upcoming: "Akan datang",
     past: "Sudah lewat",
     allTypes: "Semua",
-    other: "Lainnya",
     period: "Rentang Waktu",
     allPeriods: "Semua rentang waktu",
     periodOptions: {
@@ -173,15 +249,8 @@ const id = {
       year: "Tahun ini",
       custom: "Menyesuaikan",
     },
-    pillTypes: {
-      seminar: "Seminar",
-      workshop: "Workshop",
-      webinar: "Webinar",
-      conference: "Conference",
-      meeting: "Meetup",
-    },
-    region: "Negara",
-    allRegions: "Seluruh Asiania",
+    ppi: "PPI Negara",
+    allPpis: "Seluruh PPI",
     search: "Cari Kegiatan",
     searchPlaceholder: "Cari nama event…",
     tagline:
@@ -309,8 +378,7 @@ const id = {
       phone: "Telepon",
       instagram: "Instagram",
     },
-    intro:
-      "PPI Negara anggota PPIDK Asia dan Oseania. Pilih titik di peta untuk melihat kontaknya.",
+    intro: "PPI Negara anggota PPIDK Asiania. Pilih titik di peta untuk melihat kontaknya.",
     count: "PPI Negara",
     label: "Peta PPI Negara di kawasan Asia-Oseania",
     contact: "Narahubung",
@@ -362,7 +430,7 @@ const id = {
   },
   recruitment: {
     title: "Rekrutmen Pengurus",
-    intro: "Open recruitment (Oprec) pengurus PPIDK Asia dan Oseania.",
+    intro: "Open recruitment (Oprec) pengurus PPIDK Asiania.",
     empty: "Belum ada rekrutmen yang dibuka.",
     open: "Dibuka",
     upcoming: "Segera dibuka",
@@ -497,7 +565,7 @@ const id = {
   verification: {
     title: "Verifikasi Dokumen",
     intro:
-      "Periksa keaslian surat terbitan PPIDK Asia dan Oseania: ketik kode verifikasi yang tercetak di bawah kode QR lembarnya.",
+      "Periksa keaslian surat terbitan PPIDK Asiania: ketik kode verifikasi yang tercetak di bawah kode QR lembarnya.",
     codeLabel: "Kode verifikasi",
     check: "Periksa",
     badCode: "Kode terdiri dari dua kelompok lima karakter, mis. 8F3KM-QRTVW.",
@@ -505,7 +573,7 @@ const id = {
     notFoundTitle: "Dokumen tidak ditemukan.",
     notFound:
       "Periksa kembali penulisan kodenya. Bila sudah benar, dokumen itu bukan terbitan kami; laporkan ke sekretariat.",
-    valid: "Surat ini asli dan terdaftar pada arsip PPIDK Asia dan Oseania.",
+    valid: "Surat ini asli dan terdaftar pada arsip PPIDK Asiania.",
     cancelled: "Surat ini sudah dibatalkan dan tidak berlaku lagi sejak",
     cancelReason: "Alasan pembatalan",
     details: "Rincian surat",
@@ -536,7 +604,7 @@ const id = {
     archiveDamaged:
       "Berkas arsip dokumen ini tidak bisa kami berikan: berkas yang tersimpan tidak cocok dengan sidik yang dicatat saat terbit. Hubungi sekretariat.",
     failed: "Gagal memeriksa. Coba lagi sebentar lagi.",
-    certificateValid: "Sertifikat ini asli dan terdaftar pada arsip PPIDK Asia dan Oseania.",
+    certificateValid: "Sertifikat ini asli dan terdaftar pada arsip PPIDK Asiania.",
     certificateCancelled: "Sertifikat ini sudah dibatalkan dan tidak berlaku lagi sejak",
     certificateDetails: "Rincian sertifikat",
     certificateNumber: "Nomor sertifikat",
@@ -573,7 +641,7 @@ const id = {
   sponsorship: {
     title: "Sponsor dan Kemitraan",
     intro:
-      "PPIDK Asia dan Oseania menjangkau pelajar Indonesia di Asia dan Oseania lewat acara, komunitas, dan media. Bekerja samalah dengan kami.",
+      "PPIDK Asiania menjangkau pelajar Indonesia di Asia dan Oseania lewat acara, komunitas, dan media. Bekerja samalah dengan kami.",
     workWithUs:
       "Ingin menjadi sponsor atau mitra? Hubungi sekretariat kami lewat kontak di bagian bawah halaman.",
     empty: "Belum ada sponsor yang ditampilkan untuk periode ini.",
@@ -588,7 +656,7 @@ const id = {
   donate: {
     title: "Dukung Kami",
     intro:
-      "Dukung kegiatan PPIDK Asia dan Oseania. Kirim dukunganmu ke salah satu saluran di bawah, lalu unggah bukti transfernya. Bendahara akan memeriksanya.",
+      "Dukung kegiatan PPIDK Asiania. Kirim dukunganmu ke salah satu saluran di bawah, lalu unggah bukti transfernya. Bendahara akan memeriksanya.",
     signIn: "Masuk untuk mendukung kami",
     noChannels: "Belum ada saluran dukungan.",
     channel: "Saluran",
@@ -607,7 +675,7 @@ const id = {
   opportunities: {
     title: "Peluang",
     intro:
-      "Magang, pekerjaan, kerja sukarela, dan beasiswa yang dibagikan oleh PPIDK Asia dan Oseania dan mitranya.",
+      "Magang, pekerjaan, kerja sukarela, dan beasiswa yang dibagikan oleh PPIDK Asiania dan mitranya.",
     empty: "Belum ada peluang yang dibuka.",
     emptyArchive: "Belum ada peluang di arsip.",
     type: "Jenis",
@@ -726,7 +794,7 @@ const id = {
   letterArchive: {
     title: "Arsip Surat",
     intro:
-      "Daftar surat PPIDK Asia dan Oseania yang sudah terbit dan boleh dilihat umum. Isi tamu terlebih dahulu; daftar terbuka selama satu jam.",
+      "Daftar surat PPIDK Asiania yang sudah terbit dan boleh dilihat umum. Isi tamu terlebih dahulu; daftar terbuka selama satu jam.",
     guestIntro:
       "Isi buku tamu untuk membuka arsip. Nama, e-mail dan asal institusimu disimpan selama 12 bulan, hanya terbaca oleh sekretariat, lalu dihapus.",
     nameLabel: "Nama",
@@ -867,9 +935,9 @@ const id = {
     invalid: "Masukkan alamat e-mail yang valid.",
     captchaFailed: "Verifikasi gagal. Muat ulang halaman lalu coba lagi.",
     failed: "Langganan gagal. Coba lagi sebentar lagi.",
-    mailSubject: "Konfirmasi langganan buletin PPIDK Asia dan Oseania",
+    mailSubject: "Konfirmasi langganan buletin PPIDK Asiania",
     mailBody:
-      "Klik tautan di bawah untuk mengonfirmasi langganan buletin PPIDK Asia dan Oseania. Tautan berlaku 48 jam.",
+      "Klik tautan di bawah untuk mengonfirmasi langganan buletin PPIDK Asiania. Tautan berlaku 48 jam.",
     mailButton: "Konfirmasi langganan",
     mailIgnore: "Bila kamu tidak mendaftar, abaikan e-mail ini.",
     confirmTitle: "Konfirmasi langganan",
@@ -910,7 +978,6 @@ const id = {
     deletePasskeyTitle: "Hapus passkey?",
     deletePasskeyIntro: "Kamu tidak bisa lagi masuk dengan passkey ini.",
     twoMethods: "Kamu punya dua cara masuk, sesuai syarat peran staf.",
-    needTwo: "Peran staf butuh dua cara masuk: tambahkan passkey.",
     danger: "Zona Berbahaya",
     deleteAccount: "Hapus Akun",
     deleteHint: "Akun yang dihapus tidak bisa dikembalikan. Pastikan dulu.",
@@ -938,7 +1005,7 @@ const id = {
     digit: "Angka",
     changePrimary: "Ubah E-mail Utama",
     changeBackup: "E-mail Cadangan",
-    emailFormIntro: "Kami mengirim kode 4 angka ke alamat ini.",
+    emailFormIntro: "Kami mengirim kode 6 angka ke alamat ini.",
     newEmail: "Alamat e-mail",
     sendCode: "Kirim Kode",
     primaryChanged: "E-mail diubah. Silakan masuk lagi dengan alamat baru.",
@@ -955,16 +1022,18 @@ const id = {
       not_linked: "Akun Google tidak terhubung.",
       last_method: "Tambahkan passkey dulu: Google satu-satunya cara masukmu.",
       last_passkey: "Ini satu-satunya cara masukmu, jadi tidak bisa dihapus.",
+      verify: "Konfirmasi alamat e-mailmu dulu (cek kotak masuk), lalu tambahkan passkey.",
+      limit: "Sudah terlalu banyak kode ke alamat ini hari ini. Coba lagi besok.",
       confirm: "Ketik DELETE ACCOUNT persis.",
       roles: "Akunmu memegang peran staf atau pengurus. Minta admin melepasnya dulu.",
       failed: "Gagal. Coba lagi.",
     },
   },
   profile: {
-    title: "Profil anggota",
+    title: "Profil",
     intro:
       "Isi profilmu sekali saja; data ini dipakai untuk keanggotaan dan pendaftaran acara. Data pribadi hanya dilihat pengurus yang berwenang.",
-    linkLabel: "Profil anggota",
+    linkLabel: "Profil",
     incomplete: "Lengkapi profil anggotamu dulu.",
     proof: {
       title: "Bukti status mahasiswa",
@@ -1001,7 +1070,6 @@ const id = {
     dateOfBirth: "Tanggal lahir",
     ppiCountry: "PPI negara",
     university: "Universitas",
-    universitySearch: "Cari kampus (ketik sebagian nama)",
     universityPending: "menunggu verifikasi",
     universityNone: "Tidak ada kampus yang cocok.",
     universityMissing: "Kampusku tidak ada di daftar",
@@ -1017,16 +1085,16 @@ const id = {
       postdoctoral: "Pascadoktoral",
       non_degree: "Non-gelar (pertukaran, bahasa, kursus)",
     },
-    majors: "Jurusan (maks. 3)",
+    majors: "Jurusan",
     yearOfEntry: "Tahun masuk",
     graduationYear: "Perkiraan tahun lulus",
-    line1: "Alamat",
-    line2: "Alamat (lanjutan)",
-    line2Indonesia: "Kelurahan/desa, kecamatan",
+    address: "Alamat",
+    line1: "Alamat lengkap",
     city: "Kota",
-    stateOrProvince: "Negara bagian/provinsi",
-    postalCode: "Kode pos",
-    countryCode: "Kode negara (2 huruf)",
+    stateOrProvince: "Provinsi/negara bagian",
+    countryCode: "Negara",
+    search: "Cari…",
+    noMatches: "Tidak ada yang cocok",
     province: "Provinsi",
     regency: "Kabupaten/kota",
     choose: "Pilih…",
@@ -1036,9 +1104,7 @@ const id = {
     emergencyRelationship: "Hubungan",
     timezone: "Zona waktu",
     consent: "Saya sudah membaca dan menyetujui Kebijakan Privasi",
-    save: "Simpan profil",
-    edit: "Ubah Profil",
-    back: "Kembali",
+    save: "Simpan perubahan",
     saving: "Menyimpan…",
     saved: "Profil tersimpan.",
     graduation: "Kelulusan",
@@ -1048,7 +1114,7 @@ const id = {
     graduationDate: "Tanggal lulus",
     graduationMark: "Tandai lulus",
     graduationCancel: "Batalkan tanda lulus",
-    whatsappTitle: "WhatsApp",
+    whatsappTitle: "Verifikasi WhatsApp",
     whatsappVerified: "Nomor WhatsApp terverifikasi.",
     whatsappNotVerified: "Nomor WhatsApp belum terverifikasi.",
     whatsappLink: "Tautkan WhatsApp saya",
@@ -1066,7 +1132,7 @@ const id = {
   about: {
     title: "Tentang kami",
     profilParagraphs: [
-      "PPIDK Asia dan Oseania adalah bagian dari PPI Dunia yang menjadi wadah koordinasi, komunikasi, dan kolaborasi 16 PPI Negara di kawasan Asia dan Oseania.",
+      "PPIDK Asiania adalah bagian dari PPI Dunia yang menjadi wadah koordinasi, komunikasi, dan kolaborasi 16 PPI Negara di kawasan Asia dan Oseania.",
     ],
     kolaborasiHeading: "Kolaborasi ASIANIA",
     kolaborasiParagraphs: [
@@ -1076,11 +1142,11 @@ const id = {
     ],
     visionHeading: "VISI",
     visionDefault:
-      "Mewujudkan PPIDK Asia dan Oseania sebagai katalisator inklusif dan progresif yang mempererat sinergi diaspora Indonesia melalui inovasi digital dan kolaborasi strategis yang berdampak nyata.",
+      "Mewujudkan PPIDK Asiania sebagai katalisator inklusif dan progresif yang mempererat sinergi diaspora Indonesia melalui inovasi digital dan kolaborasi strategis yang berdampak nyata.",
     missionHeading: "Misi Kami",
     missionDefault: [
-      "A—Accelerate Collaboration: Mewujudkan jejaring kolaborasi yang kuat, sistematis, dan berkesinambungan antar-PPI Negara di kawasan Asia-Oseania sebagai ruang pertukaran gagasan, pengalaman, dan potensi sebagai identitas gerakan bersama PPIDK Asia dan Oseania melalui semangat #kolaborASIANIA.",
-      "K—Knit Strategic Partnership: Memperkuat peran PPIDK Asia dan Oseania sebagai penghubung strategis antara PPI Negara, PPI Dunia, dan diaspora Indonesia di tingkat regional maupun global.",
+      "A—Accelerate Collaboration: Mewujudkan jejaring kolaborasi yang kuat, sistematis, dan berkesinambungan antar-PPI Negara di kawasan Asia-Oseania sebagai ruang pertukaran gagasan, pengalaman, dan potensi sebagai identitas gerakan bersama PPIDK Asiania melalui semangat #kolaborASIANIA.",
+      "K—Knit Strategic Partnership: Memperkuat peran PPIDK Asiania sebagai penghubung strategis antara PPI Negara, PPI Dunia, dan diaspora Indonesia di tingkat regional maupun global.",
       "S—Spark Innovation: Menghadirkan program-program yang bersifat solutif, inovatif, dan aplikatif untuk memperluas manfaat organisasi bagi diaspora, masyarakat Indonesia, serta jejaring internasional.",
       "I—Inspire Impact: Mengoptimalkan ruang digital, diplomasi, pengabdian, dan pengembangan kapasitas sebagai instrumen utama dalam memperkuat citra dan kontribusi diaspora Indonesia.",
     ],
@@ -1145,19 +1211,19 @@ const id = {
     title: "Syarat dan Ketentuan",
     updated: "Terakhir diperbarui",
     intro:
-      "Syarat dan Ketentuan ini mengatur akses dan penggunaan situs web serta layanan digital PPIDK Asia dan Oseania, termasuk akun anggota, pendaftaran acara, pendaftaran pengurus, formulir, buletin, donasi, peminjaman inventaris, arsip surat, serta verifikasi dokumen dan sertifikat (“Layanan”). Dengan membuat akun atau menggunakan Layanan, Anda menyatakan telah membaca, memahami, dan menyetujui ketentuan ini beserta Kebijakan Privasi kami. Bila Anda tidak setuju, mohon tidak menggunakan Layanan.",
+      "Syarat dan Ketentuan ini mengatur akses dan penggunaan situs web serta layanan digital PPIDK Asiania, termasuk akun anggota, pendaftaran acara, pendaftaran pengurus, formulir, buletin, donasi, peminjaman inventaris, arsip surat, serta verifikasi dokumen dan sertifikat (“Layanan”). Dengan membuat akun atau menggunakan Layanan, Anda menyatakan telah membaca, memahami, dan menyetujui ketentuan ini beserta Kebijakan Privasi kami. Bila Anda tidak setuju, mohon tidak menggunakan Layanan.",
     sections: [
       {
         heading: "1. Definisi dan ruang lingkup",
         paragraphs: [
-          "“Kami” adalah PPIDK Asia dan Oseania (PERHIMPUNAN PELAJAR INDONESIA DUNIA KAWASAN ASIA DAN OSEANIA), organisasi nirlaba yang menaungi perhimpunan pelajar Indonesia (PPI Negara) di kawasan Asia-Oseania. “Anda” adalah setiap orang yang mengakses atau menggunakan Layanan. “Pengurus” adalah anggota kepengurusan PPIDK Asia dan Oseania atau PPI Negara yang sedang menjabat. “Anggota” adalah pemilik akun yang telah melengkapi profil.",
+          "“Kami” adalah PPIDK Asiania (PERHIMPUNAN PELAJAR INDONESIA DUNIA KAWASAN ASIA DAN OSEANIA), organisasi nirlaba yang menaungi perhimpunan pelajar Indonesia (PPI Negara) di kawasan Asia-Oseania. “Anda” adalah setiap orang yang mengakses atau menggunakan Layanan. “Pengurus” adalah anggota kepengurusan PPIDK Asiania atau PPI Negara yang sedang menjabat. “Anggota” adalah pemilik akun yang telah melengkapi profil.",
           "Ketentuan ini berlaku untuk seluruh halaman dan fitur di situs ini. Toko daring yang tertaut di bagian bawah situs memakai akun yang sama, tetapi dapat memiliki ketentuan tambahan yang ditampilkan pada layanan tersebut.",
         ],
       },
       {
         heading: "2. Kelayakan dan usia",
         paragraphs: [
-          "Siapa pun boleh membaca halaman publik tanpa akun. Akun ditujukan bagi pelajar dan mahasiswa Indonesia di kawasan Asia-Oseania, pengurus PPIDK Asia dan Oseania dan PPI Negara, serta pihak yang kami undang untuk keperluan tertentu. Anda harus berusia sekurang-kurangnya 15 tahun untuk membuat akun. Kami berhak menolak, menangguhkan, atau menutup akun yang tidak memenuhi persyaratan tersebut.",
+          "Siapa pun boleh membaca halaman publik tanpa akun. Akun ditujukan bagi pelajar dan mahasiswa Indonesia di kawasan Asia-Oseania, pengurus PPIDK Asiania dan PPI Negara, serta pihak yang kami undang untuk keperluan tertentu. Anda harus berusia sekurang-kurangnya 15 tahun untuk membuat akun. Kami berhak menolak, menangguhkan, atau menutup akun yang tidak memenuhi persyaratan tersebut.",
         ],
       },
       {
@@ -1236,7 +1302,7 @@ const id = {
       {
         heading: "14. Hak kekayaan intelektual",
         paragraphs: [
-          "Berita, foto, logo, desain, perangkat lunak, dan materi lain di situs ini dimiliki PPIDK Asia dan Oseania atau pemberi lisensinya dan dilindungi hukum. Anda boleh membaca, membagikan tautan, dan mengutip secukupnya dengan menyebut sumber untuk keperluan nonkomersial. Penggunaan lain, termasuk pemakaian nama, logo, atau foto kegiatan, memerlukan izin tertulis dari kami. Logo mitra dan sponsor adalah milik masing-masing pemiliknya.",
+          "Berita, foto, logo, desain, perangkat lunak, dan materi lain di situs ini dimiliki PPIDK Asiania atau pemberi lisensinya dan dilindungi hukum. Anda boleh membaca, membagikan tautan, dan mengutip secukupnya dengan menyebut sumber untuk keperluan nonkomersial. Penggunaan lain, termasuk pemakaian nama, logo, atau foto kegiatan, memerlukan izin tertulis dari kami. Logo mitra dan sponsor adalah milik masing-masing pemiliknya.",
         ],
       },
       {
@@ -1278,7 +1344,7 @@ const id = {
       {
         heading: "21. Kontak",
         paragraphs: [
-          "Pertanyaan, keluhan, atau laporan penyalahgunaan dapat disampaikan melalui kanal resmi PPIDK Asia dan Oseania yang tercantum di bagian bawah situs ini.",
+          "Pertanyaan, keluhan, atau laporan penyalahgunaan dapat disampaikan melalui kanal resmi PPIDK Asiania yang tercantum di bagian bawah situs ini.",
         ],
       },
     ] satisfies Section[],
@@ -1287,12 +1353,12 @@ const id = {
     title: "Kebijakan Privasi",
     updated: "Terakhir diperbarui",
     intro:
-      "Kebijakan Privasi ini menjelaskan bagaimana PPIDK Asia dan Oseania (“kami”) mengumpulkan, menggunakan, membagikan, menyimpan, dan melindungi data pribadi Anda saat memakai situs web dan layanan digital kami, serta hak Anda atas data tersebut. Kami memproses data pribadi sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi dan peraturan terkait. Situs ini dikelola secara nirlaba: tidak ada iklan, dan data Anda tidak pernah diperjualbelikan.",
+      "Kebijakan Privasi ini menjelaskan bagaimana PPIDK Asiania (PPI Dunia Kawasan Asia dan Oseania, “kami”) mengumpulkan, menggunakan, membagikan, menyimpan, dan melindungi data pribadi Anda saat memakai situs web dan layanan digital kami, serta hak Anda atas data tersebut. Kami memproses data pribadi sesuai Undang-Undang Nomor 27 Tahun 2022 tentang Pelindungan Data Pribadi (UU PDP) dan peraturan terkait. Rujukan pasal UU PDP dicantumkan di bagian-bagian di bawah. Situs ini dikelola secara nirlaba: tidak ada iklan, dan data Anda tidak pernah diperjualbelikan.",
     sections: [
       {
         heading: "1. Pengendali data dan ruang lingkup",
         paragraphs: [
-          "Pengendali data pribadi adalah PPIDK Asia dan Oseania. Kebijakan ini berlaku untuk situs web ini dan seluruh layanan yang memakai akun yang sama: profil anggota, pendaftaran acara dan presensi, pendaftaran pengurus, formulir publik, buletin, donasi, peminjaman inventaris, arsip surat, pengambilan dan verifikasi sertifikat, serta layanan WhatsApp kami.",
+          "Pengendali data pribadi adalah PPIDK Asiania. Kebijakan ini berlaku untuk situs web ini dan seluruh layanan yang memakai akun yang sama: profil anggota, pendaftaran acara dan presensi, pendaftaran pengurus, formulir publik, buletin, donasi, sponsorship dan kemitraan, peminjaman inventaris, arsip surat, pengambilan dan verifikasi sertifikat, serta layanan WhatsApp kami.",
           "Toko daring yang tertaut di situs ini memakai akun yang sama, sedangkan data pesanan dan pembayarannya diproses sesuai informasi yang ditampilkan saat pemesanan. Situs dan layanan pihak ketiga yang tertaut dari situs ini memiliki kebijakan privasinya sendiri.",
         ],
       },
@@ -1310,43 +1376,64 @@ const id = {
         ],
       },
       {
-        heading: "3. Dasar hukum dan tujuan pemrosesan",
+        heading: "3. Masuk (login) ke akun",
         paragraphs: [
-          "Kami memproses data pribadi Anda berdasarkan persetujuan yang Anda berikan saat melengkapi profil, kebutuhan untuk menyediakan layanan yang Anda minta (misalnya pendaftaran acara atau pendaftaran pengurus), kewajiban hukum, dan kepentingan yang sah untuk mengamankan Layanan serta menjalankan administrasi organisasi.",
+          "Data: alamat e-mail dan nama; untuk Google kami menerima ID akun Google, e-mail, nama, dan foto profil; untuk e-mail dan kata sandi kami hanya menyimpan hash kata sandi (scrypt); untuk passkey kami hanya menyimpan kunci publik. Saat Anda masuk kami juga mencatat waktu masuk terakhir, memasang cookie sesi bertanda tangan yang kedaluwarsa otomatis, dan memakai hash alamat IP untuk membatasi percobaan berulang. Google reCAPTCHA v3 dipakai pada formulir tertentu untuk mencegah spam.",
+          "Tujuan dan dasar: mengautentikasi Anda dan menjaga keamanan akun. Dasar pemrosesannya adalah persetujuan Anda saat membuat akun dan melengkapi profil serta kebutuhan menyediakan layanan yang Anda minta (Pasal 20 UU PDP). Data masuk disimpan selama akun Anda aktif; sesi dan tantangan passkey kedaluwarsa otomatis, dan Anda dapat menutup akun kapan saja di pengaturan akun.",
+        ],
+      },
+      {
+        heading: "4. Donasi",
+        paragraphs: [
+          "Situs ini tidak memproses pembayaran: dana dikirim di luar situs lewat saluran yang kami tampilkan. Pada formulir donasi kami menerima saluran yang Anda pilih, nominal, pesan opsional (maksimal 300 karakter), dan bukti transfer yang Anda unggah. Nama Anda tampil di dinding pendukung hanya jika Anda mencentang pilihan itu; nominal donasi tidak pernah ditampilkan.",
+          "Tujuan dan dasar: memverifikasi donasi secara manual, membuat catatan keuangan organisasi, dan berterima kasih kepada Anda. Dasarnya adalah persetujuan Anda dan kebutuhan menjalankan donasi yang Anda lakukan, serta kewajiban pencatatan keuangan (Pasal 20 UU PDP). Bukti transfer disimpan privat tanpa alamat publik dan hanya dibuka pengurus yang berwenang lewat tautan berbatas waktu. Catatan keuangan disimpan selama diperlukan sebagai bukti dan pertanggungjawaban; permintaan Anda untuk menghapus data akan kami penuhi sejauh tidak bertentangan dengan kewajiban tersebut.",
+        ],
+      },
+      {
+        heading: "5. Sponsorship dan kemitraan",
+        paragraphs: [
+          "Halaman Sponsor menampilkan nama organisasi, logo, tautan, dan tingkat kemitraan sponsor atau mitra periode berjalan setelah ada kesepakatan dengan pihak tersebut. Itu adalah data organisasi, bukan data pribadi, kecuali nama organisasi memuat nama seseorang; dalam hal itu kami hanya menampilkannya dengan izin pemiliknya.",
+          "Jika Anda menghubungi sekretariat untuk bersponsor atau bermitra, kami memproses nama, jabatan, kontak (e-mail atau nomor WhatsApp), dan isi korespondensi Anda hanya untuk menanggapi, merundingkan, dan mengelola kerja sama, dan tidak menampilkannya di situs. Dasarnya adalah kebutuhan menjalankan kesepakatan yang Anda ajukan atau persetujuan Anda (Pasal 20 UU PDP). Perjanjian dan catatan keuangan kerja sama disimpan selama diperlukan sebagai bukti dan pertanggungjawaban. Anda dapat meminta logo atau tautan Anda dihapus dari halaman Sponsor lewat kanal resmi kami.",
+        ],
+      },
+      {
+        heading: "6. Dasar hukum dan tujuan pemrosesan",
+        paragraphs: [
+          "Kami memproses data pribadi Anda berdasarkan persetujuan yang Anda berikan saat melengkapi profil, kebutuhan untuk menyediakan layanan yang Anda minta (misalnya pendaftaran acara atau pendaftaran pengurus), kewajiban hukum, dan kepentingan yang sah untuk mengamankan Layanan serta menjalankan administrasi organisasi (dasar pemrosesan menurut Pasal 20 UU PDP).",
           "Tujuan kami: membuat dan mengamankan akun Anda; memverifikasi status mahasiswa dan keanggotaan; memproses pendaftaran acara, seleksi pengurus, donasi, dan peminjaman; menerbitkan dan memverifikasi surat dan sertifikat; mengirim pemberitahuan layanan dan buletin yang Anda pilih; menyusun statistik agregat dan laporan organisasi; serta mencegah penyalahgunaan dan menjaga keamanan. Kami tidak memakai data Anda untuk iklan dan tidak menjualnya.",
           "Anda dapat menarik persetujuan kapan saja. Penarikan tidak memengaruhi pemrosesan yang sah sebelumnya, tetapi dapat membuat fitur yang bergantung pada data tersebut tidak dapat Anda gunakan.",
         ],
       },
       {
-        heading: "4. Bantuan AI dan pemrosesan otomatis",
+        heading: "7. Bantuan AI dan pemrosesan otomatis",
         paragraphs: [
           "Pengurus berwenang memakai layanan AI (Anthropic) untuk membantu menyusun draf notulen dari transkrip rapat, menganalisis pendaftaran pengurus, dan memeriksa dokumen bukti status mahasiswa; untuk itu, data studi, jawaban, dan berkas pendaftaran yang diperlukan dikirim ke penyedia tersebut. Pada bot WhatsApp, nama kampus yang Anda ketik dapat dikirim ke Google Gemini untuk dicocokkan dengan daftar kampus bila pencocokan biasa tidak berhasil.",
           "Hasil AI hanya bersifat saran: keputusan seleksi, verifikasi, dan persetujuan selalu diambil dan ditinjau oleh manusia. Kami tidak melatih model AI dengan data Anda, dan tes kepribadian dinilai dengan perhitungan tetap di server kami.",
         ],
       },
       {
-        heading: "5. Cookie dan penyimpanan lokal",
+        heading: "8. Cookie dan penyimpanan lokal",
         paragraphs: [
           "Kami hanya memakai cookie yang diperlukan: cookie sesi bertanda tangan yang bersifat HttpOnly agar Anda tetap masuk di seluruh layanan kami (situs web, panel pengurus, dan toko); cookie bahasa (lang) selama satu tahun; cookie sementara untuk masuk dengan passkey (berlaku sekitar lima menit); dan cookie bertanda tangan setelah Anda mengisi buku tamu arsip surat. Peramban Anda juga menyimpan pilihan metode masuk terakhir secara lokal di perangkat untuk mempermudah masuk berikutnya; data ini tidak dikirim ke kami.",
           "Kami tidak memasang cookie pelacak, analitik pihak ketiga, atau piksel iklan. Pengecualiannya adalah layanan Google yang kami pakai: Google reCAPTCHA v3 (pada formulir dan pendaftaran untuk mencegah spam) dan Masuk dengan Google dapat memasang cookie atau membaca informasi perangkat sesuai kebijakan privasi Google. Anda dapat memblokir cookie di pengaturan peramban, tetapi fitur masuk dapat tidak berfungsi.",
         ],
       },
       {
-        heading: "6. Statistik kunjungan dan pelacakan email",
+        heading: "9. Statistik kunjungan dan pelacakan email",
         paragraphs: [
           "Kami menghitung kunjungan halaman tanpa cookie. Pengunjung dikenali hanya lewat hash harian dari alamat IP dan agen pengguna; alamat IP tidak disimpan, hash tersebut dihapus dalam dua hari, dan yang tersisa hanyalah jumlah kunjungan per halaman serta nama situs perujuk. Kunjungan bot tidak dihitung.",
           "Email buletin memuat piksel pembuka dan tautan yang mencatat klik agar kami mengetahui jangkauan kampanye. Anda dapat mencegahnya dengan memblokir gambar di email atau berhenti berlangganan kapan saja.",
         ],
       },
       {
-        heading: "7. Penerima dan pihak ketiga",
+        heading: "10. Penerima dan pihak ketiga",
         paragraphs: [
           "Kami tidak menjual atau menyewakan data Anda. Kami memakai penyedia berikut sebagai pemroses data sebatas yang diperlukan: DomaiNesia (hosting situs, basis data, dan penyimpanan berkas); Google (Masuk dengan Google, reCAPTCHA, arsip rekaman rapat di Google Drive, dan Gemini); Resend (pengiriman email); Meta WhatsApp Cloud API dan gerbang WhatsApp (WAHA) untuk pesan WhatsApp; Zoom (rapat daring); dan Anthropic (bantuan AI sebagaimana dijelaskan di atas).",
           "Di luar itu data Anda tidak dibagikan kepada pihak lain, kecuali bila diwajibkan hukum atau perintah pihak berwenang. Bila kami melibatkan penyedia baru, kebijakan ini diperbarui.",
         ],
       },
       {
-        heading: "8. Siapa yang dapat melihat data Anda",
+        heading: "11. Siapa yang dapat melihat data Anda",
         paragraphs: [
           "Anda dapat melihat seluruh data Anda sendiri di pengaturan profil dan akun. Pengurus hanya dapat melihat data yang dibutuhkan jabatannya, pengurus PPI Negara hanya untuk negaranya, dan kewenangan itu berakhir bersama masa jabatan. Data terbatas membutuhkan izin khusus, ekspor yang memuat data pribadi memerlukan izin tersendiri dan dicatat, serta seluruh tindakan pengurus tercatat dalam catatan audit.",
           "Informasi yang dapat tampil publik: nama Anda di dinding pendukung donasi hanya bila Anda memilihnya; halaman verifikasi dokumen menampilkan nomor, jenis, status, dan penandatangan dengan nama penerima surat disamarkan, sedangkan sertifikat menampilkan nama lengkap pemegang dan kegiatannya. Jawaban formulir dan data pendaftaran acara Anda tidak ditampilkan publik.",
@@ -1354,48 +1441,48 @@ const id = {
         ],
       },
       {
-        heading: "9. Transfer data ke luar Indonesia",
+        heading: "12. Transfer data ke luar Indonesia",
         paragraphs: [
-          "Sebagian penyedia kami (misalnya Google, Resend, Meta, Zoom, dan Anthropic) dapat memproses data di luar wilayah Indonesia. Kami hanya mengirim data yang diperlukan dan memilih penyedia yang menerapkan perlindungan memadai sesuai Undang-Undang Pelindungan Data Pribadi.",
+          "Sebagian penyedia kami (misalnya Google, Resend, Meta, Zoom, dan Anthropic) dapat memproses data di luar wilayah Indonesia. Kami hanya mengirim data yang diperlukan dan memilih penyedia yang menerapkan perlindungan memadai sesuai Pasal 56 UU PDP.",
         ],
       },
       {
-        heading: "10. Retensi data",
+        heading: "13. Retensi data",
         paragraphs: [
           "Kami menyimpan data pribadi selama akun Anda aktif dan selama diperlukan untuk tujuan di atas. Sebagian data dihapus otomatis: buku tamu arsip surat setelah 12 bulan, hash statistik kunjungan setelah dua hari, kode penautan WhatsApp setelah 30 menit, serta kode presensi, tantangan passkey, hitungan pembatasan laju, dan percakapan bot setelah kedaluwarsa.",
           "Catatan yang menyimpan riwayat organisasi, seperti surat dan sertifikat yang telah terbit, presensi, catatan keuangan, dan catatan audit, dibatalkan atau dianonimkan alih-alih dihapus karena berfungsi sebagai bukti dan pertanggungjawaban. Setelah Anda menutup akun atau meminta penghapusan, kami menghapus atau menganonimkan data pribadi yang tidak lagi perlu kami simpan, kecuali bila hukum mewajibkan penyimpanan lebih lama.",
         ],
       },
       {
-        heading: "11. Keamanan data",
+        heading: "14. Keamanan data",
         paragraphs: [
           "Kami menerapkan langkah teknis dan organisasi yang wajar: koneksi HTTPS, hash kata sandi dengan scrypt, sesi bertanda tangan yang dapat dicabut, otorisasi berbasis peran yang diperiksa di server pada setiap permintaan, pembatasan laju dan pemeriksaan asal permintaan, serta kewajiban dua metode masuk bagi pengurus. Berkas pribadi disimpan privat dan data tertentu dienkripsi.",
-          "Tidak ada sistem yang sepenuhnya aman. Bila terjadi kegagalan pelindungan data pribadi, kami akan memberi tahu Anda dan pihak berwenang secara tertulis dalam waktu yang ditentukan peraturan perundang-undangan.",
+          "Tidak ada sistem yang sepenuhnya aman. Bila terjadi kegagalan pelindungan data pribadi, kami akan memberi tahu Anda dan lembaga yang berwenang secara tertulis paling lambat 3 × 24 jam sejak kegagalan diketahui (Pasal 46 UU PDP).",
         ],
       },
       {
-        heading: "12. Hak Anda",
+        heading: "15. Hak Anda",
         paragraphs: [
-          "Berdasarkan Undang-Undang Pelindungan Data Pribadi, Anda berhak memperoleh informasi tentang pemrosesan data Anda; mengakses dan memperoleh salinan data; memperbarui atau memperbaiki data; meminta penghapusan atau pemusnahan data; menarik persetujuan; membatasi pemrosesan; mengajukan keberatan atas keputusan yang semata-mata berdasarkan pemrosesan otomatis; memperoleh data dalam format yang lazim dipakai; dan menuntut ganti rugi atas pelanggaran pemrosesan data pribadi Anda.",
-          "Sebagian besar hak dapat Anda jalankan sendiri: ubah data di pengaturan profil dan akun, tutup akun, berhenti berlangganan buletin lewat tautan di email, dan cabut akses Google kapan saja di pengaturan akun Google Anda. Untuk permintaan lain, hubungi kami melalui kanal resmi PPIDK Asia dan Oseania. Kami dapat meminta bukti identitas dan akan menanggapi dalam waktu wajar sesuai ketentuan hukum. Anda juga berhak mengajukan pengaduan kepada kami atau kepada otoritas pelindungan data pribadi yang berwenang.",
+          "Berdasarkan Pasal 5 sampai 15 UU PDP, Anda berhak memperoleh informasi tentang pemrosesan data Anda; mengakses dan memperoleh salinan data; memperbarui atau memperbaiki data; meminta penghapusan atau pemusnahan data; menarik persetujuan; membatasi pemrosesan; mengajukan keberatan atas keputusan yang semata-mata berdasarkan pemrosesan otomatis; memperoleh data dalam format yang lazim dipakai; dan menuntut ganti rugi atas pelanggaran pemrosesan data pribadi Anda.",
+          "Sebagian besar hak dapat Anda jalankan sendiri: ubah data di pengaturan profil dan akun, tutup akun, berhenti berlangganan buletin lewat tautan di email, dan cabut akses Google kapan saja di pengaturan akun Google Anda. Untuk permintaan lain, kirim permohonan tercatat (elektronik atau nonelektronik) melalui kanal resmi PPIDK Asiania. Kami dapat meminta bukti identitas dan akan menanggapi dalam waktu wajar sesuai ketentuan hukum. Anda juga berhak mengajukan pengaduan kepada kami atau kepada otoritas pelindungan data pribadi yang berwenang.",
         ],
       },
       {
-        heading: "13. Anak dan usia minimum",
+        heading: "16. Anak dan usia minimum",
         paragraphs: [
           "Layanan ditujukan bagi pengguna berusia 15 tahun ke atas dan sistem kami menolak profil di bawah usia tersebut. Kami tidak dengan sengaja mengumpulkan data anak di bawah 15 tahun; bila mengetahuinya, kami akan menghapusnya. Pengguna yang belum dewasa menurut hukum yang berlaku dianjurkan melibatkan orang tua atau wali sebelum memberikan persetujuan.",
         ],
       },
       {
-        heading: "14. Perubahan kebijakan",
+        heading: "17. Perubahan kebijakan",
         paragraphs: [
           "Kami dapat memperbarui kebijakan ini. Tanggal pembaruan tercantum di bagian atas halaman dan setiap versi dikaitkan dengan persetujuan Anda. Untuk perubahan yang berdampak pada pemrosesan data Anda, kami memberi tahu melalui situs dan dapat meminta persetujuan ulang saat Anda masuk berikutnya.",
         ],
       },
       {
-        heading: "15. Kontak",
+        heading: "18. Kontak",
         paragraphs: [
-          "Pertanyaan, permintaan penggunaan hak, atau pengaduan terkait data pribadi dapat disampaikan melalui kanal resmi PPIDK Asia dan Oseania yang tercantum di bagian bawah situs ini.",
+          "Pertanyaan, permintaan penggunaan hak, atau pengaduan terkait data pribadi dapat disampaikan melalui kanal resmi PPIDK Asiania yang tercantum di bagian bawah situs ini.",
         ],
       },
     ] satisfies Section[],
@@ -1422,7 +1509,84 @@ const id = {
 export type Dictionary = typeof id;
 
 const en: Dictionary = {
-  siteName: "PPIDK Asia dan Oseania",
+  siteName: "PPIDK Asiania",
+  meta: {
+    home: {
+      title: "PPIDK Asiania | PPI Dunia Kawasan Asia dan Oseania",
+      description:
+        "A community of Indonesian students in Asia and Oceania: events, news, gallery, a map of the country associations (PPI), and opportunities for members.",
+    },
+    about: {
+      title: "About us",
+      description:
+        "Get to know PPIDK Asiania: the vision, mission, cabinet and board of PPI Dunia Kawasan Asia dan Oseania, the umbrella of the PPI country associations in Asia and Oceania.",
+    },
+    events: {
+      title: "Events",
+      description:
+        "Events by PPIDK Asiania and the PPI country associations in Asia and Oceania: upcoming and past seminars, discussions and community activities.",
+    },
+    gallery: {
+      title: "Gallery",
+      description:
+        "Photo gallery of PPIDK Asiania and PPI country association activities in Asia and Oceania, grouped by event.",
+    },
+    news: {
+      title: "News",
+      description:
+        "The latest news and announcements about PPIDK Asiania, the PPI country associations and Indonesian students in Asia and Oceania.",
+    },
+    map: {
+      title: "Map of PPI associations",
+      description:
+        "A map of the PPI country associations in Asia and Oceania with their contacts, social media and websites.",
+    },
+    universities: {
+      title: "Universities",
+      description:
+        "Universities where Indonesian students in Asia and Oceania study, grouped by country.",
+    },
+    opportunities: {
+      title: "Opportunities",
+      description:
+        "Scholarships, internships, competitions and other opportunities for Indonesian students in Asia and Oceania.",
+    },
+    sponsorship: {
+      title: "Sponsors & Partners",
+      description:
+        "This period's PPIDK Asiania sponsors and partners, and how to work with our secretariat.",
+    },
+    donate: {
+      title: "Support Us",
+      description:
+        "Support PPIDK Asiania activities with a voluntary donation. Choose a transfer channel, then upload the proof for verification.",
+    },
+    inventory: {
+      title: "Inventory",
+      description:
+        "PPIDK Asiania equipment that members and outside parties can borrow, and how to request a loan.",
+    },
+    documents: {
+      title: "Documents",
+      description:
+        "PPIDK Asiania's public official documents: statutes, reports and other organisational documents.",
+    },
+    terms: {
+      title: "Terms and Conditions",
+      description:
+        "Terms for using the PPIDK Asiania website and digital services, including accounts, events, donations and officer recruitment.",
+    },
+    privacy: {
+      title: "Privacy Policy",
+      description:
+        "PPIDK Asiania's privacy policy: the personal data we process for sign-in, donations, sponsorship and other services under Indonesian Law No. 27 of 2022 (UU PDP).",
+    },
+    recruitment: {
+      title: "Officer Recruitment",
+      description:
+        "PPIDK Asiania officer recruitment: see the open positions, requirements and selection schedule.",
+    },
+  },
   nav: {
     label: "Main navigation",
     menu: "Menu",
@@ -1486,7 +1650,7 @@ const en: Dictionary = {
     privacy: "Privacy Policy",
   },
   home: {
-    title: "PPIDK Asia dan Oseania",
+    title: "PPIDK Asiania",
     tagline:
       "The Indonesian Students' Association in Asia-Oceania — home of the national Indonesian student associations (PPI) across Asia and Oceania.",
     purposeHeading: "About this website",
@@ -1513,12 +1677,12 @@ const en: Dictionary = {
     sponsorLabel: "Sponsors",
     partnersHeading: "Our Partners",
     statutesDescription:
-      "The AD/ART is the organisation's fundamental document, holding the Articles of Association (AD) and the Bylaws (ART) — the legal and operational foundation of PPIDK Asia dan Oseania.",
+      "The AD/ART is the organisation's fundamental document, holding the Articles of Association (AD) and the Bylaws (ART) — the legal and operational foundation of PPIDK Asiania.",
     statutesDownload: "Download",
     statutesLink: "Link",
     recruitmentHeading: "Recruitment Is Open",
     recruitmentText:
-      "Become part of PPIDK Asia dan Oseania. Register now and follow every step of the selection online.",
+      "Become part of PPIDK Asiania. Register now and follow every step of the selection online.",
     recruitmentRegister: "Register Now",
     slider: {
       previous: "Previous PPI",
@@ -1568,7 +1732,6 @@ const en: Dictionary = {
     upcoming: "Upcoming",
     past: "Past",
     allTypes: "All",
-    other: "Others",
     period: "Date Range",
     allPeriods: "Any date range",
     periodOptions: {
@@ -1578,15 +1741,8 @@ const en: Dictionary = {
       year: "This year",
       custom: "Custom…",
     },
-    pillTypes: {
-      seminar: "Seminar",
-      workshop: "Workshop",
-      webinar: "Webinar",
-      conference: "Conference",
-      meeting: "Meetup",
-    },
-    region: "Country",
-    allRegions: "All regions",
+    ppi: "National PPI",
+    allPpis: "All PPIs",
     search: "Search",
     searchPlaceholder: "Search activities…",
     tagline:
@@ -1714,7 +1870,7 @@ const en: Dictionary = {
       instagram: "Instagram",
     },
     intro:
-      "The national associations (PPI) in PPIDK Asia dan Oseania. Select a point on the map to see their contacts.",
+      "The national associations (PPI) in PPIDK Asiania. Select a point on the map to see their contacts.",
     count: "national associations",
     label: "Map of the PPI national associations in Asia-Oceania",
     contact: "Contact person",
@@ -1901,7 +2057,7 @@ const en: Dictionary = {
   verification: {
     title: "Document Verification",
     intro:
-      "Check that a letter was issued by PPIDK Asia dan Oseania: type the verification code printed under the QR code on the letter.",
+      "Check that a letter was issued by PPIDK Asiania: type the verification code printed under the QR code on the letter.",
     codeLabel: "Verification code",
     check: "Check",
     badCode: "A code is two groups of five characters, e.g. 8F3KM-QRTVW.",
@@ -1909,7 +2065,7 @@ const en: Dictionary = {
     notFoundTitle: "Document not found.",
     notFound:
       "Check how the code is written. If it is right, the document was not issued by us; please report it to the secretariat.",
-    valid: "This letter is authentic and registered in the PPIDK Asia dan Oseania archive.",
+    valid: "This letter is authentic and registered in the PPIDK Asiania archive.",
     cancelled: "This letter was cancelled and is no longer valid since",
     cancelReason: "Reason",
     details: "Letter details",
@@ -1940,7 +2096,7 @@ const en: Dictionary = {
     archiveDamaged:
       "We cannot give out this document's archived file: the stored file no longer matches the fingerprint recorded at issue. Please contact the secretariat.",
     failed: "Could not check. Try again in a moment.",
-    certificateValid: "This certificate is genuine and on record at PPIDK Asia dan Oseania.",
+    certificateValid: "This certificate is genuine and on record at PPIDK Asiania.",
     certificateCancelled: "This certificate was cancelled and is no longer valid since",
     certificateDetails: "Certificate details",
     certificateNumber: "Certificate number",
@@ -1977,7 +2133,7 @@ const en: Dictionary = {
   sponsorship: {
     title: "Sponsors & Partner",
     intro:
-      "PPIDK Asia dan Oseania reaches Indonesian students across Asia and Oceania through events, communities and media. Work with us.",
+      "PPIDK Asiania reaches Indonesian students across Asia and Oceania through events, communities and media. Work with us.",
     workWithUs:
       "Want to sponsor or partner with us? Reach our secretariat through the contact details at the bottom of the page.",
     empty: "No sponsors are shown for this period yet.",
@@ -2130,7 +2286,7 @@ const en: Dictionary = {
   letterArchive: {
     title: "Letter archive",
     intro:
-      "Issued PPIDK Asia dan Oseania letters that are open to the public. Sign the guest book first; the list stays open for one hour.",
+      "Issued PPIDK Asiania letters that are open to the public. Sign the guest book first; the list stays open for one hour.",
     guestIntro:
       "Sign the guest book to open the archive. Your name, e-mail and institution are kept for 12 months, only the secretariat can read them, then they are deleted.",
     nameLabel: "Name",
@@ -2271,9 +2427,9 @@ const en: Dictionary = {
     invalid: "Enter a valid e-mail address.",
     captchaFailed: "Verification failed. Reload the page and try again.",
     failed: "Subscribing failed. Please try again shortly.",
-    mailSubject: "Confirm your PPIDK Asia dan Oseania newsletter subscription",
+    mailSubject: "Confirm your PPIDK Asiania newsletter subscription",
     mailBody:
-      "Click the link below to confirm your subscription to the PPIDK Asia dan Oseania newsletter. The link works for 48 hours.",
+      "Click the link below to confirm your subscription to the PPIDK Asiania newsletter. The link works for 48 hours.",
     mailButton: "Confirm subscription",
     mailIgnore: "If you did not sign up, ignore this e-mail.",
     confirmTitle: "Confirm subscription",
@@ -2314,7 +2470,6 @@ const en: Dictionary = {
     deletePasskeyTitle: "Delete passkey?",
     deletePasskeyIntro: "You will no longer be able to sign in with this passkey.",
     twoMethods: "You have two sign-in methods, as staff roles require.",
-    needTwo: "Staff roles need two sign-in methods: add a passkey.",
     danger: "Danger Zone",
     deleteAccount: "Delete Account",
     deleteHint: "Once you delete your account, there is no going back. Please be certain.",
@@ -2342,7 +2497,7 @@ const en: Dictionary = {
     digit: "Digit",
     changePrimary: "Change Primary Email",
     changeBackup: "Backup Email",
-    emailFormIntro: "We send a 4-digit code to this address.",
+    emailFormIntro: "We send a 6-digit code to this address.",
     newEmail: "E-mail address",
     sendCode: "Send Code",
     primaryChanged: "E-mail changed. Sign in again with the new address.",
@@ -2359,16 +2514,18 @@ const en: Dictionary = {
       not_linked: "Google is not connected.",
       last_method: "Add a passkey first: Google is your only way to sign in.",
       last_passkey: "This is your only way to sign in, so it cannot be deleted.",
+      verify: "Confirm your e-mail address first (check your inbox), then add a passkey.",
+      limit: "Too many codes were sent to this address today. Try again tomorrow.",
       confirm: "Type DELETE ACCOUNT exactly.",
       roles: "Your account holds staff or officer roles. Ask an admin to remove them first.",
       failed: "That did not work. Try again.",
     },
   },
   profile: {
-    title: "Member profile",
+    title: "Profile",
     intro:
       "Fill in your profile once; it is used for membership and event registration. Personal data is seen only by authorised officers.",
-    linkLabel: "Member profile",
+    linkLabel: "Profile",
     incomplete: "Complete your member profile first.",
     proof: {
       title: "Proof of student status",
@@ -2405,7 +2562,6 @@ const en: Dictionary = {
     dateOfBirth: "Date of birth",
     ppiCountry: "PPI country",
     university: "University",
-    universitySearch: "Search your campus (type part of the name)",
     universityPending: "waiting for review",
     universityNone: "No campus matches.",
     universityMissing: "My campus is not listed",
@@ -2421,16 +2577,16 @@ const en: Dictionary = {
       postdoctoral: "Postdoctoral",
       non_degree: "Non-degree (exchange, language, course)",
     },
-    majors: "Majors (up to 3)",
+    majors: "Major",
     yearOfEntry: "Year of entry",
     graduationYear: "Expected graduation year",
-    line1: "Address",
-    line2: "Address (continued)",
-    line2Indonesia: "Village, district",
+    address: "Address",
+    line1: "Full address",
     city: "City",
-    stateOrProvince: "State/province",
-    postalCode: "Postal code",
-    countryCode: "Country code (2 letters)",
+    stateOrProvince: "Province/state",
+    countryCode: "Country",
+    search: "Search…",
+    noMatches: "No matches",
     province: "Province",
     regency: "Regency/city",
     choose: "Choose…",
@@ -2440,9 +2596,7 @@ const en: Dictionary = {
     emergencyRelationship: "Relationship",
     timezone: "Time zone",
     consent: "I have read and agree to the Privacy Policy",
-    save: "Save profile",
-    edit: "Edit Profile",
-    back: "Back",
+    save: "Save Changes",
     saving: "Saving…",
     saved: "Profile saved.",
     graduation: "Graduation",
@@ -2452,7 +2606,7 @@ const en: Dictionary = {
     graduationDate: "Graduation date",
     graduationMark: "Mark graduation",
     graduationCancel: "Cancel graduation mark",
-    whatsappTitle: "WhatsApp",
+    whatsappTitle: "WhatsApp verification",
     whatsappVerified: "WhatsApp number verified.",
     whatsappNotVerified: "WhatsApp number not verified.",
     whatsappLink: "Link my WhatsApp",
@@ -2549,19 +2703,19 @@ const en: Dictionary = {
     title: "Terms and Conditions",
     updated: "Last updated",
     intro:
-      "These Terms and Conditions govern access to and use of the website and digital services of PPIDK Asia dan Oseania, including member accounts, event registration, officer recruitment, forms, the newsletter, donations, inventory loans, the letter archive, and document and certificate verification (the “Services”). By creating an account or using the Services, you confirm that you have read, understood and agreed to these terms and to our Privacy Policy. If you do not agree, please do not use the Services.",
+      "These Terms and Conditions govern access to and use of the website and digital services of PPIDK Asiania, including member accounts, event registration, officer recruitment, forms, the newsletter, donations, inventory loans, the letter archive, and document and certificate verification (the “Services”). By creating an account or using the Services, you confirm that you have read, understood and agreed to these terms and to our Privacy Policy. If you do not agree, please do not use the Services.",
     sections: [
       {
         heading: "1. Definitions and scope",
         paragraphs: [
-          "“We” means PPIDK Asia dan Oseania (the Indonesian Students' Association in Asia-Oceania), a non-profit organisation that is home to the national Indonesian student associations (PPI) in Asia-Oceania. “You” means anyone who accesses or uses the Services. “Officers” are the members of the board of PPIDK Asia dan Oseania or of a national association who are currently in office. “Members” are account holders who have completed their profile.",
+          "“We” means PPIDK Asiania (the Indonesian Students' Association in Asia-Oceania), a non-profit organisation that is home to the national Indonesian student associations (PPI) in Asia-Oceania. “You” means anyone who accesses or uses the Services. “Officers” are the members of the board of PPIDK Asiania or of a national association who are currently in office. “Members” are account holders who have completed their profile.",
           "These terms apply to every page and feature of this website. The online store linked at the bottom of the site uses the same account but may have additional terms shown on that service.",
         ],
       },
       {
         heading: "2. Eligibility and age",
         paragraphs: [
-          "Anyone may read the public pages without an account. Accounts are meant for Indonesian students in Asia-Oceania, officers of PPIDK Asia dan Oseania and the national associations, and people we invite for a specific purpose. You must be at least 15 years old to create an account. We may refuse, suspend or close an account that does not meet these requirements.",
+          "Anyone may read the public pages without an account. Accounts are meant for Indonesian students in Asia-Oceania, officers of PPIDK Asiania and the national associations, and people we invite for a specific purpose. You must be at least 15 years old to create an account. We may refuse, suspend or close an account that does not meet these requirements.",
         ],
       },
       {
@@ -2640,7 +2794,7 @@ const en: Dictionary = {
       {
         heading: "14. Intellectual property",
         paragraphs: [
-          "News, photos, logos, designs, software and other material on this website belong to PPIDK Asia dan Oseania or its licensors and are protected by law. You may read them, share links and quote reasonably with attribution for non-commercial purposes. Any other use, including use of our name, logo or event photos, needs our written permission. Partner and sponsor logos belong to their respective owners.",
+          "News, photos, logos, designs, software and other material on this website belong to PPIDK Asiania or its licensors and are protected by law. You may read them, share links and quote reasonably with attribution for non-commercial purposes. Any other use, including use of our name, logo or event photos, needs our written permission. Partner and sponsor logos belong to their respective owners.",
         ],
       },
       {
@@ -2682,7 +2836,7 @@ const en: Dictionary = {
       {
         heading: "21. Contact",
         paragraphs: [
-          "Questions, complaints or reports of misuse can be sent through the official PPIDK Asia dan Oseania channels listed at the bottom of this website.",
+          "Questions, complaints or reports of misuse can be sent through the official PPIDK Asiania channels listed at the bottom of this website.",
         ],
       },
     ],
@@ -2691,12 +2845,12 @@ const en: Dictionary = {
     title: "Privacy Policy",
     updated: "Last updated",
     intro:
-      "This Privacy Policy explains how PPIDK Asia dan Oseania (“we”) collects, uses, shares, stores and protects your personal data when you use our website and digital services, and what rights you have over that data. We process personal data in accordance with Indonesian Law No. 27 of 2022 on Personal Data Protection and related regulations. The website is run on a non-profit basis: there are no ads and your data is never sold.",
+      "This Privacy Policy explains how PPIDK Asiania (PPI Dunia Kawasan Asia dan Oseania, “we”) collects, uses, shares, stores and protects your personal data when you use our website and digital services, and what rights you have over that data. We process personal data in accordance with Indonesian Law No. 27 of 2022 on Personal Data Protection (the PDP Law, “UU PDP”) and related regulations. Article references to the PDP Law are given in the sections below. The website is run on a non-profit basis: there are no ads and your data is never sold.",
     sections: [
       {
         heading: "1. Data controller and scope",
         paragraphs: [
-          "The personal data controller is PPIDK Asia dan Oseania. This policy applies to this website and to every service that uses the same account: the member profile, event registration and attendance, officer recruitment, public forms, the newsletter, donations, inventory loans, the letter archive, certificate pickup and verification, and our WhatsApp services.",
+          "The personal data controller is PPIDK Asiania. This policy applies to this website and to every service that uses the same account: the member profile, event registration and attendance, officer recruitment, public forms, the newsletter, donations, sponsorship and partnerships, inventory loans, the letter archive, certificate pickup and verification, and our WhatsApp services.",
           "The online store linked on this website uses the same account, while its order and payment data are handled as described when you order. Third-party sites and services linked from this website have their own privacy policies.",
         ],
       },
@@ -2714,43 +2868,64 @@ const en: Dictionary = {
         ],
       },
       {
-        heading: "3. Legal basis and purposes",
+        heading: "3. Signing in (login)",
         paragraphs: [
-          "We process your personal data on the basis of the consent you give when you complete your profile, the need to provide the services you ask for (for example event registration or officer recruitment), legal obligations, and our legitimate interests in securing the Services and running the organisation's administration.",
+          "Data: e-mail address and name; with Google we receive your Google account ID, e-mail, name and profile picture; with e-mail and password we store only a password hash (scrypt); with a passkey we store only the public key. When you sign in we also record the time of your last sign-in, set a signed session cookie that expires automatically, and use a hash of your IP address to limit repeated attempts. Google reCAPTCHA v3 is used on some forms to prevent spam.",
+          "Purpose and basis: to authenticate you and keep your account secure. The legal basis is your consent when you create the account and complete your profile, and the need to provide the service you ask for (Article 20 of the PDP Law). Sign-in data is kept while your account is active; sessions and passkey challenges expire automatically, and you can close your account at any time in your account settings.",
+        ],
+      },
+      {
+        heading: "4. Donations",
+        paragraphs: [
+          "This website does not process payments: money is sent outside the website through the channels we show. On the donation form we receive the channel you choose, the amount, an optional message (up to 300 characters) and the proof of transfer you upload. Your name appears on the supporters wall only if you tick that option; donation amounts are never shown.",
+          "Purpose and basis: to verify the donation manually, keep the organisation's financial records and thank you. The basis is your consent and the need to carry out the donation you make, plus the duty to keep financial records (Article 20 of the PDP Law). Proof of transfer is stored privately without a public address and is opened only by authorised officers through time-limited links. Financial records are kept as long as needed as evidence and accountability; we will honour your request to delete data as far as it does not conflict with that duty.",
+        ],
+      },
+      {
+        heading: "5. Sponsorship and partnerships",
+        paragraphs: [
+          "The Sponsors page shows the organisation name, logo, link and partnership tier of this period's sponsors and partners once we have agreed with them. This is organisational data, not personal data, unless the organisation's name contains a person's name; in that case we show it only with its owner's permission.",
+          "If you contact the secretariat about sponsoring or partnering, we process your name, position, contact details (e-mail or WhatsApp number) and the content of your correspondence only to answer, negotiate and manage the partnership, and we do not show them on the website. The basis is the need to carry out the arrangement you propose or your consent (Article 20 of the PDP Law). Agreements and financial records of the partnership are kept as long as needed as evidence and accountability. You can ask us to remove your logo or link from the Sponsors page through our official channels.",
+        ],
+      },
+      {
+        heading: "6. Legal basis and purposes",
+        paragraphs: [
+          "We process your personal data on the basis of the consent you give when you complete your profile, the need to provide the services you ask for (for example event registration or officer recruitment), legal obligations, and our legitimate interests in securing the Services and running the organisation's administration (the bases of Article 20 of the PDP Law).",
           "Our purposes are: creating and protecting your account; verifying student status and membership; handling event registrations, officer selection, donations and loans; issuing and verifying letters and certificates; sending the service notices and newsletters you chose; compiling aggregate statistics and organisation reports; and preventing abuse and keeping the Services secure. We do not use your data for advertising and do not sell it.",
           "You can withdraw your consent at any time. Withdrawal does not affect earlier lawful processing, but features that depend on that data may no longer be available to you.",
         ],
       },
       {
-        heading: "4. AI assistance and automated processing",
+        heading: "7. AI assistance and automated processing",
         paragraphs: [
           "Authorised officers use an AI service (Anthropic) to help draft meeting minutes from transcripts, analyse officer applications and check proof-of-student-status documents; for this, the study data, answers and application files that are needed are sent to that provider. In the WhatsApp bot, a campus name you type may be sent to Google Gemini to match it against the campus list when ordinary matching fails.",
           "AI output is only a suggestion: selection, verification and approval decisions are always made and reviewed by people. We do not train AI models on your data, and the personality test is scored by fixed calculation on our own server.",
         ],
       },
       {
-        heading: "5. Cookies and local storage",
+        heading: "8. Cookies and local storage",
         paragraphs: [
           "We use only necessary cookies: a signed, HttpOnly session cookie that keeps you signed in across our services (the website, the officer panel and the store); a language cookie (lang) for one year; a short-lived cookie for passkey sign-in (valid for about five minutes); and a signed cookie after you fill in the letter archive guest book. Your browser also remembers your last sign-in method locally on your device to make the next sign-in easier; this is not sent to us.",
           "We set no tracking cookies, third-party analytics or advertising pixels. The exception is the Google services we use: Google reCAPTCHA v3 (on forms and registrations, to prevent spam) and Sign in with Google may set cookies or read device information under Google's privacy policy. You can block cookies in your browser settings, but sign-in may stop working.",
         ],
       },
       {
-        heading: "6. Visit statistics and e-mail tracking",
+        heading: "9. Visit statistics and e-mail tracking",
         paragraphs: [
           "We count page visits without cookies. A visitor is recognised only by a daily hash of the IP address and user agent; the IP address is not stored, the hash is deleted within two days, and what remains is only the number of visits per page and the names of referring sites. Bot visits are not counted.",
           "Newsletter e-mails contain an open-tracking pixel and links that record clicks so that we know the reach of a campaign. You can prevent this by blocking images in e-mail or by unsubscribing at any time.",
         ],
       },
       {
-        heading: "7. Recipients and third parties",
+        heading: "10. Recipients and third parties",
         paragraphs: [
           "We do not sell or rent your data. We use the following providers as data processors, only as far as needed: DomaiNesia (website hosting, database and file storage); Google (Sign in with Google, reCAPTCHA, the meeting recording archive on Google Drive, and Gemini); Resend (sending e-mail); the Meta WhatsApp Cloud API and a WhatsApp gateway (WAHA) for WhatsApp messages; Zoom (online meetings); and Anthropic (AI assistance as described above).",
           "Beyond these, your data is not shared with anyone unless the law or an order of a competent authority requires it. If we involve a new provider, this policy is updated.",
         ],
       },
       {
-        heading: "8. Who can see your data",
+        heading: "11. Who can see your data",
         paragraphs: [
           "You can see all of your own data in your profile and account settings. Officers see only the data their position needs, officers of a national association only for their own country, and that access ends with their term of office. Restricted data needs a specific permission, exports containing personal data need their own permission and are logged, and every action by officers is recorded in the audit log.",
           "What can be shown publicly: your name on the donation supporters wall only if you choose so; the document verification page shows the number, type, status and signers with the letter recipient's name masked, while certificates show the holder's full name and the activity. Your form answers and event registration data are not shown publicly.",
@@ -2758,48 +2933,48 @@ const en: Dictionary = {
         ],
       },
       {
-        heading: "9. Transfers outside Indonesia",
+        heading: "12. Transfers outside Indonesia",
         paragraphs: [
-          "Some of our providers (for example Google, Resend, Meta, Zoom and Anthropic) may process data outside Indonesia. We send only the data that is needed and choose providers that apply adequate protection in line with the Personal Data Protection Law.",
+          "Some of our providers (for example Google, Resend, Meta, Zoom and Anthropic) may process data outside Indonesia. We send only the data that is needed and choose providers that apply adequate protection in line with Article 56 of the PDP Law.",
         ],
       },
       {
-        heading: "10. Data retention",
+        heading: "13. Data retention",
         paragraphs: [
           "We keep personal data while your account is active and as long as needed for the purposes above. Some data is deleted automatically: the letter archive guest book after 12 months, visit-statistics hashes after two days, WhatsApp link codes after 30 minutes, and attendance codes, passkey challenges, rate-limit counters and bot conversations once they expire.",
           "Records that hold the organisation's history, such as issued letters and certificates, attendance, financial records and the audit log, are cancelled or anonymised instead of deleted because they serve as evidence and accountability. After you close your account or ask for deletion, we delete or anonymise personal data we no longer need to keep, unless the law requires us to keep it longer.",
         ],
       },
       {
-        heading: "11. Data security",
+        heading: "14. Data security",
         paragraphs: [
           "We apply reasonable technical and organisational measures: HTTPS connections, passwords hashed with scrypt, signed sessions that can be revoked, role-based authorisation checked on the server for every request, rate limiting and request-origin checks, and a requirement that officers use two sign-in methods. Personal files are stored privately and certain data is encrypted.",
-          "No system is completely secure. If a personal data protection failure occurs, we will notify you and the competent authority in writing within the time set by law.",
+          "No system is completely secure. If a personal data protection failure occurs, we will notify you and the competent authority in writing within 3 × 24 hours of learning of it (Article 46 of the PDP Law).",
         ],
       },
       {
-        heading: "12. Your rights",
+        heading: "15. Your rights",
         paragraphs: [
-          "Under the Personal Data Protection Law, you have the right to be informed about how your data is processed; to access and obtain a copy of your data; to update or correct it; to ask for its deletion or destruction; to withdraw consent; to restrict processing; to object to decisions based solely on automated processing; to obtain your data in a commonly used format; and to claim compensation for violations in the processing of your personal data.",
-          "You can exercise most rights yourself: change your data in your profile and account settings, close your account, unsubscribe from the newsletter through the link in the e-mail, and revoke Google access at any time in your Google account settings. For other requests, contact us through the official PPIDK Asia dan Oseania channels. We may ask for proof of identity and will respond within a reasonable time in line with the law. You may also complain to us or to the competent personal data protection authority.",
+          "Under Articles 5 to 15 of the PDP Law, you have the right to be informed about how your data is processed; to access and obtain a copy of your data; to update or correct it; to ask for its deletion or destruction; to withdraw consent; to restrict processing; to object to decisions based solely on automated processing; to obtain your data in a commonly used format; and to claim compensation for violations in the processing of your personal data.",
+          "You can exercise most rights yourself: change your data in your profile and account settings, close your account, unsubscribe from the newsletter through the link in the e-mail, and revoke Google access at any time in your Google account settings. For other requests, send a recorded request (electronic or on paper) through the official PPIDK Asiania channels. We may ask for proof of identity and will respond within a reasonable time in line with the law. You may also complain to us or to the competent personal data protection authority.",
         ],
       },
       {
-        heading: "13. Children and minimum age",
+        heading: "16. Children and minimum age",
         paragraphs: [
           "The Services are meant for users aged 15 and over, and our system refuses profiles below that age. We do not knowingly collect data from children under 15; if we learn that we have, we will delete it. Users who are not yet adults under applicable law are encouraged to involve a parent or guardian before giving consent.",
         ],
       },
       {
-        heading: "14. Changes to this policy",
+        heading: "17. Changes to this policy",
         paragraphs: [
           "We may update this policy. The date of the update is shown at the top of the page and each version is tied to your consent. For changes that affect how your data is processed, we notify you on the website and may ask for your consent again the next time you sign in.",
         ],
       },
       {
-        heading: "15. Contact",
+        heading: "18. Contact",
         paragraphs: [
-          "Questions, requests to exercise your rights, or complaints about personal data can be sent through the official PPIDK Asia dan Oseania channels listed at the bottom of this website.",
+          "Questions, requests to exercise your rights, or complaints about personal data can be sent through the official PPIDK Asiania channels listed at the bottom of this website.",
         ],
       },
     ],

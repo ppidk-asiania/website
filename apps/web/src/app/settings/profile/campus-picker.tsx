@@ -59,65 +59,66 @@ export function CampusPicker(props: {
   };
 
   return (
-    <div className="ui-field">
-      <label className="ui-field">
-        {t.universitySearch}
+    <div className="site-profile-row">
+      <label htmlFor="profile-university">{t.university}</label>
+      <div className="site-profile-stack">
         <input
+          id="profile-university"
           className="ui-input"
           value={props.value.name}
           required
           onChange={(e) => props.onChange({ id: null, name: e.target.value })}
         />
-      </label>
-      {countryCode && (
-        <select
-          className="ui-input"
-          aria-label={t.university}
-          size={Math.min(6, Math.max(2, matches.length))}
-          value={props.value.id ?? ""}
-          onChange={(e) => {
-            const choice = matches.find((c) => c.id === e.target.value);
-            if (choice) props.onChange({ id: choice.id, name: choice.name });
-          }}
-        >
-          {matches.length === 0 && (
-            <option value="" disabled>
-              {t.universityNone}
-            </option>
-          )}
-          {matches.map((c) => (
-            <option key={c.id} value={c.id}>
-              {c.pending ? `${c.name} (${t.universityPending})` : c.name}
-            </option>
-          ))}
-        </select>
-      )}
-      {countryCode && !proposing && (
-        <button className="ui-button" type="button" onClick={() => setProposing(true)}>
-          + {t.universityMissing}
-        </button>
-      )}
-      {proposing && (
-        <>
-          <label className="ui-field">
-            {t.universityCity}
-            <input className="ui-input" value={city} onChange={(e) => setCity(e.target.value)} />
-          </label>
-          <button
-            className="ui-button"
-            type="button"
-            disabled={busy || props.value.name.trim().length < 3}
-            onClick={() => void propose()}
+        {countryCode && (
+          <select
+            className="ui-input"
+            aria-label={t.university}
+            size={Math.min(6, Math.max(2, matches.length))}
+            value={props.value.id ?? ""}
+            onChange={(e) => {
+              const choice = matches.find((c) => c.id === e.target.value);
+              if (choice) props.onChange({ id: choice.id, name: choice.name });
+            }}
           >
-            {t.universityPropose}: {props.value.name}
+            {matches.length === 0 && (
+              <option value="" disabled>
+                {t.universityNone}
+              </option>
+            )}
+            {matches.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.pending ? `${c.name} (${t.universityPending})` : c.name}
+              </option>
+            ))}
+          </select>
+        )}
+        {countryCode && !proposing && (
+          <button className="ui-button" type="button" onClick={() => setProposing(true)}>
+            + {t.universityMissing}
           </button>
-        </>
-      )}
-      {(message ?? props.error) && (
-        <p role="status" className="ui-message" data-tone={props.error ? "error" : "info"}>
-          {props.error ?? message}
-        </p>
-      )}
+        )}
+        {proposing && (
+          <>
+            <label className="ui-field">
+              {t.universityCity}
+              <input className="ui-input" value={city} onChange={(e) => setCity(e.target.value)} />
+            </label>
+            <button
+              className="ui-button"
+              type="button"
+              disabled={busy || props.value.name.trim().length < 3}
+              onClick={() => void propose()}
+            >
+              {t.universityPropose}: {props.value.name}
+            </button>
+          </>
+        )}
+        {(message ?? props.error) && (
+          <p role="status" className="ui-message" data-tone={props.error ? "error" : "info"}>
+            {props.error ?? message}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

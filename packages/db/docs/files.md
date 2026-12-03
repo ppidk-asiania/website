@@ -66,7 +66,7 @@ const { upload, busy, error } = useImageUpload("banner");
 
 ## Configuration
 
-- `WEB_URL`, the same on web and admin; `LINK_SIGNING_SECRET` (the same on both) for private links.
+- `WEB_URL`, the same on web and admin. Every environment shares one database, so a file uploaded on a developer machine is stored as `http://localhost:3000/files/…`; apps call `setFileOrigin(WEB_URL)` and readers (`decodeDoc`) rewrite those addresses to the real one, so no stored row needs fixing; `LINK_SIGNING_SECRET` (the same on both) for private links.
 - Backups: the files are rows in the database, so the nightly `mysqldump` includes them
   (`docs/disaster-recovery.md`).
 - `sharp` (native) is a dependency of admin. The cPanel host's glibc is old: after the first

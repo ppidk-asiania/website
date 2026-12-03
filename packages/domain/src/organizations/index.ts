@@ -125,6 +125,7 @@ export const ChapterInputSchema = z
 export type ChapterInput = z.infer<typeof ChapterInputSchema>;
 
 export interface PublicChapter {
+  readonly id: string;
   readonly slug: string;
   readonly name: string;
   readonly countryCode: string;
@@ -150,6 +151,7 @@ export interface PublicChapter {
 
 export function toPublicChapter(c: Chapter): PublicChapter {
   return {
+    id: c.id,
     slug: c.slug,
     name: c.name,
     countryCode: c.countryCode,

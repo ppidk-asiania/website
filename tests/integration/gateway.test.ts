@@ -127,7 +127,7 @@ describe("gateway", () => {
   });
 
   it("requires Idempotency-Key on writes", async () => {
-    const res = await app.request("/v1/registrations", { method: "POST", body: "{}" });
+    const res = await app.request("/v1/anything", { method: "POST", body: "{}" });
     expect(res.status).toBe(400);
     expect(((await res.json()) as { type: string }).type).toContain("idempotency-key-required");
   });

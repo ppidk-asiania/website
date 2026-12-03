@@ -26,19 +26,20 @@ removing the signature image. Admin: actions defined with `recentSignIn: true`.
 
 ## UX
 
-| Feature                                     | Where                                                                                                                                                                     | web | admin | store |
-| ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ----- | ----- |
-| Error pages (403/404/500/offline)           | `@website/ui` `ErrorPage`                                                                                                                                                 | ✓   | ✓     | ✓     |
-| Scrollbars (thin, rounded, no track)        | `@website/ui` `styles.css` + `PageScrollbar` (page handle floats over the content) in each root layout; a dark surface sets `--scrollbar-thumb: var(--scrollbar-on-dark)` | ✓   | ✓     | ✓     |
-| Smooth wheel scrolling (GSAP)               | `@website/ui` `SmoothScroll` in each root layout (off with reduced motion and on touch)                                                                                   | ✓   | ✓     | ✓     |
-| Top loading bar on navigation               | `@website/ui` `RouteProgress` in the root layout                                                                                                                          | ✓   | ✓     | ✓     |
-| Upload progress (%, bar, optional cancel)   | `@website/ui` `sendWithProgress` + `UploadBar`; web `useUpload`, admin `useImageUpload`                                                                                   | ✓   | ✓     | —     |
-| Confirm before a step that cannot be undone | web `components/site-dialog.tsx` `ConfirmDialog`; admin `components/ui/confirm-dialog.tsx`                                                                                | ✓   | ✓     | —     |
-| "Sign in again" link on a stale session     | web: the form's `reauthenticate` text; admin: `ActionError` + `actionMessage`                                                                                             | ✓   | ✓     | —     |
+| Feature                                     | Where                                                                                                                                                                                                                | web | admin | store |
+| ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --- | ----- | ----- |
+| Error pages (403/404/500/offline)           | `@website/ui` `ErrorPage`                                                                                                                                                                                            | ✓   | ✓     | ✓     |
+| Scrollbars (thin, rounded, no track)        | `@website/ui` `styles.css` + `PageScrollbar` (page handle floats over the content) in each root layout; a dark surface sets `--scrollbar-thumb: var(--scrollbar-on-dark)`                                            | ✓   | ✓     | ✓     |
+| Smooth wheel scrolling (GSAP)               | `@website/ui` `SmoothScroll` in each root layout (off with reduced motion and on touch)                                                                                                                              | ✓   | ✓     | ✓     |
+| Top loading bar on navigation               | `@website/ui` `RouteProgress` in the root layout                                                                                                                                                                     | ✓   | ✓     | ✓     |
+| Upload progress (%, bar, optional cancel)   | `@website/ui` `sendWithProgress` + `UploadBar`; web `useUpload`, admin `useImageUpload`                                                                                                                              | ✓   | ✓     | —     |
+| Searchable dropdown (replaces `<select>`)   | `@website/ui` `Select` + `.ui-combo` in `styles.css` (web profile). Admin has its own `Select` markup and shares only `useDropdown` and the option helpers; move it onto `@website/ui` `Select` after a visual check | ✓   | ✓     | —     |
+| Confirm before a step that cannot be undone | web `components/site-dialog.tsx` `ConfirmDialog`; admin `components/ui/confirm-dialog.tsx`                                                                                                                           | ✓   | ✓     | —     |
+| "Sign in again" link on a stale session     | web: the form's `reauthenticate` text; admin: `ActionError` + `actionMessage`                                                                                                                                        | ✓   | ✓     | —     |
 
 The two `ConfirmDialog`s stay separate on purpose: admin's is built on its themed `Modal` and
 `Button`, web's on the native `<dialog>` with translated labels. Admin-only kit parts
-(`DataTable`, `Select`, `FieldError`, toast, rich text) stay in admin until another app needs
+(`DataTable`, `FieldError`, toast, rich text) stay in admin until another app needs
 them ([admin-shell.md](../apps/admin/docs/admin-shell.md)).
 
 ## Enforced by tooling

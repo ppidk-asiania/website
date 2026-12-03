@@ -42,28 +42,23 @@ export const TimezoneSchema = z
     }
   }, "IANA timezone, e.g. Asia/Tokyo");
 
+// `line1` is the whole street address: a multi-line text, not a single line.
+const addressText = safeText(500, { multiline: true });
+
 export const AddressAbroadSchema = z
   .object({
-    line1: trimmed(200),
-    line2: trimmed(200).optional(),
+    line1: addressText,
     city: trimmed(100),
-    stateOrProvince: trimmed(100).optional(),
-    postalCode: trimmed(20).optional(),
+    stateOrProvince: trimmed(100),
     countryCode: CountryCodeSchema,
   })
   .strict();
 
 export const AddressIndonesiaSchema = z
   .object({
-    line1: trimmed(200),
-    line2: trimmed(200).optional(),
+    line1: addressText,
     city: trimmed(100),
     province: trimmed(100),
-    postalCode: z
-      .string()
-      .trim()
-      .regex(/^\d{5}$/, "5-digit kode pos")
-      .optional(),
   })
   .strict();
 
@@ -86,7 +81,7 @@ export function memberProfileInputSchema(now: Date) {
       university: trimmed(200),
       universityId: safeId.nullable().optional(),
       educationLevel: z.enum(EDUCATION_LEVELS),
-      majors: z.array(trimmed(150)).min(1).max(3),
+      majors: z.array(trimmed(150)).length(1),
       yearOfEntry: z
         .number()
         .int()
@@ -99,7 +94,6 @@ export function memberProfileInputSchema(now: Date) {
         .max(year + 15),
       addressAbroad: AddressAbroadSchema,
       addressIndonesia: AddressIndonesiaSchema,
-      whatsappNumber: PhoneE164Schema,
       emergencyContact: EmergencyContactSchema,
       timezone: TimezoneSchema,
       consent: z
@@ -148,7 +142,8 @@ export interface MemberProfile extends EntityMeta, Omit<MemberProfileInput, "con
   readonly consent: { readonly privacyPolicyVersion: string; readonly consentedAt: Date };
   readonly chapterId: string | null;
   readonly graduation: Graduation;
-  /** Set when the member linked this number by messaging the bot; typing a number clears it. */
+  /** Never typed into the profile: it is set, with `whatsappVerifiedAt`, when the member proves it with a code. */
+  readonly whatsappNumber: string | null;
   readonly whatsappVerifiedAt: Date | null;
   /** Proof of student status and the committee's note on it (DEC-21); absent until uploaded. */
   readonly studentProof?: StudentProof | null;
@@ -254,7 +249,7 @@ export interface MemberProfileRepository {
   save(profile: MemberProfile, expectedVersion: number | null): Promise<MemberProfile>;
 }
 
-export const PRIVACY_POLICY_VERSION = "2026-12-01";
+export const PRIVACY_POLICY_VERSION = "2026-12-03";
 
 export function isProfileComplete(profile: Pick<MemberProfile, "consent"> | null): boolean {
   return profile !== null && profile.consent.privacyPolicyVersion === PRIVACY_POLICY_VERSION;
@@ -281,8 +276,8 @@ export function ownProfile(
     },
     chapterId: current?.chapterId ?? null,
     graduation: current?.graduation ?? NOT_GRADUATED,
-    whatsappVerifiedAt:
-      current?.whatsappNumber === input.whatsappNumber ? current.whatsappVerifiedAt : null,
+    whatsappNumber: current?.whatsappNumber ?? null,
+    whatsappVerifiedAt: current?.whatsappVerifiedAt ?? null,
     id: owner.userId,
     version: (current?.version ?? 0) + 1,
     createdAt: current?.createdAt ?? now,

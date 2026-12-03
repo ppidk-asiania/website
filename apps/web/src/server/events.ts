@@ -16,11 +16,14 @@ import {
 } from "@website/domain/events";
 import { keyedHash, sha256Hex } from "@website/security";
 import { createRecaptchaVerifier, passesCaptcha } from "./captcha";
+import { activeChapters } from "./chapters";
 import { webDb, webStorage } from "./db";
 import { randomUUID } from "node:crypto";
 import { createEventProofUpload } from "./event-proof";
+import { EVENT_SOURCES, fetchSourceEvents, type ExternalEvent } from "./external-events";
 import { getWebEnv } from "./env";
 import { messenger } from "./messaging";
+import { logger } from "./session";
 import { hasCompleteProfile } from "./profile-wiring";
 import { formWindow } from "@website/domain/forms";
 import { publicFormByToken, publishedPublicForms } from "./forms-wiring";
@@ -38,6 +41,41 @@ export async function publicEvents(): Promise<PublicEvent[]> {
   cacheTag("events");
   cacheLife("minutes");
   return reader().listPublished();
+}
+
+/**
+ * One PPI website's events, cached on its own: a site that is down or changed only drops its own
+ * events from the list, logs a warning and is tried again after a few minutes.
+ */
+export async function externalEvents(sourceId: string): Promise<ExternalEvent[]> {
+  "use cache";
+  cacheTag("external-events");
+  const source = EVENT_SOURCES.find((s) => s.id === sourceId);
+  if (!source) return [];
+  try {
+    const items = await fetchSourceEvents(source, fetch);
+    cacheLife("hours");
+    return items;
+  } catch (error) {
+    logger().warn("external_events_failed", { source: source.id, error: String(error) });
+    cacheLife("minutes");
+    return [];
+  }
+}
+
+/** Our events and those of the other PPI websites in one list, newest first. */
+export async function listedEvents(): Promise<(PublicEvent | ExternalEvent)[]> {
+  const [own, chapters, external] = await Promise.all([
+    publicEvents(),
+    activeChapters(),
+    Promise.all(EVENT_SOURCES.map((source) => externalEvents(source.id))),
+  ]);
+  // A PPI website's events belong to the national PPI (chapter) of its country.
+  const theirs = EVENT_SOURCES.flatMap((source, i) => {
+    const chapterId = chapters.find((c) => c.countryCode === source.countryCode)?.id ?? null;
+    return (external[i] ?? []).map((e) => ({ ...e, chapterId }));
+  });
+  return [...own, ...theirs].sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime());
 }
 
 export async function publicEventBySlug(slug: string): Promise<PublicEvent | null> {

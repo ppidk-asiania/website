@@ -1,12 +1,16 @@
 import { describe, expect, it } from "vitest";
-import type { PublicEvent } from "@website/domain/events";
+import { EVENT_TYPES, type PublicEvent } from "@website/domain/events";
+import type { PublicAlbum } from "@website/domain/gallery";
 import { formatEventCardDate, formatEventTimeRange } from "../../apps/web/src/lib/event-time";
 import {
+  EVENT_CATEGORIES,
   albumQuery,
+  albumsHref,
   type EventQuery,
   eventQuery,
   eventsHref,
   homeEvents,
+  pageOfAlbums,
   pageOfEvents,
   pastEvents,
 } from "../../apps/web/src/lib/event-query";
@@ -41,21 +45,27 @@ const event = (slug: string, start: string, extra: Partial<PublicEvent> = {}): P
 const off: EventQuery = {
   category: null,
   q: null,
-  region: null,
+  ppi: null,
   time: "custom",
   from: null,
   to: null,
   page: 1,
 };
 
-describe("public events list query (/events?category&q&region&time&from&to&page)", () => {
+describe("public events list query (/events?category&q&ppi&time&from&to&page)", () => {
+  it("offers one type chip per event type the admin can choose", () => {
+    expect(EVENT_CATEGORIES).toEqual(["all", ...EVENT_TYPES]);
+    expect(eventQuery({ category: "festival" }).category).toBe("festival");
+    expect(eventQuery({ category: "other" }).category).toBeNull();
+  });
+
   it("accepts known categories, ISO days, time presets and positive pages; ignores the rest", () => {
     expect(eventQuery({})).toEqual({ ...off, time: "upcoming" });
     expect(
       eventQuery({
         category: "webinar",
         q: "  beasiswa ",
-        region: "Indonesia",
+        ppi: "chapter-jp",
         time: "year",
         from: "2026-01-01",
         to: "2026-12-31",
@@ -64,7 +74,7 @@ describe("public events list query (/events?category&q&region&time&from&to&page)
     ).toEqual({
       category: "webinar",
       q: "beasiswa",
-      region: "Indonesia",
+      ppi: "chapter-jp",
       time: "year",
       from: "2026-01-01",
       to: "2026-12-31",
@@ -127,30 +137,31 @@ describe("public events list query (/events?category&q&region&time&from&to&page)
     expect(pageOfEvents(all, { ...october, category: "webinar" }).items.map((e) => e.slug)).toEqual(
       ["b"],
     );
-    expect(pageOfEvents(all, { ...october, category: "other" }).items.map((e) => e.slug)).toEqual([
-      "f",
-    ]);
+    expect(
+      pageOfEvents(all, { ...october, category: "festival" }).items.map((e) => e.slug),
+    ).toEqual(["f"]);
     expect(pageOfEvents(all, { ...off, page: 5 })).toMatchObject({ page: 2, pages: 2 });
   });
 
-  it("matches the text search and the region suffix", () => {
+  it("matches the text search and the national PPI (chapter) of the event", () => {
     const all = [
       event("s", "2026-11-01T00:00:00Z", { title: "Seminar Beasiswa" }),
-      event("l", "2026-11-02T00:00:00Z", { location: "Jakarta, Indonesia" }),
+      event("l", "2026-11-02T00:00:00Z", { chapterId: "chapter-jp", location: "Tokyo" }),
       event("t", "2026-11-03T00:00:00Z", { location: "Singapore" }),
     ];
     const at = (patch: Partial<typeof off>) =>
       pageOfEvents(all, { ...off, ...patch }).items.map((e) => e.slug);
 
     expect(at({ q: "BEASISWA" })).toEqual(["s"]);
-    expect(at({ region: "indonesia" })).toEqual(["l"]);
+    expect(at({ ppi: "chapter-jp" })).toEqual(["l"]);
+    expect(at({ ppi: "chapter-sg" })).toEqual([]);
     expect(at({ q: "x" })).toEqual([]);
   });
 
   it("builds links that keep the filters", () => {
     expect(eventsHref({ ...off, time: "upcoming" }, 1)).toBe("/events");
-    expect(eventsHref({ ...off, time: "week", q: "beasiswa" }, 2)).toBe(
-      "/events?q=beasiswa&time=week&page=2",
+    expect(eventsHref({ ...off, time: "week", q: "beasiswa", ppi: "chapter-jp" }, 2)).toBe(
+      "/events?q=beasiswa&ppi=chapter-jp&time=week&page=2",
     );
     expect(
       eventsHref(
@@ -180,6 +191,38 @@ describe("gallery period", () => {
   it("an empty period (the 'any date range' option) filters nothing", () => {
     expect(albumQuery({ time: "", q: "kongres" }).time).toBeNull();
     expect(albumQuery({ time: "year" }).time).toBe("year");
+  });
+
+  it("filters albums by the national PPI (chapter) of their event and keeps it in links", () => {
+    const album = (slug: string, eventId: string): PublicAlbum => ({
+      slug,
+      eventId,
+      eventTitle: slug,
+      eventType: "seminar",
+      eventStartsAt: new Date("2026-11-01T00:00:00Z"),
+      eventTimezone: "UTC",
+      eventLocation: "Tokyo",
+      eventDescription: null,
+      cover: null,
+      images: [],
+      photoCount: 0,
+      albumUrl: "",
+      updatedAt: new Date("2026-11-02T00:00:00Z"),
+    });
+    const albums = [album("jp", "e1"), album("region", "e2"), album("gone", "e3")];
+    const chapterOf = new Map([
+      ["e1", "chapter-jp"],
+      ["e2", null],
+    ]);
+    const at = (params: Record<string, string>) =>
+      pageOfAlbums(albums, albumQuery(params), chapterOf).items.map((a) => a.slug);
+
+    expect(albumQuery({ ppi: " chapter-jp " }).ppi).toBe("chapter-jp");
+    expect(at({ ppi: "chapter-jp" })).toEqual(["jp"]);
+    expect(at({})).toEqual(["jp", "region", "gone"]);
+    expect(albumsHref({ ...albumQuery({ ppi: "chapter-jp", q: "x" }) }, 2)).toBe(
+      "/gallery?q=x&ppi=chapter-jp&page=2",
+    );
   });
 });
 

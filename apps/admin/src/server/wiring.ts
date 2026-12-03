@@ -1,6 +1,8 @@
 import "server-only";
+import { PUBLIC_NAME } from "@website/domain/shared";
 import { randomBytes, randomUUID } from "node:crypto";
 import { createAccountCreator, hasTwoSignInMethods } from "@website/auth";
+import { keyEnvironmentFor } from "@website/apikeys";
 import { lazyEnv } from "@website/config/env";
 import {
   createSqlAuthAccountStore,
@@ -95,6 +97,7 @@ import { createSponsorActions } from "./sponsors";
 import { createRecruitmentActions } from "./recruitment";
 import { createRoleActions } from "./roles";
 import { createUniversityActions } from "./universities";
+import { createApiKeyActions } from "./api-keys";
 import { adminDb, adminStores, imageStorage } from "./stores";
 import { createOkrActions } from "./okr";
 import { createProgramActions } from "./programs";
@@ -142,7 +145,7 @@ function inviteMessage(to: string, roleName: string, webUrl: string): Message {
   return {
     channel: "email",
     to,
-    subject: "Undangan admin PPIDK Asia dan Oseania / PPIDK Asia dan Oseania admin invitation",
+    subject: `Undangan admin ${PUBLIC_NAME.short} / ${PUBLIC_NAME.short} admin invitation`,
     text: `${body}\n\n${login}\n\n${staff}`,
     html: `<p>${body}</p><p><a href="${login}">Masuk / Sign in</a></p><p>${staff}</p>`,
   };
@@ -214,6 +217,7 @@ export const checkInActions = lazyEnv(() =>
 export const eventActions = lazyEnv(() =>
   createEventActions({
     events: adminStores().events,
+    chapterExists: async (id) => (await adminStores().chapters.get(id)) !== null,
     releaseReservations: (id, now) => adminStores().flows.releaseForEvent(id, now),
     notify: {
       approvalAsked: (event) => notices().eventApprovalAsked(event),
@@ -690,6 +694,15 @@ export const interviewReminders = lazyEnv(() =>
 
 export const universityActions = lazyEnv(() =>
   createUniversityActions({ universities: adminStores().universities, now: () => new Date() }),
+);
+
+export const apiKeyActions = lazyEnv(() =>
+  createApiKeyActions({
+    keys: adminStores().apiKeys,
+    pepper: getAdminEnv().API_KEY_PEPPER,
+    environment: keyEnvironmentFor(getAdminEnv().APP_ENV),
+    now: () => new Date(),
+  }),
 );
 
 export const appointmentActions = lazyEnv(() => {
@@ -1370,6 +1383,8 @@ export const calendar = lazyEnv(() =>
 );
 
 export const adminReads = {
+  listApiKeys: () => adminStores().apiKeys.list(),
+  apiKeysEnabled: () => Boolean(getAdminEnv().API_KEY_PEPPER),
   listRoleHolders: (roleIds: readonly string[], chapterIds?: readonly string[]) =>
     adminStores().accounts.listRoleHolders(roleIds, chapterIds),
   listInvites: () => adminStores().accounts.listInvites(),

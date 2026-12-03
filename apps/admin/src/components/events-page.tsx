@@ -118,6 +118,7 @@ interface EventForm {
   deadline: string;
   timezone: string;
   location: string;
+  chapterId: string;
   url: string;
   description: string;
   registrationLink: string;
@@ -135,6 +136,7 @@ const EMPTY_FORM: EventForm = {
   deadline: "",
   timezone: "UTC",
   location: "",
+  chapterId: "",
   url: "",
   description: "",
   registrationLink: "",
@@ -161,6 +163,8 @@ interface EventsListProps {
   canCheckPayments: boolean;
   forms: readonly RegistrationFormChoice[];
   publicBase: string;
+  /** The national PPIs an event can belong to. */
+  chapters: readonly { id: string; name: string }[];
 }
 
 export function EventsPage(props: EventsListProps) {
@@ -178,6 +182,7 @@ function formFrom(ev: EventItem): EventForm {
       : "",
     timezone: ev.timezone,
     location: ev.location,
+    chapterId: ev.chapterId ?? "",
     url: ev.url,
     description: ev.description,
     registrationLink: ev.registrationUrl ?? "",
@@ -199,6 +204,7 @@ function EventsList({
   canCheckPayments,
   forms,
   publicBase,
+  chapters,
 }: EventsListProps) {
   const toast = useToastMessage();
   const router = useRouter();
@@ -391,6 +397,7 @@ function EventsList({
       timezone: form.timezone,
       registrationClosesAt: wallTimeToUtc(form.deadline, form.timezone)?.toISOString() ?? null,
       location: form.location,
+      chapterId: form.chapterId || null,
       description: form.description,
       bannerImage: form.banner,
       publishAt: publish
@@ -908,6 +915,27 @@ function EventsList({
                 {...errorProps("location")}
               />
               {errorFor("location")}
+            </div>
+
+            <div className="admin-field">
+              <label className="admin-field__label" htmlFor="event-chapter">
+                PPI Country
+              </label>
+              <Select
+                id="event-chapter"
+                className="admin-select"
+                value={form.chapterId}
+                onChange={(e) => setForm({ ...form, chapterId: e.target.value })}
+                {...errorProps("chapterId")}
+              >
+                <option value="">PPIDK Asiania (regional)</option>
+                {chapters.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.name}
+                  </option>
+                ))}
+              </Select>
+              {errorFor("chapterId")}
             </div>
 
             <div className="admin-field">

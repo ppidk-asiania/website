@@ -1,4 +1,5 @@
 import "server-only";
+import { PUBLIC_NAME } from "@website/domain/shared";
 import { createAccountAdmin, createPasskeyRoutes, type SignInMethods } from "@website/auth";
 import { lazyEnv } from "@website/config/env";
 import { createSqlPasskeyStore } from "@website/db/sql";
@@ -15,7 +16,7 @@ export const passkeyRoutes = lazyEnv(() => {
   return createPasskeyRoutes({
     store: passkeyStore(),
     identity: identity(),
-    rpName: "PPIDK Asia dan Oseania",
+    rpName: PUBLIC_NAME.short,
     origin: env.WEB_URL,
     providerCount: async (uid) => (await accountAdmin().signInMethods(uid)).providers.length,
     startSession: (uid) => sessionRoutes().start(uid, "passkey"),

@@ -50,7 +50,7 @@ export function AuthCard(props: { title?: string; subtitle?: string; children: R
       <div className="auth-card">
         <a href="/" className="auth-logo">
           {/* eslint-disable-next-line @next/next/no-img-element -- same static file as the site header logo */}
-          <img src="/logo.webp" alt="PPIDK Asia dan Oseania" width={3286} height={1024} />
+          <img src="/logo.webp" alt="PPIDK Asiania" width={3286} height={1024} />
         </a>
         {props.title && (
           <div className="auth-card__head">

@@ -19,6 +19,7 @@ import {
 export function SignUpForm() {
   const { busy, error, run } = useAuthAction(null, "email");
   const [invalid, setInvalid] = useState("");
+  const [sent, setSent] = useState(false);
   return (
     <>
       <div className={formClass}>
@@ -33,7 +34,10 @@ export function SignUpForm() {
               );
               setInvalid(parsed.success ? "" : (parsed.error.issues[0]?.message ?? ""));
               if (parsed.success)
-                void run(() => signUpWithEmail(parsed.data.email, parsed.data.password));
+                void run(
+                  () => signUpWithEmail(parsed.data.email, parsed.data.password),
+                  () => setSent(true),
+                );
             }}
           >
             <Field label="Email" name="email" type="email" autoComplete="email" />
@@ -50,6 +54,14 @@ export function SignUpForm() {
               autoComplete="new-password"
             />
             <Message text={invalid || error} />
+            <Message
+              tone="info"
+              text={
+                sent
+                  ? "Check your email: open the link we sent to confirm your address, then sign in. If you already had an account, the email has a link to set a new password instead."
+                  : ""
+              }
+            />
             <Button busy={busy}>Create account</Button>
           </form>
         </EmailOption>

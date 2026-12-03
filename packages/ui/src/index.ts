@@ -11,3 +11,5 @@ export { initials, shortName } from "./user-name";
 export { CountryMap, type CountryMapHandle } from "./country-map";
 export { sendWithProgress } from "./upload";
 export { UploadBar } from "./upload-bar";
+export { Select, useDropdown } from "./select";
+export { filterOptions, needsSearch, optionsFrom, type OptionItem } from "./select-model";

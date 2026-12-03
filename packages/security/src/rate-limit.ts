@@ -72,3 +72,14 @@ export function createMemoryRateLimitStore(): RateLimitStore {
     },
   };
 }
+
+/** At most `perDay` uses of `key` per UTC day; for keys such as an e-mail address that an attacker cannot vary. */
+export async function withinDailyLimit(
+  store: RateLimitStore,
+  key: string,
+  perDay: number,
+  now: Date,
+): Promise<boolean> {
+  const decision = await store.consume(key, { perMinute: perDay, perDay, throttleDelayMs: 0 }, now);
+  return decision.allowed && !decision.throttled;
+}

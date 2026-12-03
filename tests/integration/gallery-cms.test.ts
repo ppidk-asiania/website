@@ -59,6 +59,7 @@ const gallery = () => createGalleryActions({ albums, events, now: () => now });
 const eventActions = () =>
   createEventActions({
     events,
+    chapterExists: (id) => Promise.resolve(id === "chapter-jp"),
     releaseReservations: () => Promise.resolve(),
     notify: {
       approvalAsked: () => Promise.resolve(),

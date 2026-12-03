@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { PageHero } from "@/components/page-hero";
 import { ListPage } from "@/components/list-filters";
@@ -6,8 +5,9 @@ import { DICTIONARIES, LANG_COOKIE, languageFrom } from "@/i18n/dictionaries";
 import { donationChannels, supporters } from "@/server/donations";
 import { getSignedInUser } from "@/server/session";
 import { DonateForm } from "./donate-form";
+import { pageMetadata } from "@/i18n/localized";
 
-export const metadata: Metadata = { title: "Dukung Kami · Support Us" };
+export const generateMetadata = () => pageMetadata("donate");
 export const instant = false;
 
 export default async function DonatePage() {

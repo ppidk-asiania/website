@@ -4,8 +4,6 @@ const MESSAGES = new Map<string, string>(
   Object.entries({
     "wrong-credentials": "Email or password is incorrect.",
     "too-many-requests": "Too many attempts. Wait a few minutes or reset your password.",
-    "email-in-use":
-      "Could not create the account. If you already have one, sign in or reset your password.",
     network: "Check your internet connection and try again.",
     "google/failed": "Google sign-in didn't work. Try again or use another sign-in method.",
     "reset/expired": "This link has expired or was already used. Ask for a new one.",

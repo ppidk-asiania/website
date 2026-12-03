@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { safeText } from "@website/security/validation";
+import { safeId, safeText } from "@website/security/validation";
 import { FeaturedImageSchema, type FeaturedImage } from "../content";
 import { TimezoneSchema } from "../members/profile";
 import { isValidSlug, type EntityMeta } from "../shared";
@@ -157,6 +157,8 @@ export const EventInputSchema = z
     timezone: TimezoneSchema,
     registrationClosesAt: z.coerce.date().nullable(),
     location: safeText(300).pipe(z.string().min(2, "Enter the location.")),
+    /** The national PPI (chapter) the event belongs to; null for a PPIDK Asiania event. */
+    chapterId: safeId.nullable().default(null),
     description: safeText(5000, { multiline: true }),
     bannerImage: FeaturedImageSchema.nullable().refine((v) => v !== null, "Upload a banner."),
     registrationUrl: linkSchema,

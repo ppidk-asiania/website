@@ -68,12 +68,11 @@ describe("session endpoint (Google, e-mail + password → server session cookie)
     expect(SESSION_COOKIE).toBe("__Secure-session");
   });
 
-  it("starts sessions for password sign-in, sign-up and password reset", async () => {
+  it("starts sessions for password sign-in and password reset", async () => {
     const { identity, mocks } = provider();
     const routes = createSessionRoutes({ identity, maxAgeHours: 8, signIn: methods() });
     const cases: Array<[unknown, string]> = [
       [{ method: "password", email: "A@Example.org", password: "right" }, "p1"],
-      [{ method: "signup", email: "new@example.org", password: "long enough" }, "new1"],
       [{ method: "reset", token: "ok", password: "long enough" }, "r1"],
     ];
     for (const [body, uid] of cases) {
@@ -159,16 +158,62 @@ describe("session endpoint (Google, e-mail + password → server session cookie)
     }
   });
 
-  it("answers 409 when the address already has an account", async () => {
+  it("answers sign-up the same way whether or not the address has an account, and starts no session", async () => {
+    const { identity, mocks } = provider();
+    const signUp = vi.fn(() => Promise.resolve(null));
+    const routes = createSessionRoutes({ identity, maxAgeHours: 8, signIn: methods({ signUp }) });
+    for (const email of ["new@example.org", "taken@example.org"]) {
+      const res = await routes.POST(post({ method: "signup", email, password: "long enough" }));
+      expect(res.status, email).toBe(204);
+      expect(res.headers.get("set-cookie")).toBeNull();
+    }
+    expect(signUp).toHaveBeenCalledTimes(2);
+    expect(mocks.createSession).not.toHaveBeenCalled();
+  });
+
+  it("refuses password, sign-up and reset requests over the daily limit of the address, before any work", async () => {
+    const [password, signUp, requestPasswordReset] = [vi.fn(), vi.fn(), vi.fn()];
+    const signIn = methods({ password, signUp, requestPasswordReset });
+    const withinLimit = vi.fn((email: string) => Promise.resolve(email !== "busy@example.org"));
     const routes = createSessionRoutes({
       identity: provider().identity,
       maxAgeHours: 8,
-      signIn: methods(),
+      signIn,
+      withinLimit,
     });
-    const res = await routes.POST(
-      post({ method: "signup", email: "taken@example.org", password: "long enough" }),
-    );
-    expect(res.status).toBe(409);
+    for (const body of [
+      { method: "password", email: "Busy@example.org", password: "right" },
+      { method: "signup", email: "busy@example.org", password: "long enough" },
+      { method: "reset-request", email: "busy@example.org" },
+    ]) {
+      expect((await routes.POST(post(body))).status, body.method).toBe(429);
+    }
+    expect(password).not.toHaveBeenCalled();
+    expect(signUp).not.toHaveBeenCalled();
+    expect(requestPasswordReset).not.toHaveBeenCalled();
+    await routes.POST(post({ method: "password", email: "ok@example.org", password: "right" }));
+    expect(password).toHaveBeenCalledWith("ok@example.org", "right");
+    expect(withinLimit.mock.calls).toEqual([
+      ["busy@example.org", "password"],
+      ["busy@example.org", "mail"],
+      ["busy@example.org", "mail"],
+      ["ok@example.org", "password"],
+    ]);
+  });
+
+  it("keeps the e-mail counter apart, so used-up password guesses never block a reset link", async () => {
+    const requestPasswordReset = vi.fn(() => Promise.resolve());
+    const routes = createSessionRoutes({
+      identity: provider().identity,
+      maxAgeHours: 8,
+      signIn: methods({ requestPasswordReset }),
+      withinLimit: (_email, kind) => Promise.resolve(kind !== "password"),
+    });
+    const guess = { method: "password", email: "ana@example.org", password: "x" };
+    expect((await routes.POST(post(guess))).status).toBe(429);
+    const reset = await routes.POST(post({ method: "reset-request", email: "ana@example.org" }));
+    expect(reset.status).toBe(204);
+    expect(requestPasswordReset).toHaveBeenCalledWith("ana@example.org");
   });
 
   it("records the sign-in for the uid of the VERIFIED session, never for anything in the body", async () => {

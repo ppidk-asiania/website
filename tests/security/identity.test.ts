@@ -11,7 +11,9 @@ import {
   type AuthAccountStore,
   type LinkKind,
   type NewAuthAccount,
+  type PasskeyCredential,
 } from "@website/auth";
+import { createMemoryPasskeyStore } from "@website/db/memory";
 import { createSqlAuthAccountStore } from "@website/db/sql";
 import { signLink } from "@website/security";
 import { fakeDb } from "../support/fake-db";
@@ -59,12 +61,26 @@ function googleToken(claims: Record<string, unknown> = {}, header: Record<string
   return `${head}.${body}.${signature.toString("base64url")}`;
 }
 
+const passkey = (userId: string): PasskeyCredential => ({
+  id: `key-${userId}`,
+  userId,
+  publicKey: "pk",
+  counter: 0,
+  transports: [],
+  createdAt: NOW,
+  lastUsedAt: null,
+  name: "",
+  device: "",
+});
+
 function setup(accounts: AuthAccountStore = store().accounts) {
   const links: Array<{ kind: LinkKind; to: string; token: string }> = [];
+  const passkeys = createMemoryPasskeyStore();
   let clock = NOW;
   const now = () => clock;
   const signIn = createSignIn({
     accounts,
+    passkeys,
     secret: SECRET,
     googleClientId: CLIENT_ID,
     sendLink: (kind, to, token) => {
@@ -80,6 +96,7 @@ function setup(accounts: AuthAccountStore = store().accounts) {
     signIn,
     identity,
     links,
+    passkeys,
     advance: (ms: number) => (clock = new Date(clock.getTime() + ms)),
   };
 }
@@ -317,11 +334,14 @@ describe("Google key set", () => {
 });
 
 describe("e-mail and password", () => {
-  it("signs up once per address, sends a verification link and verifies the address with it", async () => {
+  it("signs up once per address, sends a verification link and verifies the address with it; a second sign-up mails a reset link", async () => {
     const { signIn, accounts, links } = setup();
     const uid = (await signIn.signUp(" Ana@Example.org ", "correct horse")) ?? "";
     expect(await signIn.signUp("ana@example.org", "other pass")).toBeNull();
-    expect(links).toEqual([expect.objectContaining({ kind: "verify", to: "ana@example.org" })]);
+    expect(links).toEqual([
+      expect.objectContaining({ kind: "verify", to: "ana@example.org" }),
+      expect.objectContaining({ kind: "reset", to: "ana@example.org" }),
+    ]);
     expect(await signIn.verifyEmail("garbage")).toBe(false);
     expect(await signIn.verifyEmail(links[0]?.token ?? "")).toBe(true);
     expect((await accounts.get(uid))?.emailVerified).toBe(true);
@@ -384,9 +404,36 @@ describe("e-mail and password", () => {
     ).toBeNull();
   });
 
+  it("removes passkeys added while the address was unproven once Google, a reset or the link proves it", async () => {
+    for (const prove of ["google", "reset", "verify"] as const) {
+      const { signIn, links, passkeys } = setup();
+      const uid = (await signIn.signUp("ana@example.org", "old password")) ?? "";
+      await passkeys.add(passkey(uid));
+      if (prove === "google") expect(await signIn.google(googleToken())).toBe(uid);
+      if (prove === "verify") expect(await signIn.verifyEmail(links[0]?.token ?? "")).toBe(true);
+      if (prove === "reset") {
+        await signIn.requestPasswordReset("ana@example.org");
+        expect(await signIn.resetPassword(links.at(-1)?.token ?? "", "new password")).toBe(uid);
+      }
+      expect(await passkeys.listByUser(uid), prove).toEqual([]);
+    }
+  });
+
+  it("keeps the passkeys of an address that was already proven", async () => {
+    const { signIn, links, passkeys } = setup();
+    const uid = (await signIn.signUp("ana@example.org", "old password")) ?? "";
+    await signIn.verifyEmail(links[0]?.token ?? "");
+    await passkeys.add(passkey(uid));
+    await signIn.requestPasswordReset("ana@example.org");
+    await signIn.resetPassword(links.at(-1)?.token ?? "", "new password");
+    expect(await signIn.google(googleToken())).toBe(uid);
+    expect(await passkeys.listByUser(uid)).toHaveLength(1);
+  });
+
   it("uses the real clock and Google's live keys by default", async () => {
     const signIn = createSignIn({
       accounts: store().accounts,
+      passkeys: createMemoryPasskeyStore(),
       secret: SECRET,
       googleClientId: CLIENT_ID,
       sendLink: () => Promise.resolve(),

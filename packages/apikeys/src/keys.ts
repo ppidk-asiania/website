@@ -1,9 +1,14 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
-export const API_SCOPES = ["events.read", "registrations.write"] as const;
+export const API_SCOPES = ["events.read"] as const;
 export type ApiScope = (typeof API_SCOPES)[number];
 
 export type KeyEnvironment = "live" | "test";
+
+/** Admin issues and the gateway accepts keys of the same environment: `live` only in production. */
+export function keyEnvironmentFor(appEnv: string): KeyEnvironment {
+  return appEnv === "production" ? "live" : "test";
+}
 
 const KEY_ID_ALPHABET = "abcdefghijklmnopqrstuvwxyz0123456789";
 const KEY_PATTERN = /^pk_(live|test)_([a-z0-9]{12})_([A-Za-z0-9_-]{43})$/;

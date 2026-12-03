@@ -1,7 +1,7 @@
 import { cacheLife } from "next/cache";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { ORGANISATION_NAME } from "@website/domain/shared";
+import { PUBLIC_NAME } from "@website/domain/shared";
 import { canAccessAdmin } from "@website/permissions";
 import { initials } from "@website/ui";
 import type { Dictionary } from "@/i18n/dictionaries";
@@ -12,7 +12,7 @@ import { getSignedInUser, logger, users } from "@/server/session";
 import { FooterHeight } from "./footer-height";
 import { HeaderScroll } from "./header-scroll";
 import { AccountFallback, LoginChip, SiteAccount } from "./site-account";
-import { SocialLinks } from "./social-links";
+import { PPIDK_SOCIALS, SocialLinks } from "./social-links";
 import { SiteNav } from "./site-nav";
 
 const ADDRESS =
@@ -134,7 +134,11 @@ export function SiteFooter({ t }: { t: Dictionary }) {
         <div className="site-footer__brand">
           <Logo t={t} />
           <address className="site-footer__address">{ADDRESS}</address>
-          <SocialLinks className="site-footer__social" label={t.footer.social} />
+          <SocialLinks
+            className="site-footer__social"
+            label={t.footer.social}
+            hrefs={PPIDK_SOCIALS}
+          />
         </div>
         <nav aria-label={t.footer.explore}>
           <h2 className="site-footer__heading">{t.footer.explore}</h2>
@@ -174,7 +178,7 @@ export function SiteFooter({ t }: { t: Dictionary }) {
       </div>
       <div className="site-frame__inner site-footer__bottom">
         <span>
-          {t.footer.rights} © <CopyrightYear /> | {ORGANISATION_NAME.id}
+          {t.footer.rights} © <CopyrightYear /> | {PUBLIC_NAME.full}
         </span>
         <nav className="site-footer__legal">
           <a href="/documents">{t.footer.documents}</a>

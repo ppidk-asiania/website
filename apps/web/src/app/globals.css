@@ -40,7 +40,7 @@ html:has(.universe):not([data-scrolled]) .site-header {
 }
 
 /* Once the page is off the top the header is a translucent, blurred bar; on wide screens it also
-   floats as a narrower rounded bar. When it hides it also clears the gap above it. */
+   floats as a rounded bar as wide as the content column. When it hides it also clears the gap above it. */
 html[data-scrolled] .site-header {
   background: color-mix(in srgb, var(--color-black) 85%, transparent);
   box-shadow: 0 0 0 1px var(--color-panel-line);
@@ -50,7 +50,8 @@ html[data-scrolled] .site-header {
 @media (min-width: 48rem) {
   html[data-scrolled] .site-header {
     top: var(--space-4);
-    max-width: min(100% - 2 * var(--space-6), 64rem);
+    /* the content column's width, like the home event cards (same formula as .card-rail__track) */
+    max-width: calc(min(100vw, var(--measure-page)) - 2 * var(--space-6));
     border-radius: var(--radius-md);
     box-shadow:
       0 0 0 1px var(--color-panel-line),
@@ -142,6 +143,24 @@ body > main {
 .site-account-trigger:hover {
   background: color-mix(in srgb, var(--color-accent) 15%, transparent);
   text-decoration: none;
+}
+
+/* Signed in: just the round profile photo (or initials); the menu opens from it. */
+.site-account-trigger {
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+}
+
+.site-account-trigger:hover,
+.site-account-trigger[aria-expanded="true"] {
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+
+.site-account-trigger .site-account-avatar {
+  width: var(--size-control);
+  height: var(--size-control);
+  font-size: var(--text-sm);
 }
 
 .site-account-avatar {
@@ -2067,7 +2086,7 @@ img.home-logos__mark {
   /* the story's display scale, on top of the shared tokens */
   --story-size-outline: clamp(6rem, 26vw, 26rem);
   --story-size-hero: clamp(3.5rem, 13vw, 11rem);
-  --story-size-title: clamp(3rem, 9vw, 8rem);
+  --story-size-title: clamp(2.25rem, 5vw, 5rem);
   --story-size-count: clamp(9rem, 32vw, 28rem);
   --story-size-aksi: clamp(5rem, 16vw, 15rem);
   --story-track-tight: -0.04em;
@@ -2406,27 +2425,13 @@ img.home-logos__mark {
   overflow: hidden;
 }
 
-.site-about__outline {
-  position: absolute;
-  bottom: var(--space-6);
-  left: 0;
-  margin: 0;
-  color: transparent;
-  font-size: var(--story-size-outline);
-  font-weight: var(--font-bold);
-  line-height: var(--leading-5xl);
-  white-space: nowrap;
-  -webkit-text-stroke: 1px var(--story-line);
-  pointer-events: none;
-}
-
 .site-about__kolaborasi-title {
   position: relative;
   margin: 0;
   padding-inline: var(--story-gutter);
   color: var(--story-ink);
   font-size: var(--story-size-title);
-  font-weight: var(--font-light);
+  font-weight: var(--font-bold);
   line-height: var(--leading-5xl);
   letter-spacing: var(--story-track-tight);
 }
@@ -2440,18 +2445,24 @@ img.home-logos__mark {
 
 .site-about__card {
   position: relative;
-  padding: clamp(var(--space-6), 3vw, var(--space-12));
-  border: 1px solid var(--story-line);
-  border-radius: calc(var(--radius-xl) * 2);
-  /* opaque, so a card that stacks on another hides it */
-  background: linear-gradient(
-    160deg,
-    color-mix(in srgb, var(--color-brand-800) 75%, var(--color-black)),
-    var(--color-black)
-  );
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--color-white) 10%, transparent),
-    0 var(--space-6) var(--space-16) color-mix(in srgb, var(--color-black) 50%, transparent);
+  display: grid;
+  align-content: center;
+  gap: var(--space-8);
+  padding: clamp(var(--space-8), 4vw, var(--space-16));
+  border: 1px solid color-mix(in srgb, var(--story-ink) 14%, transparent);
+  border-radius: var(--radius-xl);
+  /* flat and opaque, so a card that stacks on another hides it */
+  background: var(--color-brand-950);
+  box-shadow: 0 var(--space-6) var(--space-12)
+    color-mix(in srgb, var(--color-black) 45%, transparent);
+}
+
+/* the only gold on the card: a hairline above the text */
+.site-about__card::before {
+  content: "";
+  width: var(--space-12);
+  height: 1px;
+  background: var(--color-gold);
 }
 
 /* one cell: the title and the cards sit on top of each other, the cards all one height */
@@ -2486,20 +2497,13 @@ img.home-logos__mark {
   grid-area: 1 / 1;
 }
 
-.site-about__card-number {
-  display: block;
-  margin-bottom: var(--space-6);
-  color: var(--color-gold);
-  font-size: var(--text-5xl);
-  font-weight: var(--font-light);
-  line-height: var(--leading-5xl);
-}
-
 .site-about__card p {
+  max-width: 36rem;
   margin: 0;
-  color: var(--story-muted);
-  font-size: var(--text-lg);
-  line-height: var(--story-leading-prose);
+  color: color-mix(in srgb, var(--story-ink) 88%, transparent);
+  font-size: clamp(var(--text-base), 1.4vw, var(--text-lg));
+  font-weight: var(--font-light);
+  line-height: 1.75;
 }
 
 /* Profil and Visi: one big statement each; AboutStory lights the words one by one */
@@ -4459,14 +4463,19 @@ body:has(.site-settings) {
   background: var(--color-black);
 }
 
+/* No footer on the settings pages; the content area then fills the whole screen (FooterHeight measures 0). */
+body:has(.site-settings) .site-footer {
+  display: none;
+}
+
 .site-settings {
   --color-text: var(--color-on-panel);
   --color-text-muted: var(--color-on-panel-muted);
   --color-border-subtle: var(--color-panel-line);
   --color-hover: var(--color-panel-hover);
   --settings-light: var(--color-brand-50);
-  --settings-ink: var(--color-brand-950);
-  --settings-ink-muted: color-mix(in srgb, var(--color-brand-950) 70%, transparent);
+  --settings-ink: var(--color-black);
+  --settings-ink-muted: color-mix(in srgb, var(--color-black) 70%, transparent);
   display: grid;
   grid-template-columns: 13rem minmax(0, 1fr);
   gap: var(--space-8);
@@ -4562,34 +4571,6 @@ body:has(.site-settings) {
   border-top: 1px solid var(--color-text-muted);
 }
 
-/* A label/value grid (profile view) or a grid of fields (profile form). */
-.site-settings-grid {
-  display: grid;
-  grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
-  gap: var(--space-6);
-  margin: 0;
-}
-
-.site-settings-grid[data-cols="2"] {
-  --cols: 2;
-}
-
-.site-settings-grid dt {
-  margin-bottom: var(--space-2);
-  color: var(--color-text-muted);
-}
-
-.site-settings-grid dd {
-  margin: 0;
-  font-weight: var(--font-bold);
-  overflow-wrap: anywhere;
-}
-
-.site-settings-grid > * {
-  align-self: start;
-  min-width: 0;
-}
-
 .site-settings .ui-input,
 .site-settings select.ui-input {
   box-sizing: border-box;
@@ -4662,22 +4643,87 @@ body:has(.site-settings) {
   justify-content: flex-end;
 }
 
-/* Profile form: sections of fields in a grid, wider than a normal form. */
+/* Profile form: each section is a dark card of rows (label left, control right) with a hairline between
+   rows; Save at the right. The dark surface also drives the shared dropdown (.ui-combo, @website/ui). */
 .site-profile-form {
+  --color-surface: color-mix(in srgb, var(--color-white) 6%, var(--color-black));
+  --color-border: var(--color-border-subtle);
+  color-scheme: dark;
   max-width: none;
-  gap: var(--space-6);
+  gap: var(--space-4);
 }
 
 .site-profile-section {
   min-width: 0;
   margin: 0;
-  padding: 0;
-  border: 0;
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--color-white) 4%, var(--color-black));
 }
 
+/* The title sits inside the card, not on its border. */
 .site-profile-section legend {
-  margin-bottom: var(--space-3);
+  float: left;
+  width: 100%;
+  padding: 0 0 var(--space-2);
+  font-size: var(--text-base);
   font-weight: var(--font-semibold);
+}
+
+.site-profile-section legend + * {
+  clear: both;
+}
+
+.site-profile-subtitle {
+  margin: var(--space-4) 0 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+}
+
+.site-profile-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+}
+
+.site-profile-row + .site-profile-row {
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.site-profile-row:has(> textarea, > .site-profile-stack) {
+  align-items: start;
+}
+
+.site-profile-row > label {
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+}
+
+.site-profile-stack {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.site-profile-area {
+  min-height: 5rem;
+  padding-block: var(--space-2);
+  resize: vertical;
+}
+
+.site-profile-form .ui-input,
+.site-profile-form select.ui-input {
+  border-color: var(--color-border-subtle);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+.site-profile-form .site-settings-actions {
+  justify-content: flex-end;
 }
 
 /* Account: light cards on the dark page. */
@@ -4711,6 +4757,11 @@ body:has(.site-settings) {
   background: var(--settings-ink);
   color: var(--settings-light);
   object-fit: cover;
+}
+
+/* The WhatsApp code and QR drop below the card's row. */
+.site-settings-card__extra {
+  flex: 1 0 100%;
 }
 
 .site-settings-card__text {
@@ -4801,7 +4852,7 @@ body:has(.site-settings) {
   padding: var(--space-6);
   border: 0;
   border-radius: var(--radius-xl);
-  background: var(--color-frame);
+  background: var(--color-black);
   color: var(--color-on-panel);
 }
 
@@ -4910,9 +4961,9 @@ body:has(.site-settings) {
     border-left: 0;
   }
 
-  .site-settings-grid,
-  .site-settings-grid[data-cols="2"] {
-    --cols: 1;
+  .site-profile-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
   }
 }
 

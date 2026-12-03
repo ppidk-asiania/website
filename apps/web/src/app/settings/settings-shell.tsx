@@ -8,10 +8,6 @@ type Dictionary = (typeof DICTIONARIES)[keyof typeof DICTIONARIES];
 export function SettingsShell(props: {
   d: Dictionary;
   tab: "profile" | "account" | "certificates" | "signature";
-  /** Replaces the tab name as the heading, e.g. "Edit Profile". */
-  title?: string | undefined;
-  /** A button beside the heading. */
-  action?: ReactNode;
   children: ReactNode;
 }) {
   const tabs = [
@@ -37,8 +33,7 @@ export function SettingsShell(props: {
       </nav>
       <section className="site-settings-body">
         <div className="site-settings-head">
-          <h1>{props.title ?? tabs.find((tab) => tab.id === props.tab)?.label}</h1>
-          {props.action}
+          <h1>{tabs.find((tab) => tab.id === props.tab)?.label}</h1>
         </div>
         {props.children}
       </section>

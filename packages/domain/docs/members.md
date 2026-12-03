@@ -12,11 +12,11 @@ Schema and validation: `packages/domain/src/members/profile.ts` (Zod, shared by 
 | PPI Country                  | `ppiCountry`              | ISO 3166-1 alpha-2 (matches `countries`)                                                         | basic      |
 | University                   | `university`              | 1–200 chars (reference list later)                                                               | basic      |
 | Education Level              | `educationLevel`          | `diploma` (D3/D4), `bachelor` (S1), `master` (S2), `doctoral` (S3), `postdoctoral`, `non_degree` | basic      |
-| Majors                       | `majors`                  | 1–3 entries                                                                                      | basic      |
+| Majors                       | `majors`                  | exactly 1 entry                                                                                  | basic      |
 | Year of Entry                | `yearOfEntry`             | 1950 … next year                                                                                 | basic      |
 | Estimated Year of Graduation | `estimatedGraduationYear` | ≥ entry, ≤ entry + 15                                                                            | basic      |
-| Detail Address Abroad        | `addressAbroad`           | line1, line2?, city, stateOrProvince?, postalCode?, countryCode                                  | restricted |
-| Detail Address in Indonesia  | `addressIndonesia`        | line1, line2? (kelurahan/kecamatan), city, province, postalCode? (5 digits)                      | restricted |
+| Detail Address Abroad        | `addressAbroad`           | line1 (multi-line address, ≤ 500 chars), city, stateOrProvince, countryCode                      | restricted |
+| Detail Address in Indonesia  | `addressIndonesia`        | line1 (multi-line address, ≤ 500 chars), city, province                                          | restricted |
 | WhatsApp Number              | `whatsappNumber`          | E.164 (`+62…`), spaces/dashes stripped                                                           | restricted |
 | WhatsApp verified at         | `whatsappVerifiedAt`      | Set only by linking through the bot (below); typing another number clears it                     | —          |
 | Emergency Contact Number     | `emergencyContact`        | `phone` E.164 (required), `name`?, `relationship`?                                               | restricted |

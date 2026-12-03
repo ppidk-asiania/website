@@ -1,8 +1,15 @@
 import type { PublicEvent } from "@website/domain/events";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { cityOf, formatEventCardDate, formatEventDate } from "@/lib/event-time";
+import type { ExternalEvent } from "@/server/external-events";
 
-export function EventCards({ items, t }: { items: readonly PublicEvent[]; t: Dictionary }) {
+export function EventCards({
+  items,
+  t,
+}: {
+  items: readonly (PublicEvent | ExternalEvent)[];
+  t: Dictionary;
+}) {
   return (
     <ul className="site-cards">
       {items.map((e) => (
@@ -13,7 +20,7 @@ export function EventCards({ items, t }: { items: readonly PublicEvent[]; t: Dic
           )}
           <p className="site-muted site-card__type">{t.events.types[e.type]}</p>
           <h3 className="site-card__title">
-            <a href={`/events/${e.slug}`}>{e.title}</a>
+            <a href={"url" in e ? e.url : `/events/${e.slug}`}>{e.title}</a>
           </h3>
           <p className="site-card__meta">
             {formatEventDate(e.startsAt, e.timezone)}

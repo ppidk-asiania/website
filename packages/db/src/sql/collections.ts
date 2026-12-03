@@ -1,5 +1,6 @@
 export const COLLECTIONS = [
   "accountEmails",
+  "apiKeys",
   "applicationRevisions",
   "applications",
   "appointments",

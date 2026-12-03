@@ -3,7 +3,7 @@
 ## What it does
 
 Staff create events on the admin **Event** page: title, type, date and time, registration
-deadline, location, URL, description, optional external registration link, banner, guest
+deadline, location, PPI country, URL, description, optional external registration link, banner, guest
 speakers, rundown and sponsors. **Save draft** keeps it hidden (shown as **Private**), **Publish**
 shows it on the site (**Public**); the row menu and the bulk bar publish / **Make private** at
 once, the row menu copies the public link (`/events/<slug>`), and Delete moves events to the trash.
@@ -34,6 +34,9 @@ change, from the newest 500 `events` audit entries and `users/{uid}`, mapped by
   location, description, banner (preset `banner`). The date, time and deadline are entered on the
   event's own clock and stored in UTC. The time zone (IANA, e.g. `Asia/Tokyo`) is not shown in the
   form: a new event takes the editor's browser zone, an edited event keeps its own.
+- **PPI Country** (optional) is the national PPI (chapter) the event belongs to, chosen from the
+  chapters list; empty means a PPIDK Asiania (regional) event. It is stored as `chapterId`, an
+  unknown chapter is refused, and the public `/events` page filters by it ("PPI Negara").
 - The registration deadline must be on or before the event date. Empty = registration closes when
   the event starts.
 - The URL slug is unique; when left empty the server picks `event-` + 8 random hex characters.

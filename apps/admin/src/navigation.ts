@@ -98,6 +98,7 @@ export const ADMIN_NAVIGATION: readonly NavEntry[] = [
   { group: "Administration", label: "Audit Log", href: "/audit", permission: "audit.read" },
   { group: "Administration", label: "Email", href: "/emails", permission: "messages.read" },
   { group: "Administration", label: "Logs", href: "/logs", permission: "logs.read" },
+  { group: "Administration", label: "API keys", href: "/api-keys", permission: "apikeys.read" },
 ];
 
 export function navigationFor(

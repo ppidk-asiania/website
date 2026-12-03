@@ -1,16 +1,23 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   EDUCATION_LEVELS,
   GENDERS,
   INDONESIA_PROVINCES,
   type MemberProfileInput,
 } from "@website/domain/members";
+import { Select } from "@website/ui";
 import { FieldIcon } from "@/components/site-field-icon";
-import type { Dictionary } from "@/i18n/dictionaries";
-import { saveProfileAction } from "./actions";
+import type { Dictionary, Language } from "@/i18n/dictionaries";
+import { countryName } from "@/lib/country-names";
+import {
+  cityChoicesAction,
+  countryChoicesAction,
+  provinceChoicesAction,
+  saveProfileAction,
+} from "./actions";
 import { CampusPicker } from "./campus-picker";
 
 export type ProfileFormValues = Omit<MemberProfileInput, "consent">;
@@ -28,23 +35,19 @@ function toInput(f: Flat): Record<string, unknown> {
     university: f["university"],
     universityId: f["universityId"] || null,
     educationLevel: f["educationLevel"],
-    majors: [f["major1"], f["major2"], f["major3"]].filter((m) => m?.trim()),
+    majors: [f["major1"]],
     yearOfEntry: Number(f["yearOfEntry"]),
     estimatedGraduationYear: Number(f["estimatedGraduationYear"]),
     addressAbroad: {
       line1: f["abroad.line1"],
-      line2: optional(f["abroad.line2"]),
       city: f["abroad.city"],
-      stateOrProvince: optional(f["abroad.stateOrProvince"]),
-      postalCode: optional(f["abroad.postalCode"]),
+      stateOrProvince: f["abroad.stateOrProvince"],
       countryCode: f["abroad.countryCode"],
     },
     addressIndonesia: {
       line1: f["id.line1"],
-      line2: optional(f["id.line2"]),
       city: f["id.city"],
       province: f["id.province"],
-      postalCode: optional(f["id.postalCode"]),
     },
     whatsappNumber: f["whatsappNumber"],
     emergencyContact: {
@@ -69,21 +72,15 @@ function fromValues(v: StoredValues | null): Flat {
     universityId: v?.universityId ?? "",
     educationLevel: v?.educationLevel ?? "",
     major1: v?.majors?.[0] ?? "",
-    major2: v?.majors?.[1] ?? "",
-    major3: v?.majors?.[2] ?? "",
     yearOfEntry: v?.yearOfEntry ? String(v.yearOfEntry) : "",
     estimatedGraduationYear: v?.estimatedGraduationYear ? String(v.estimatedGraduationYear) : "",
     "abroad.line1": v?.addressAbroad?.line1 ?? "",
-    "abroad.line2": v?.addressAbroad?.line2 ?? "",
     "abroad.city": v?.addressAbroad?.city ?? "",
     "abroad.stateOrProvince": v?.addressAbroad?.stateOrProvince ?? "",
-    "abroad.postalCode": v?.addressAbroad?.postalCode ?? "",
     "abroad.countryCode": v?.addressAbroad?.countryCode ?? "",
     "id.line1": v?.addressIndonesia?.line1 ?? "",
-    "id.line2": v?.addressIndonesia?.line2 ?? "",
     "id.city": v?.addressIndonesia?.city ?? "",
     "id.province": v?.addressIndonesia?.province ?? "",
-    "id.postalCode": v?.addressIndonesia?.postalCode ?? "",
     whatsappNumber: v?.whatsappNumber ?? "",
     "emergency.phone": v?.emergencyContact?.phone ?? "",
     "emergency.name": v?.emergencyContact?.name ?? "",
@@ -92,15 +89,36 @@ function fromValues(v: StoredValues | null): Flat {
   };
 }
 
+/** The list for `key`, or null while it loads (a stale answer for an older key is dropped). */
+function useChoices(key: string, load: (key: string) => Promise<string[]>): string[] | null {
+  const [loaded, setLoaded] = useState<{ key: string; list: string[] } | null>(null);
+  useEffect(() => {
+    let current = true;
+    void load(key).then((list) => {
+      if (current) setLoaded({ key, list });
+    });
+    return () => {
+      current = false;
+    };
+  }, [key, load]);
+  return loaded?.key === key ? loaded.list : null;
+}
+
+const loadCountries = () => countryChoicesAction();
+const loadProvinces = (country: string) =>
+  country ? provinceChoicesAction(country) : Promise.resolve([]);
+// key = "<country code>|<province>"
+const loadCities = (key: string) =>
+  key.length > 3 ? cityChoicesAction(key.slice(0, 2), key.slice(3)) : Promise.resolve([]);
+
 export function ProfileForm(props: {
   t: Text;
+  language: Language;
   initial: ProfileFormValues | null;
   version: number | null;
   policyVersion: string;
   chapters: { countryCode: string; name: string }[];
   next: string | null;
-  /** Shows a Back button to this page (editing a saved profile). */
-  backHref?: string | null;
 }) {
   const { t } = props;
   const router = useRouter();
@@ -113,29 +131,61 @@ export function ProfileForm(props: {
   const set = (key: string, value: string) => setForm((f) => ({ ...f, [key]: value }));
   const regencies =
     INDONESIA_PROVINCES.find((p) => p.name === form["id.province"])?.regencies ?? [];
+  const abroadCountry = form["abroad.countryCode"] ?? "";
+  const abroadProvince = form["abroad.stateOrProvince"] ?? "";
+  const countries = useChoices("", loadCountries);
+  const abroadProvinces = useChoices(abroadCountry, loadProvinces);
+  const abroadCities = useChoices(`${abroadCountry}|${abroadProvince}`, loadCities);
 
-  const input = (key: string, label: string, type = "text", required = true) => (
-    <label className="ui-field">
-      {label}
+  /** One row of a card: the label on the left, the control on the right. */
+  const row = (key: string, label: string, control: ReactNode) => (
+    <div className="site-profile-row" key={key}>
+      <label htmlFor={`profile-${key}`}>{label}</label>
+      {control}
+    </div>
+  );
+  const input = (key: string, label: string, type = "text", required = true) =>
+    row(
+      key,
+      label,
       <input
+        id={`profile-${key}`}
         className="ui-input"
         type={type}
         value={form[key] ?? ""}
         required={required}
         onChange={(e) => set(key, e.target.value)}
-      />
-    </label>
-  );
+      />,
+    );
+  /** A paragraph field the member can drag larger. */
+  const area = (key: string, label: string) =>
+    row(
+      key,
+      label,
+      <textarea
+        id={`profile-${key}`}
+        className="ui-input site-profile-area"
+        rows={3}
+        maxLength={500}
+        value={form[key] ?? ""}
+        required
+        onChange={(e) => set(key, e.target.value)}
+      />,
+    );
   const select = (
     key: string,
     label: string,
     options: readonly (readonly [string, string])[],
     onChange?: (value: string) => void,
-  ) => (
-    <label className="ui-field">
-      {label}
-      <select
+  ) =>
+    row(
+      key,
+      label,
+      <Select
+        id={`profile-${key}`}
         className="ui-input"
+        searchLabel={t.search}
+        emptyLabel={t.noMatches}
         value={form[key] ?? ""}
         required
         onChange={(e) => (onChange ?? ((value: string) => set(key, value)))(e.target.value)}
@@ -146,24 +196,34 @@ export function ProfileForm(props: {
             {text}
           </option>
         ))}
-      </select>
-    </label>
-  );
-  const section = (
-    title: string,
-    error: string | undefined,
-    children: ReactNode,
-    cols: 2 | 3 = 3,
-  ) => (
+      </Select>,
+    );
+  /** A province or city list; typed by hand when the country has no list for it. */
+  const place = (
+    key: string,
+    label: string,
+    list: string[] | null,
+    onChange?: (value: string) => void,
+  ) =>
+    list !== null && list.length === 0
+      ? input(key, label)
+      : select(
+          key,
+          label,
+          (list ?? []).map((name) => [name, name] as const),
+          onChange,
+        );
+  const card = (title: string, errors: (string | undefined)[], children: ReactNode) => (
     <fieldset className="site-profile-section">
       <legend>{title}</legend>
-      <div className="site-settings-grid" data-cols={cols}>
-        {children}
-      </div>
-      {error && (
-        <p role="alert" className="ui-message">
-          {error}
-        </p>
+      {children}
+      {errors.map(
+        (error) =>
+          error && (
+            <p key={error} role="alert" className="ui-message">
+              {error}
+            </p>
+          ),
       )}
     </fieldset>
   );
@@ -207,6 +267,9 @@ export function ProfileForm(props: {
   };
 
   const field = (key: keyof ProfileFormValues) => fields[key];
+  const countryOptions = (countries ?? [])
+    .map((code) => [code, countryName(code, props.language)] as const)
+    .sort((a, b) => a[1].localeCompare(b[1], props.language));
   return (
     <form
       className="ui-form site-profile-form"
@@ -215,9 +278,9 @@ export function ProfileForm(props: {
         void save();
       }}
     >
-      {section(
+      {card(
         t.personal,
-        field("fullName") ?? field("gender") ?? field("dateOfBirth"),
+        [field("fullName") ?? field("gender") ?? field("dateOfBirth")],
         <>
           {input("fullName", t.fullName)}
           {select(
@@ -228,13 +291,15 @@ export function ProfileForm(props: {
           {input("dateOfBirth", t.dateOfBirth, "date")}
         </>,
       )}
-      {section(
+      {card(
         t.study,
-        field("ppiCountry") ??
-          field("educationLevel") ??
-          field("majors") ??
-          field("yearOfEntry") ??
-          field("estimatedGraduationYear"),
+        [
+          field("ppiCountry") ??
+            field("educationLevel") ??
+            field("majors") ??
+            field("yearOfEntry") ??
+            field("estimatedGraduationYear"),
+        ],
         <>
           {props.chapters.length > 0
             ? select(
@@ -258,30 +323,29 @@ export function ProfileForm(props: {
             EDUCATION_LEVELS.map((l) => [l, t.levels[l]] as const),
           )}
           {input("major1", t.majors)}
-          {input("major2", t.majors, "text", false)}
-          {input("major3", t.majors, "text", false)}
           {input("yearOfEntry", t.yearOfEntry, "number")}
           {input("estimatedGraduationYear", t.graduationYear, "number")}
         </>,
       )}
-      {section(
-        t.abroad,
-        field("addressAbroad"),
+      {card(
+        t.address,
+        [field("addressAbroad"), field("addressIndonesia")],
         <>
-          {input("abroad.line1", t.line1)}
-          {input("abroad.line2", t.line2, "text", false)}
-          {input("abroad.city", t.city)}
-          {input("abroad.stateOrProvince", t.stateOrProvince, "text", false)}
-          {input("abroad.postalCode", t.postalCode, "text", false)}
-          {input("abroad.countryCode", t.countryCode)}
-        </>,
-      )}
-      {section(
-        t.indonesia,
-        field("addressIndonesia"),
-        <>
-          {input("id.line1", t.line1)}
-          {input("id.line2", t.line2Indonesia, "text", false)}
+          <h3 className="site-profile-subtitle">{t.abroad}</h3>
+          {select("abroad.countryCode", t.countryCode, countryOptions, (value) =>
+            setForm((f) => ({
+              ...f,
+              "abroad.countryCode": value,
+              "abroad.stateOrProvince": "",
+              "abroad.city": "",
+            })),
+          )}
+          {place("abroad.stateOrProvince", t.stateOrProvince, abroadProvinces, (value) =>
+            setForm((f) => ({ ...f, "abroad.stateOrProvince": value, "abroad.city": "" })),
+          )}
+          {place("abroad.city", t.city, abroadCities)}
+          {area("abroad.line1", t.line1)}
+          <h3 className="site-profile-subtitle">{t.indonesia}</h3>
           {select(
             "id.province",
             t.province,
@@ -293,12 +357,12 @@ export function ProfileForm(props: {
             t.regency,
             regencies.map((r) => [r, r] as const),
           )}
-          {input("id.postalCode", t.postalCode, "text", false)}
+          {area("id.line1", t.line1)}
         </>,
       )}
-      {section(
+      {card(
         t.contact,
-        field("whatsappNumber") ?? field("emergencyContact") ?? field("timezone"),
+        [field("whatsappNumber") ?? field("emergencyContact") ?? field("timezone")],
         <>
           {input("whatsappNumber", t.whatsapp, "tel")}
           {input("emergency.phone", t.emergencyPhone, "tel")}
@@ -313,7 +377,6 @@ export function ProfileForm(props: {
               .map((zone) => [zone, zone] as const),
           )}
         </>,
-        2,
       )}
       <label className="ui-field">
         <span>
@@ -336,12 +399,6 @@ export function ProfileForm(props: {
         </p>
       )}
       <div className="site-settings-actions">
-        {props.backHref && (
-          <a className="site-settings-button" href={props.backHref}>
-            <FieldIcon name="back" className="site-settings-icon" />
-            {t.back}
-          </a>
-        )}
         <button className="site-settings-button" type="submit" disabled={busy}>
           <FieldIcon name="save" className="site-settings-icon" />
           {busy ? t.saving : t.save}
