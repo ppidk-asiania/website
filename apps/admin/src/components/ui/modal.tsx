@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
-import type { CSSProperties, FormEvent, ReactNode } from "react";
+import { useEffect, useRef } from "react";
+import type { CSSProperties, FormEvent, MouseEvent, ReactNode } from "react";
 import { Icon } from "./icon";
 
 export interface ModalProps {
@@ -39,68 +39,66 @@ export function Modal({
   style,
   onSubmit,
 }: ModalProps) {
+  const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape" && !e.defaultPrevented) onClose();
-    };
-    document.addEventListener("keydown", onKey);
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.removeEventListener("keydown", onKey);
-      document.body.style.overflow = previous;
-    };
-  }, [open, onClose]);
+    if (open && !dialog.current?.open) dialog.current?.showModal();
+  }, [open]);
 
   if (!open) return null;
 
+  // Escape and the back gesture close the native dialog (-> `close`); a click on the backdrop lands on the dialog
+  // itself, outside its box (`closedby="any"` is not in Safari).
+  const onBackdrop = (e: MouseEvent<HTMLDialogElement>) => {
+    const box = e.currentTarget.getBoundingClientRect();
+    if (
+      e.target === e.currentTarget &&
+      (e.clientX < box.left ||
+        e.clientX > box.right ||
+        e.clientY < box.top ||
+        e.clientY > box.bottom)
+    )
+      onClose();
+  };
+
   return (
-    <div className="admin-modal-overlay" onClick={onClose}>
-      <div
-        role="dialog"
-        aria-modal="true"
-        aria-label={title}
-        className={["admin-modal", asForm ? "admin-modal--side" : "", className]
-          .filter(Boolean)
-          .join(" ")}
-        style={{ maxWidth: width, ...style }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="admin-modal__header">
-          <div>
-            <div className="admin-modal__title">{title}</div>
-            {subtitle ? <div className="admin-modal__subtitle">{subtitle}</div> : null}
-          </div>
-          {!hideClose ? (
-            <button
-              type="button"
-              className="admin-modal__close"
-              onClick={onClose}
-              aria-label="Close"
-            >
-              <Icon name="x" size={20} />
-            </button>
-          ) : null}
+    <dialog
+      ref={dialog}
+      aria-label={title}
+      className={["admin-modal", asForm ? "admin-modal--side" : "", className]
+        .filter(Boolean)
+        .join(" ")}
+      style={{ maxWidth: width, ...style }}
+      onClose={onClose}
+      onClick={onBackdrop}
+    >
+      <div className="admin-modal__header">
+        <div>
+          <div className="admin-modal__title">{title}</div>
+          {subtitle ? <div className="admin-modal__subtitle">{subtitle}</div> : null}
         </div>
-        {asForm ? (
-          <form
-            className="admin-modal__form"
-            onSubmit={(event) => {
-              event.preventDefault();
-              onSubmit?.(event);
-            }}
-          >
-            <div className="admin-modal__body">{children}</div>
-            {footer ? <div className="admin-modal__footer">{footer}</div> : null}
-          </form>
-        ) : (
-          <>
-            <div className="admin-modal__body">{children}</div>
-            {footer ? <div className="admin-modal__footer">{footer}</div> : null}
-          </>
-        )}
+        {!hideClose ? (
+          <button type="button" className="admin-modal__close" onClick={onClose} aria-label="Close">
+            <Icon name="x" size={20} />
+          </button>
+        ) : null}
       </div>
-    </div>
+      {asForm ? (
+        <form
+          className="admin-modal__form"
+          onSubmit={(event) => {
+            event.preventDefault();
+            onSubmit?.(event);
+          }}
+        >
+          <div className="admin-modal__body">{children}</div>
+          {footer ? <div className="admin-modal__footer">{footer}</div> : null}
+        </form>
+      ) : (
+        <>
+          <div className="admin-modal__body">{children}</div>
+          {footer ? <div className="admin-modal__footer">{footer}</div> : null}
+        </>
+      )}
+    </dialog>
   );
 }

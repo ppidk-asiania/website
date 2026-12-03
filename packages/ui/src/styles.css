@@ -45,6 +45,11 @@
 
   --color-frame: var(--color-brand-950);
 
+  /* Modals and dialogs (every app): a black card a step lighter than the page, a clear hairline, a dark backdrop. */
+  --color-modal: color-mix(in srgb, var(--color-white) 7%, var(--color-black));
+  --color-modal-line: color-mix(in srgb, var(--color-white) 22%, transparent);
+  --color-backdrop: color-mix(in srgb, var(--color-black) 72%, transparent);
+
   --font-sans: var(--font-poppins), system-ui, sans-serif;
   --font-light: 300;
   --font-regular: 400;

@@ -256,6 +256,7 @@ function GalleryList({ initial: albums, events, canEdit, publicBase }: GalleryLi
                   className="admin-gallery-stack__img"
                   src={image.thumbUrl}
                   alt=""
+                  loading="lazy"
                 />
               ))}
               {more > 0 ? <span className="admin-gallery-stack__more">{more}+</span> : null}

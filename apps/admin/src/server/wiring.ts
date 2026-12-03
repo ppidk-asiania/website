@@ -1327,18 +1327,14 @@ export const deadlineReminders = lazyEnv(() =>
       const period = await activePeriod();
       return period ? adminStores().lpj.listForPeriod(period.id) : [];
     },
-    overdueLoans: async (today) => {
-      const late = await adminStores().loans.overdue(today);
-      return Promise.all(
-        late.map(async (l) => ({
-          id: l.id,
-          to: l.to,
-          itemName: (await adminStores().inventory.get(l.itemId))?.name ?? "",
-          userId: l.borrower.kind === "member" ? l.borrower.userId : null,
-          email: l.borrower.kind === "outsider" ? l.borrower.email : null,
-        })),
-      );
-    },
+    overdueLoans: async (today) =>
+      (await adminStores().loans.overdue(today)).map((l) => ({
+        id: l.id,
+        to: l.to,
+        itemName: l.itemName,
+        userId: l.borrower.kind === "member" ? l.borrower.userId : null,
+        email: l.borrower.kind === "outsider" ? l.borrower.email : null,
+      })),
     contacts: (uids) => adminStores().contacts.contacts(uids),
     send: (message, key) => messenger().send(message, key),
     adminUrl: getAppUrls().ADMIN_URL ?? "",

@@ -20,6 +20,7 @@ import {
 import { RuleViolationError } from "@website/domain/shared";
 import { safeId } from "@website/security/validation";
 import { createSqlAuditWriter } from "./audit";
+import { getDocumentsByIds } from "./batch";
 import { toItem, writeLog } from "./inventory";
 import { toDate } from "./slugged";
 import type { Database, Transaction } from "./store";
@@ -112,6 +113,16 @@ const storedLoan = (l: Loan) => ({
 });
 
 /** Admin side: the requests, and the steps that move an item (hand over, take back) with its stock and log. */
+/** Each loan with its item's name; the items are read in one query. */
+async function withItemNames(db: Database, rows: Loan[]) {
+  const items = await getDocumentsByIds<{ name?: string }>(
+    db,
+    "inventoryItems",
+    rows.map((l) => l.itemId),
+  );
+  return rows.map((l) => ({ ...l, itemName: items.get(l.itemId)?.name ?? "" }));
+}
+
 export function createSqlLoanStore(db: Database) {
   const loans = db.collection("itemLoans");
   const items = db.collection("inventoryItems");
@@ -143,9 +154,13 @@ export function createSqlLoanStore(db: Database) {
     },
 
     /** Loans out past their return day (a read-time rule): the daily reminder job and the dashboard. */
-    async overdue(today: string): Promise<Loan[]> {
+    async overdue(today: string) {
       const snapshot = await loans.where("status", "in", ["handed_over", "return_asked"]).get();
-      return snapshot.docs.map((d) => toLoan(d.id, d)).filter((l) => isLoanOverdue(l, today));
+      const rows = snapshot.docs.map((d) => toLoan(d.id, d));
+      return withItemNames(
+        db,
+        rows.filter((l) => isLoanOverdue(l, today)),
+      );
     },
 
     async countPending(): Promise<number> {
@@ -367,12 +382,7 @@ export function createSqlLoanWebStore(db: Database) {
       const rows = snapshot.docs
         .map((d) => toLoan(d.id, d))
         .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime());
-      const names = new Map<string, string>();
-      for (const itemId of new Set(rows.map((r) => r.itemId))) {
-        const snap = await items.doc(itemId).get();
-        names.set(itemId, snap.exists ? (snap.get("name") as string) : "");
-      }
-      return rows.map((l) => ({ ...l, itemName: names.get(l.itemId) ?? "" }));
+      return withItemNames(db, rows);
     },
   };
 }

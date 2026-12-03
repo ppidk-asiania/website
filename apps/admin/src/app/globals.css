@@ -1775,23 +1775,23 @@ a.admin-stat-card:hover {
   font-weight: var(--font-regular);
 }
 
-.admin-modal-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: grid;
-  place-items: center;
-  padding: var(--space-4);
-  background: color-mix(in srgb, var(--color-black) 55%, transparent);
+/* A native <dialog> (top layer, centred by the browser); the old overlay is its ::backdrop. */
+.admin-modal::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: var(--color-backdrop);
+  transition: opacity var(--duration-base) var(--ease-out);
 }
 
 .admin-modal {
-  width: 100%;
-  max-height: min(90dvh, 100%);
+  width: calc(100% - 2 * var(--space-4));
+  max-height: min(90dvh, calc(100dvh - 2 * var(--space-4)));
+  margin: auto;
+  padding: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  background: var(--color-brand-950);
-  border: 1px solid var(--color-panel-line);
+  background: var(--color-modal);
+  border: 1px solid var(--color-modal-line);
   border-radius: var(--radius-xl);
   color: var(--color-brand-50);
 }
@@ -1864,16 +1864,6 @@ a.admin-stat-card:hover {
   font-size: var(--text-xs);
 }
 
-.admin-modal.admin-modal--side {
-  background: var(--color-brand-50);
-  border-color: var(--color-brand-50);
-  color: var(--color-brand-950);
-}
-
-.admin-modal--side .admin-modal__title {
-  color: var(--color-brand-950);
-}
-
 .admin-modal--side .admin-modal__header,
 .admin-modal--side .admin-modal__footer {
   margin: 0 var(--space-5);
@@ -1882,7 +1872,7 @@ a.admin-stat-card:hover {
 
 .admin-modal--side .admin-modal__header {
   padding-bottom: var(--space-4);
-  border-bottom: 1px solid var(--color-brand-950);
+  border-bottom: 1px solid var(--color-modal-line);
 }
 
 .admin-modal--side .admin-modal__body {
@@ -1892,7 +1882,7 @@ a.admin-stat-card:hover {
 
 .admin-modal--side .admin-modal__footer {
   padding-top: var(--space-5);
-  border-top: 1px solid var(--color-brand-950);
+  border-top: 1px solid var(--color-modal-line);
 }
 
 .admin-delete-confirm__message {
@@ -1928,8 +1918,8 @@ a.admin-stat-card:hover {
 
 .admin-toast {
   position: fixed;
-  left: 50%;
-  bottom: var(--space-6);
+  inset: auto auto var(--space-6) 50%;
+  margin: 0;
   transform: translateX(-50%);
   z-index: 2000;
   padding: var(--space-2-5) var(--space-5);
@@ -2520,8 +2510,7 @@ body:has(.admin-dark-page) {
     .admin-tools-grid > .admin-card,
     .admin-link-result--cream,
     .admin-stat-card,
-    .admin-newsletter-kpi,
-    .admin-modal--side
+    .admin-newsletter-kpi
   ) {
   --admin-ink: var(--color-brand-950);
   --admin-ink-muted: var(--color-text-muted);
@@ -3427,13 +3416,11 @@ form.admin-toolbar::before {
     margin-left: auto;
   }
 
-  .admin-modal-overlay:has(> .admin-tabs-sheet) {
-    place-items: end stretch;
-    padding: 0;
-  }
-
   .admin-modal.admin-tabs-sheet {
+    width: 100%;
     max-width: none;
+    max-height: 90dvh;
+    margin: auto 0 0;
     padding-bottom: calc(var(--space-2) + env(safe-area-inset-bottom));
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     transition:
@@ -5553,21 +5540,14 @@ form.admin-toolbar::before {
   }
 }
 
-:is(
-  .admin-modal-overlay,
-  .admin-modal,
-  .admin-row-menu__panel,
-  .admin-popup,
-  .admin-link-pop,
-  .admin-editor__toolbar
-) {
+:is(.admin-modal, .admin-row-menu__panel, .admin-popup, .admin-link-pop, .admin-editor__toolbar) {
   transition:
     opacity var(--duration-base) var(--ease-out),
     scale 0.6s var(--admin-ease-spring);
 }
 
 @starting-style {
-  .admin-modal-overlay {
+  .admin-modal::backdrop {
     opacity: 0;
   }
 

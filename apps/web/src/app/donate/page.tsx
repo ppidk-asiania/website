@@ -35,7 +35,13 @@ export default async function DonatePage() {
               <p style={{ whiteSpace: "pre-line" }}>{c.details}</p>
               {c.image && (
                 // eslint-disable-next-line @next/next/no-img-element -- Storage serves sized WebP
-                <img src={c.image.url} width={c.image.width} height={c.image.height} alt="" />
+                <img
+                  src={c.image.url}
+                  width={c.image.width}
+                  height={c.image.height}
+                  alt=""
+                  loading="lazy"
+                />
               )}
             </section>
           ))}

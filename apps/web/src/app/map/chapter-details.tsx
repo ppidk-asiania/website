@@ -46,20 +46,22 @@ export function ChapterDetails({ chapter, t }: { chapter: PublicChapter; t: Dict
       )}
       <div className="chapter__org">{chapter.name}</div>
       <ul className="chapter__socials">
-        {SOCIAL_LINKS.map((social) => (
-          <li key={social.name}>
-            <a
-              href={hrefs[social.name] ?? social.href}
-              aria-label={social.name}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
-                <path d={social.path} />
-              </svg>
-            </a>
-          </li>
-        ))}
+        {SOCIAL_LINKS.filter((social) => social.name !== "Website" || hrefs.Website).map(
+          (social) => (
+            <li key={social.name}>
+              <a
+                href={hrefs[social.name] ?? social.href}
+                aria-label={social.name}
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">
+                  <path d={social.path} />
+                </svg>
+              </a>
+            </li>
+          ),
+        )}
       </ul>
     </>
   );

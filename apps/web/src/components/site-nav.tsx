@@ -10,10 +10,17 @@ import {
   useRef,
   useState,
   type CSSProperties,
+  type PointerEvent as ReactPointerEvent,
   type SyntheticEvent,
 } from "react";
 
 type Link = readonly [href: string, text: string];
+
+// Hover intent for "More": the pointer is sampled every HOVER_TICK_MS; the panel opens once the last HOVER_POINTS
+// samples show it has stopped (travel <= HOVER_SETTLED_PX), so sweeping across the button does not open it.
+const HOVER_TICK_MS = 50;
+const HOVER_POINTS = 5;
+const HOVER_SETTLED_PX = 12;
 
 type Props = {
   label: string;
@@ -64,21 +71,20 @@ function NavMenu({
   const moreRef = useRef<HTMLButtonElement>(null);
   const burgerRef = useRef<HTMLButtonElement>(null);
   const panelId = useId();
+  const hover = useRef({ over: false, x: 0, y: 0, tick: 0, leave: 0 });
 
   const place = useCallback((li: HTMLElement | null, on: boolean) => {
     setLine((value) =>
       li ? { x: li.offsetLeft, w: li.offsetWidth, on } : { ...value, on: false },
     );
   }, []);
-  const restLine = useCallback(
+  const currentItem = useCallback(
     () =>
-      place(
-        listRef.current?.querySelector('[aria-current="page"], [data-current]')?.closest("li") ??
-          null,
-        false,
-      ),
-    [place],
+      listRef.current?.querySelector('[aria-current="page"], [data-current]')?.closest("li") ??
+      null,
+    [],
   );
+  const restLine = useCallback(() => place(currentItem(), false), [place, currentItem]);
 
   useLayoutEffect(() => {
     restLine();
@@ -132,6 +138,45 @@ function NavMenu({
     };
   }, [open, collapsed]);
 
+  // Mouse only (touch keeps tap-to-toggle). Leaving both the button and the panel closes after one tick, which also
+  // bridges the small gap between them.
+  const stopHover = useCallback(() => {
+    window.clearInterval(hover.current.tick);
+    window.clearTimeout(hover.current.leave);
+  }, []);
+  useEffect(() => stopHover, [stopHover]);
+  const hoverMove = (event: ReactPointerEvent) => {
+    hover.current.x = event.clientX;
+    hover.current.y = event.clientY;
+  };
+  const hoverEnter = (event: ReactPointerEvent) => {
+    if (event.pointerType !== "mouse") return;
+    stopHover();
+    hoverMove(event);
+    hover.current.over = true;
+    if (open) return;
+    let prev: { x: number; y: number } | undefined;
+    const steps: number[] = [];
+    hover.current.tick = window.setInterval(() => {
+      const { x, y } = hover.current;
+      if (prev) steps.push(Math.hypot(x - prev.x, y - prev.y));
+      prev = { x, y };
+      const last = steps.slice(-(HOVER_POINTS - 1));
+      if (last.length === HOVER_POINTS - 1 && last.reduce((a, b) => a + b) <= HOVER_SETTLED_PX) {
+        window.clearInterval(hover.current.tick);
+        setOpen(true);
+      }
+    }, HOVER_TICK_MS);
+  };
+  const hoverLeave = (event: ReactPointerEvent) => {
+    if (event.pointerType !== "mouse") return;
+    stopHover();
+    hover.current.over = false;
+    hover.current.leave = window.setTimeout(() => {
+      if (!hover.current.over) setOpen(false);
+    }, HOVER_TICK_MS);
+  };
+
   const isCurrent = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
   const item = ([href, text]: Link) => (
     <li key={href}>
@@ -141,8 +186,11 @@ function NavMenu({
     </li>
   );
   const storeItem = store && item(store);
-  const showLine = (event: SyntheticEvent) =>
-    place((event.target as HTMLElement).closest("li"), true);
+  // "More" gets no underline of its own: the line stays under the current page's link.
+  const showLine = (event: SyntheticEvent) => {
+    const li = (event.target as HTMLElement).closest("li");
+    place(li?.contains(moreRef.current) ? currentItem() : li, true);
+  };
 
   return (
     <nav
@@ -171,6 +219,9 @@ function NavMenu({
               aria-expanded={open}
               aria-controls={open ? panelId : undefined}
               onClick={() => setOpen((value) => !value)}
+              onPointerEnter={hoverEnter}
+              onPointerMove={hoverMove}
+              onPointerLeave={hoverLeave}
             >
               {more}
               <svg
@@ -215,7 +266,12 @@ function NavMenu({
         </button>
       )}
       {open && (
-        <div id={panelId} className="site-header__panel">
+        <div
+          id={panelId}
+          className="site-header__panel"
+          onPointerEnter={hoverEnter}
+          onPointerLeave={hoverLeave}
+        >
           {collapsed && (
             <ul>
               {storeItem}

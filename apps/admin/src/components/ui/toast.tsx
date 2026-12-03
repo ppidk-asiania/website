@@ -28,7 +28,13 @@ export function useToastMessage(autoHideMs = 2600) {
 export function ToastBanner({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <div className="admin-toast" role="status">
+    // A manual popover sits in the top layer, so it stays above an open native dialog (z-index cannot).
+    <div
+      ref={(el) => el?.matches(":popover-open") === false && el.showPopover()}
+      popover="manual"
+      className="admin-toast"
+      role="status"
+    >
       {message}
     </div>
   );

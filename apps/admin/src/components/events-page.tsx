@@ -562,6 +562,7 @@ function EventsList({
                 alt=""
                 width={20}
                 height={20}
+                loading="lazy"
               />
             ) : (
               typeInitials(r.typeLabel)

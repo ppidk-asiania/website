@@ -406,6 +406,10 @@ body > main {
 }
 
 .site-header__panel {
+  --color-surface: var(--color-black);
+  --color-text: var(--color-on-panel);
+  --color-hover: var(--color-panel-hover);
+  --color-border-subtle: var(--color-panel-line);
   position: absolute;
   top: calc(100% + var(--space-2));
   right: 0;
@@ -442,6 +446,7 @@ body > main {
 .site-header .site-header__panel a:hover {
   background: var(--color-hover);
   color: var(--color-text);
+  text-decoration: none;
 }
 
 .site-header .site-header__panel a[aria-current="page"] {
@@ -455,10 +460,6 @@ body > main {
 }
 
 .site-header__menu[data-collapsed] .site-header__panel {
-  --color-surface: var(--color-black);
-  --color-text: var(--color-on-panel);
-  --color-hover: var(--color-panel-hover);
-  --color-border-subtle: var(--color-panel-line);
   inset: 100% 0 auto;
   max-width: none;
   height: calc(100dvh - 100%);
@@ -4207,7 +4208,7 @@ img.home-logos__mark {
   }
 }
 
-/* Sign-in, sign-up and password reset: one centred card, no site header or footer. */
+/* Sign-in, sign-up and password reset: one centred column (no box), no site header or footer. */
 body:has(.auth-page) :is(.site-header, .site-footer) {
   display: none;
 }
@@ -4307,8 +4308,10 @@ body:has(.auth-page) :is(.site-header, .site-footer) {
     padding: var(--space-8);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-xl);
-    background: var(--color-surface);
+    background: var(--color-black);
     box-shadow: var(--shadow-popover);
+    /* fields on the black card: a light veil over black, not over the page's maroon */
+    --color-surface: color-mix(in srgb, var(--color-white) 8%, var(--color-black));
   }
 }
 
@@ -4405,14 +4408,7 @@ body:has(.auth-page) :is(.site-header, .site-footer) {
 
 .auth-card .ui-button {
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: calc(var(--space-12) + var(--space-2));
   width: 100%;
-  border-radius: var(--radius-full);
-  corner-shape: round;
 }
 
 .auth-badge {
@@ -4443,10 +4439,6 @@ body:has(.auth-page) :is(.site-header, .site-footer) {
   border-radius: var(--radius-full);
   corner-shape: round;
   opacity: 0.0001;
-}
-
-.auth-google__slot > div {
-  transform: scaleY(1.4); /* 40 px → the 56 px of .auth-card .ui-button */
 }
 
 .auth-google:focus-within .ui-button {
@@ -4651,9 +4643,10 @@ body:has(.site-settings) .site-footer {
   color: var(--settings-ink);
 }
 
-/* Settings buttons look like the admin's: flat cream on the dark page, red for danger, a small press
+/* Settings and sign-in buttons look like the admin's: flat cream on the dark page, red for danger, a small press
    scale, no sweep. */
 .site-settings .ui-button,
+.auth-card .ui-button,
 .site-settings-button {
   display: inline-flex;
   align-items: center;
@@ -4677,12 +4670,15 @@ body:has(.site-settings) .site-footer {
     scale var(--duration-base) var(--ease-out);
 }
 
-.site-settings .ui-button::before {
+.site-settings .ui-button::before,
+.auth-card .ui-button::before {
   content: none;
 }
 
 @media (hover: hover) {
   .site-settings .ui-button:hover:not(:disabled),
+  .auth-card .ui-button:hover:not(:disabled),
+  .auth-google:hover .ui-button,
   .site-settings-button:hover:not(:disabled) {
     border-color: var(--color-brand-200);
     background: var(--color-brand-200);
@@ -4691,11 +4687,13 @@ body:has(.site-settings) .site-footer {
 }
 
 .site-settings .ui-button:active:not(:disabled),
+.auth-card .ui-button:active:not(:disabled),
 .site-settings-button:active:not(:disabled) {
   scale: 0.96;
 }
 
 .site-settings .ui-button:focus-visible,
+.auth-card .ui-button:focus-visible,
 .site-settings-button:focus-visible {
   outline: var(--focus-ring-width) solid var(--color-gold);
   outline-offset: var(--focus-ring-offset);
@@ -4716,9 +4714,24 @@ body:has(.site-settings) .site-footer {
 }
 
 .site-settings .ui-button:disabled,
+.auth-card .ui-button:disabled,
 .site-settings-button:disabled {
   cursor: not-allowed;
   opacity: 0.55;
+}
+
+.auth-card .ui-button[data-variant="outline"] {
+  background: transparent;
+  color: var(--color-brand-50);
+}
+
+@media (hover: hover) {
+  .auth-card .ui-button[data-variant="outline"]:hover:not(:disabled),
+  .auth-google:hover .ui-button[data-variant="outline"] {
+    border-color: var(--color-brand-50);
+    background: color-mix(in srgb, var(--color-brand-50) 14%, transparent);
+    color: var(--color-brand-50);
+  }
 }
 
 .site-settings-link {
@@ -5068,14 +5081,14 @@ body:has(.site-settings) .site-footer {
 .site-settings-dialog {
   width: min(30rem, calc(100vw - 2 * var(--space-4)));
   padding: var(--space-6);
-  border: 0;
+  border: 1px solid var(--color-modal-line);
   border-radius: var(--radius-xl);
-  background: var(--color-frame);
+  background: var(--color-modal);
   color: var(--color-on-panel);
 }
 
 .site-settings-dialog::backdrop {
-  background: var(--color-overlay);
+  background: var(--color-backdrop);
 }
 
 .site-settings-dialog h2 {

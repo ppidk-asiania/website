@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { startTransition, useOptimistic, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import type { MinutesSource } from "@website/domain/meetings";
 import {
@@ -73,6 +73,12 @@ export function MinutesPanel({
   const [writing, setWriting] = useState(false);
   const [item, setItem] = useState<ActionItemView | "new" | null>(null);
   const locked = (minutes?.approvedAt ?? null) !== null;
+  // A ticked item shows at once; React puts it back if the server refuses.
+  const [shownItems, showDone] = useOptimistic(
+    items,
+    (all, change: { id: string; done: boolean }) =>
+      all.map((a) => (a.id === change.id ? { ...a, done: change.done } : a)),
+  );
 
   const run = async (action: Promise<{ ok: true } | ActionFailure>) => {
     const result = await action;
@@ -153,7 +159,7 @@ export function MinutesPanel({
         <CardBody>
           {items.length === 0 ? <p className="admin-page-header__desc">No follow-ups.</p> : null}
           <ul>
-            {items.map((a) => (
+            {shownItems.map((a) => (
               <li key={a.id}>
                 {a.done ? <Badge tone="success">Done</Badge> : null} {a.title} — {a.picName}
                 {a.dueOn ? `, due ${a.dueOn}` : ""}{" "}
@@ -163,9 +169,12 @@ export function MinutesPanel({
                     icon={a.done ? "undo" : "check"}
                     variant="outline"
                     onClick={() =>
-                      void run(
-                        setActionItemDoneAction({ id: a.id, version: a.version, done: !a.done }),
-                      )
+                      startTransition(async () => {
+                        showDone({ id: a.id, done: !a.done });
+                        await run(
+                          setActionItemDoneAction({ id: a.id, version: a.version, done: !a.done }),
+                        );
+                      })
                     }
                   >
                     {a.done ? "Reopen" : "Mark done"}
