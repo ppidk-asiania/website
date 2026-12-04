@@ -302,6 +302,35 @@ describe("missing or malformed data", () => {
     expect(await web.tokenOf("a/b")).toBeNull();
   });
 
+  it("lists only live, published public forms (the events page offers them)", async () => {
+    const form = (id: string, extra: object) =>
+      fake.db
+        .collection("forms")
+        .doc(id)
+        .set({
+          title: `Form ${id}`,
+          description: "",
+          usage: "public",
+          status: "published",
+          publicToken: `token-${id}-aaaaaaaaaaaaaaaaaaaa`,
+          currentVersion: 1,
+          opensAt: null,
+          closesAt: null,
+          responseCount: 0,
+          version: 1,
+          createdAt: clock,
+          updatedAt: clock,
+          deletedAt: null,
+          ...extra,
+        });
+    await form("open", {});
+    await form("later", { opensAt: new Date("2026-12-01T00:00:00Z") });
+    await form("draft", { status: "draft" });
+    await form("recruit", { usage: "recruitment" });
+    await form("gone", { deletedAt: clock });
+    expect((await web.listPublished()).map((f) => f.id).sort()).toEqual(["later", "open"]);
+  });
+
   it("a guest answer can run another write in the same transaction", async () => {
     const { id, publicToken } = await published();
     const ids = await questionIds(id);

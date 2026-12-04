@@ -424,10 +424,6 @@ span.admin-nav-link {
   line-height: var(--leading-3xl);
 }
 
-.admin-card__title--lg {
-  font-size: var(--text-xl);
-}
-
 .admin-card__subtitle {
   color: var(--color-text-muted);
   font-size: var(--text-sm);
@@ -581,30 +577,6 @@ span.admin-nav-link {
   padding: 0;
 }
 
-.admin-account__line {
-  margin: 0 0 var(--space-2);
-  color: inherit;
-  font-size: var(--text-sm);
-}
-
-.admin-account__verify {
-  margin: 0 0 var(--space-3);
-  color: var(--color-warning);
-  font-size: var(--text-sm);
-}
-
-.admin-account__actions {
-  display: flex;
-  gap: var(--space-2);
-  margin-top: var(--space-2);
-}
-
-.admin-account__dl {
-  margin: 0;
-  color: inherit;
-  font-size: var(--text-sm);
-}
-
 .admin-account__row {
   display: flex;
   align-items: center;
@@ -751,7 +723,7 @@ a.admin-stat-card:hover {
   align-items: center;
   justify-content: center;
   gap: var(--space-1-5);
-  min-height: var(--admin-control-height);
+  min-height: var(--size-button);
   padding: 0 var(--space-3-5);
   border: 0;
   border-radius: var(--radius-md);
@@ -1001,17 +973,6 @@ a.admin-stat-card:hover {
 .admin-select:focus,
 .admin-textarea:focus {
   border-color: var(--color-primary);
-}
-
-.admin-fieldset {
-  margin: 0;
-  padding: var(--space-3) var(--space-4) var(--space-4);
-  border: 1px solid var(--color-panel-line);
-  border-radius: var(--radius-lg);
-}
-
-.admin-fieldset > .admin-field__label {
-  padding: 0 var(--space-1);
 }
 
 .admin-radio-row {
@@ -1521,12 +1482,6 @@ a.admin-stat-card:hover {
 .admin-table__title {
   font-weight: var(--font-medium);
   color: var(--color-text);
-}
-
-.admin-table__title--row {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
 }
 
 .admin-table__sub {

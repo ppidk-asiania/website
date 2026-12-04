@@ -33,7 +33,6 @@
     "@types/node": "24.19.1",
     "@types/qrcode": "^1.5.5",
     "@types/react": "19.3.0",
-    "@types/react-dom": "19.3.0",
-    "country-state-city": "^3.2.1"
+    "@types/react-dom": "19.3.0"
   }
 }

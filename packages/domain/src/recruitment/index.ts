@@ -394,13 +394,6 @@ export function nextAction(
   }
 }
 
-export const ApplicationDraftSchema = z
-  .object({
-    choices: z.array(safeId).max(MAX_CHOICES),
-    answers: z.record(z.string().max(40), z.unknown()),
-  })
-  .strict();
-
 export interface InterviewSlot {
   readonly id: string;
   readonly recruitmentId: string;

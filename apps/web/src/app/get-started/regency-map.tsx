@@ -5,13 +5,50 @@ import { fitView, useMapView, type MapFrame, type MapView } from "@website/ui";
 import { ISLANDS, islandOf, type Island } from "@/lib/indonesia-islands";
 
 type Box = [number, number, number, number];
-type Data = { provinces: Record<string, { box: Box; items: [string, string][] }> };
+type Outlines = { provinces: Record<string, string>; islands: Record<string, string> };
+type Data = {
+  provinces: Record<string, { box: Box; items: [string, string][] }>;
+  outlines: Outlines;
+};
 
 const RATIO = 1.7; // width / height of the map frame
 let loading: Promise<Data> | null = null;
-/** The boundaries are 280 KB: fetched on first use, then kept. */
+/**
+ * The boundaries are 280 KB (the outlines 70 KB): fetched on first use, then kept. The outlines are the light
+ * versions drawn until a province is chosen: one line
+ * around each island, and around each province of the chosen island.
+ */
 const load = () =>
-  (loading ??= import("@/lib/indonesia-regencies.json").then((m) => m.default as unknown as Data));
+  (loading ??= Promise.all([
+    import("@/lib/indonesia-regencies.json"),
+    import("@/lib/indonesia-outlines.json"),
+  ]).then(
+    ([regencies, outlines]) =>
+      ({ ...(regencies.default as object), outlines: outlines.default }) as unknown as Data,
+  ));
+
+/** The middle of the biggest ring of an outline path: a point on the land, where the name goes. */
+function centreOf(d: string): [number, number] | null {
+  let best: { area: number; at: [number, number] } | null = null;
+  for (const ring of d.split("z")) {
+    const n = ring.match(/-?\d+/g)?.map(Number) ?? []; // "Mx yldx dy...": a start, then steps
+    if (n.length < 6) continue;
+    let [x = 0, y = 0] = n;
+    const pts = [[x, y]];
+    for (let i = 2; i + 1 < n.length; i += 2) pts.push([(x += n[i] ?? 0), (y += n[i + 1] ?? 0)]);
+    let [area, cx, cy] = [0, 0, 0];
+    pts.forEach(([x1 = 0, y1 = 0], i) => {
+      const [x2 = 0, y2 = 0] = pts[(i + 1) % pts.length] ?? [];
+      const cross = x1 * y2 - x2 * y1;
+      area += cross;
+      cx += (x1 + x2) * cross;
+      cy += (y1 + y2) * cross;
+    });
+    if (area !== 0 && (!best || Math.abs(area) > best.area))
+      best = { area: Math.abs(area), at: [cx / (3 * area), cy / (3 * area)] };
+  }
+  return best?.at ?? null;
+}
 
 const merge = (boxes: Box[]): Box | null =>
   boxes.length === 0
@@ -27,7 +64,16 @@ function build(data: Data) {
   const entries = Object.entries(data.provinces);
   const groups = ISLANDS.map((k) => [k, entries.filter(([name]) => islandOf(name) === k)] as const)
     .filter(([, list]) => list.length > 0)
-    .map(([k, list]) => ({ island: k, list, box: merge(list.map(([, p]) => p.box)) as Box }));
+    .map(([k, list]) => ({
+      island: k,
+      list,
+      box: merge(list.map(([, p]) => p.box)) as Box,
+      outline: data.outlines.islands[k] ?? "",
+    }))
+    .map((g) => ({
+      ...g,
+      name: centreOf(g.outline) ?? [(g.box[0] + g.box[2]) / 2, (g.box[1] + g.box[3]) / 2],
+    }));
   const world = merge(groups.map((g) => g.box));
   if (!world) return null;
   const spanX = (world[2] - world[0]) * 1.06;
@@ -114,9 +160,11 @@ function Surface(props: Props & { data: Data; geo: Geo }) {
 
   const level = province ? 2 : island ? 1 : 0;
   const caption = hover
-    ? level === 0
+    ? !hover.province
       ? props.islandNames[hover.island]
-      : `${hover.item} · ${hover.province}`
+      : hover.item
+        ? `${hover.item} · ${hover.province}`
+        : hover.province
     : regency
       ? `${regency} · ${province}`
       : [labels.hintIsland, labels.hintProvince, labels.hint][level];
@@ -135,51 +183,66 @@ function Surface(props: Props & { data: Data; geo: Geo }) {
           onPointerLeave={() => setHover(null)}
           {...dragProps}
         >
-          {geo.groups.map(({ island: k, list }) => (
-            <g key={k}>
-              {list.map(([name, { items }], index) => (
-                <g
-                  key={name}
-                  className="story-province"
-                  data-tone={index % 4}
-                  data-focus={name === province || undefined}
-                  data-dim={
-                    (province ? name !== province : island ? k !== island : false) || undefined
-                  }
-                >
-                  {items.map(([item, d]) => (
-                    <path
-                      key={item}
-                      d={d}
-                      fillRule="evenodd"
-                      className="ui-map__country"
-                      data-on={(name === province && item === regency) || undefined}
-                      data-hover={
-                        (level === 0
-                          ? hover?.island === k
-                          : hover?.province === name && hover.item === item) || undefined
-                      }
-                      onPointerEnter={() => setHover({ island: k, item, province: name })}
-                      onClick={() => {
-                        if (dragged()) return;
-                        if (k !== island) props.onIsland(k);
-                        else if (name !== province) props.onProvince(name);
-                        else props.onRegency(name, item);
-                      }}
-                    />
-                  ))}
-                </g>
-              ))}
-            </g>
-          ))}
-          {geo.groups.map(({ island: k, box }) => (
+          {geo.groups.map(({ island: k, list, outline }) =>
+            island === k ? (
+              <g key={k}>
+                {list.map(([name, { items }]) => (
+                  <g
+                    key={name}
+                    className="story-province"
+                    data-focus={name === province || undefined}
+                    data-dim={(province && name !== province) || undefined}
+                  >
+                    {name === province ? (
+                      items.map(([item, d]) => (
+                        <path
+                          key={item}
+                          d={d}
+                          fillRule="evenodd"
+                          className="ui-map__country"
+                          data-on={item === regency || undefined}
+                          data-hover={
+                            (hover?.province === name && hover.item === item) || undefined
+                          }
+                          onPointerEnter={() => setHover({ island: k, item, province: name })}
+                          onClick={() => !dragged() && props.onRegency(name, item)}
+                        />
+                      ))
+                    ) : (
+                      // the light version: one line around the province
+                      <path
+                        d={data.outlines.provinces[name] ?? ""}
+                        className="ui-map__country"
+                        data-hover={(hover?.province === name && !hover.item) || undefined}
+                        onPointerEnter={() => setHover({ island: k, item: "", province: name })}
+                        onClick={() => !dragged() && props.onProvince(name)}
+                      />
+                    )}
+                  </g>
+                ))}
+              </g>
+            ) : (
+              // the lightest version: one line around the island
+              <g key={k} className="story-province" data-dim={island ? true : undefined}>
+                <path
+                  d={outline}
+                  className="ui-map__country"
+                  data-hover={(level === 0 && hover?.island === k) || undefined}
+                  onPointerEnter={() => setHover({ island: k, item: "", province: "" })}
+                  onClick={() => !dragged() && props.onIsland(k)}
+                />
+              </g>
+            ),
+          )}
+          {geo.groups.map(({ island: k, name }) => (
             <text
               key={k}
               className="story-isle__name"
-              x={(box[0] + box[2]) / 2}
-              y={box[3] + 190}
+              x={name[0]}
+              y={name[1]}
               fontSize={150}
               textAnchor="middle"
+              dominantBaseline="central"
               data-hidden={view.w < geo.frame.focus.w * 0.7 || undefined}
             >
               {props.islandNames[k]}

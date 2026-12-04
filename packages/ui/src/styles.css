@@ -102,6 +102,7 @@
 
   --size-touch: 2.75rem;
   --size-control: 2.5rem;
+  --size-button: 3rem; /* the least height of any button, web and admin */
   --size-control-sm: 1.75rem;
   --size-avatar: 2.5rem;
   --size-icon: 1.125rem;
@@ -215,51 +216,6 @@ a {
     transition-duration: 0ms !important;
     animation-duration: 0ms !important;
   }
-}
-
-.text-2xs {
-  font-size: var(--text-2xs);
-  line-height: var(--leading-2xs);
-}
-.text-xs {
-  font-size: var(--text-xs);
-  line-height: var(--leading-xs);
-}
-.text-sm {
-  font-size: var(--text-sm);
-  line-height: var(--leading-sm);
-}
-.text-base {
-  font-size: var(--text-base);
-  line-height: var(--leading-base);
-}
-.text-lg {
-  font-size: var(--text-lg);
-  line-height: var(--leading-lg);
-}
-.text-xl {
-  font-size: var(--text-xl);
-  line-height: var(--leading-xl);
-}
-.text-2xl {
-  font-size: var(--text-2xl);
-  line-height: var(--leading-2xl);
-}
-.text-3xl {
-  font-size: var(--text-3xl);
-  line-height: var(--leading-3xl);
-}
-.text-4xl {
-  font-size: var(--text-4xl);
-  line-height: var(--leading-4xl);
-}
-.text-5xl {
-  font-size: var(--text-5xl);
-  line-height: var(--leading-5xl);
-}
-.text-6xl {
-  font-size: var(--text-6xl);
-  line-height: var(--leading-6xl);
 }
 
 .ui-shell {
@@ -407,7 +363,7 @@ a {
 }
 
 .ui-button {
-  min-height: var(--size-control);
+  min-height: var(--size-button);
   padding: 0 var(--space-4);
   border: 0;
   border-radius: var(--radius-md);

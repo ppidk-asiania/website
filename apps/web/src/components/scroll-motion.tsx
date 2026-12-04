@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import type { gsap as Gsap } from "gsap";
-import { HISTORY_GAP, HISTORY_START, historyCard } from "@/lib/history-card";
+import { HISTORY_GAP, HISTORY_START, clamp, historyCard } from "@/lib/history-card";
 
 /** GSAP only runs while the visitor has not asked for reduced motion; it follows the setting live. */
 function useScrollMotion(setup: (gsap: typeof Gsap) => void | (() => void)) {
@@ -358,7 +358,8 @@ const HISTORY_SPEED = 2.98; // distance the camera moves per unit of scroll
 /**
  * History is a pinned fly-through, as on the reference site: the camera moves forward through the pictures, which sit evenly spaced in
  * depth, alternately left and right of the middle, always level with the middle of the screen. Each one grows (its size is 1 / distance)
- * and drifts outward with its size until it passes the screen's edge. The year of the picture that is up front lights up.
+ * and drifts outward with its size until it passes the screen's edge. The last picture instead glides to the middle and keeps growing
+ * until it fills the screen.
  */
 function aboutHistory(gsap: typeof Gsap) {
   const list = document.querySelector<HTMLElement>(".site-about__periods");
@@ -379,15 +380,18 @@ function aboutHistory(gsap: typeof Gsap) {
   const render = (travelled: number) => {
     const screen = window.innerWidth;
     const zoom = screen < 768 ? 1.4 : 1;
+    const cover = Math.max(1, window.innerHeight / screen); // width share at which a square picture fills the screen
     cards.forEach(({ shot, side, i }) => {
       const card = historyCard(HISTORY_START + i * HISTORY_GAP - HISTORY_SPEED * travelled, zoom);
-      if (card.gone) {
+      const last = i === cards.length - 1;
+      const size = last ? Math.min(card.size, cover) : card.size;
+      if (last ? card.size < 0.09 : card.gone) {
         gsap.set(shot, { autoAlpha: 0, scale: 0.001 }); // out of sight: no pixels and no overflow
       } else {
         gsap.set(shot, {
-          autoAlpha: card.opacity,
-          x: side * card.centre * screen,
-          scale: (card.size * screen) / shot.offsetWidth,
+          autoAlpha: card.opacity * clamp(travelled / 0.15), // nothing shows before the first scroll
+          x: side * (last ? card.centre * (1 - clamp((size - 0.3) / 0.3)) : card.centre) * screen,
+          scale: (size * screen) / shot.offsetWidth,
         });
       }
     });

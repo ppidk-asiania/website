@@ -18,21 +18,14 @@ wide thumbnail for tables and card grids.
 | Server pipeline + route logic (sharp)    | `apps/admin/src/server/images.ts` (`createImageUploads`)                                             |
 | Route                                    | `apps/admin/src/app/api/uploads/[preset]/route.ts`                                                   |
 | Browser: checks, compression, upload     | `apps/admin/src/components/image-upload.ts` (`useImageUpload`)                                       |
-| Drop zone (presentational)               | `apps/admin/src/components/ui/drop-zone.tsx`                                                         |
 | Tests                                    | `tests/unit/images.test.ts`, `tests/security/uploads.test.ts`, `tests/security/file-storage.test.ts` |
 
 ## How to use it
 
 ```tsx
-const { upload, busy, error } = useImageUpload("banner");
-<DropZone
-  label="Drag & drop the banner or click to browse"
-  hint="JPG, PNG or WebP • max 5 MB"
-  previewUrl={banner?.thumbUrl}
-  busy={busy}
-  error={error}
-  onFile={async (file) => setBanner(await upload(file))}
-/>;
+const image = useImageUpload("banner");
+<input type="file" accept="image/*" onChange={async (e) => setBanner(await image.upload(e.target.files![0]!))} />
+<UploadBar upload={image} />; // progress and errors, from @website/ui (see `ImageField` in chapter-form.tsx)
 // store { path, thumbPath, url, thumbUrl, width, height } on the record
 ```
 

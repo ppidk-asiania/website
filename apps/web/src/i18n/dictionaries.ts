@@ -164,10 +164,6 @@ const id = {
     purposeHeading: "Tentang situs ini",
     purpose:
       "Situs ini memuat berita, acara, galeri, dan peta PPI Negara di kawasan Asia-Oseania. Anggota dapat membuat akun untuk mendaftar acara dan mengelola profilnya; pengurus memakai akun yang sama untuk mengelola konten.",
-    highlights: "Sedang berlangsung",
-    highlightKinds: { recruitment: "Oprec", form: "Formulir", event: "Acara" },
-    closes: "tutup",
-    starts: "mulai",
     heroTitleTop: "PPI Dunia Kawasan",
     heroTitleBottom: "Asia dan Oseania",
     skip: "Lewati",
@@ -352,10 +348,6 @@ const id = {
     tagline:
       "Menghubungkan warga Indonesia di Asia & Oseania lewat kolaborasi, budaya, dan komunitas.",
     empty: "Belum ada album.",
-    close: "Tutup",
-    previous: "Sebelumnya",
-    next: "Berikutnya",
-    open: "Buka foto",
     eventAlbum: "Album foto acara ini",
     viewAlbum: "Lihat Album Lengkap di Google Drive",
     brief: "Gambaran singkat sorotan acara. Lorem ipsum.",
@@ -364,7 +356,6 @@ const id = {
     title: "Peta PPI Negara Kawasan Asia Oseania",
     tagline:
       "Menghubungkan warga Indonesia di Asia-Oseania lewat kolaborasi, budaya, dan komunitas.",
-    list: "Daftar PPI Negara",
     regions: {
       oceania: "OSEANIA",
       southeastAsia: "ASIA TENGGARA",
@@ -378,13 +369,7 @@ const id = {
       phone: "Telepon",
       instagram: "Instagram",
     },
-    intro: "PPI Negara anggota PPIDK Asiania. Pilih titik di peta untuk melihat kontaknya.",
-    count: "PPI Negara",
     label: "Peta PPI Negara di kawasan Asia-Oseania",
-    contact: "Narahubung",
-    website: "Situs web",
-    email: "E-mail",
-    instagram: "Instagram",
     empty: "Daftar PPI Negara belum tersedia.",
     close: "Tutup",
     noInfo: "Belum ada info PPI di negara ini.",
@@ -1167,10 +1152,19 @@ const id = {
     consentLink: "Kebijakan Privasi",
     story: {
       signIn: "Sudah jadi anggota? Masuk",
-      frames: ["Kamu", "PPI", "Pendidikan", "Rantau", "Rumah", "Darurat", "Zona waktu"],
+      frames: ["Kamu", "PPI", "Pendidikan", "Rantau", "Rumah", "Darurat"],
+      sections: {
+        you: "Data diri",
+        country: "PPI-mu",
+        education: "Pendidikan",
+        abroad: "Alamat di luar negeri",
+        home: "Alamat di Indonesia",
+        emergency: "Kontak darurat",
+      },
       next: "Lanjut",
       back: "Kembali",
       stepOf: "Langkah {n} dari {total}",
+      reset: "Atur ulang",
       duration: "sekitar 60 detik",
       advanced: "Lanjutan: pilih manual",
       you: { title: "Pertama, siapa kamu?" },
@@ -1187,10 +1181,7 @@ const id = {
       emergency: {
         title: "Siapa yang kami hubungi saat darurat?",
       },
-      zone: {
-        title: "Jam berapa sekarang di tempatmu?",
-      },
-      finish: { title: "Profil selesai!", hooray: "Hore!" },
+      finish: { title: "Profil selesai!" },
       join: {
         title: "Kisahmu sudah siap!",
       },
@@ -1211,7 +1202,6 @@ const id = {
         emergencyName: "Boleh dikosongkan, tapi membantu kami menghubungi orang yang tepat.",
         emergencyPhone: "Sertakan kode negara, misalnya +62 812...",
         relationship: "Pilih hubungan orang ini denganmu.",
-        timezone: "Putar piringannya. Jam di tengah menunjukkan waktu di sana.",
         island:
           "Ketuk pulaumu, lalu provinsimu, lalu kabupaten atau kotamu. Peta memperbesar sendiri.",
       },
@@ -1221,7 +1211,6 @@ const id = {
         zoomOut: "Perkecil",
         reset: "Atur ulang peta",
       },
-      dob: { year: "Tahun", month: "Bulan", day: "Tanggal" },
       regionMap: {
         map: "Peta Indonesia",
         hintIsland: "Ketuk pulaumu",
@@ -1251,10 +1240,6 @@ const id = {
       },
       timeline: {
         order: "Kelulusan tidak boleh sebelum tahun masuk.",
-      },
-      clock: {
-        dial: "Piringan zona waktu",
-        pick: "Pilih zonamu",
       },
     },
     save: "Simpan perubahan",
@@ -1294,7 +1279,7 @@ const id = {
       "S—Spark Innovation: Menghadirkan program-program yang bersifat solutif, inovatif, dan aplikatif untuk memperluas manfaat organisasi bagi diaspora, masyarakat Indonesia, serta jejaring internasional.",
       "I—Inspire Impact: Mengoptimalkan ruang digital, diplomasi, pengabdian, dan pengembangan kapasitas sebagai instrumen utama dalam memperkuat citra dan kontribusi diaspora Indonesia.",
     ],
-    structureHeading: "Struktur organisasi",
+    structureHeading: "Tim Kami",
     org: {
       hint: "Arahkan kursor atau ketuk satu satuan untuk menelusuri garis komandonya.",
       top: "Pucuk pimpinan kawasan",
@@ -1319,28 +1304,20 @@ const id = {
         dirPengabdian: "Direktorat Pergerakan\ndan Pengabdian Masyarakat",
       },
     },
-    // Placeholder periods: replace year, caption and the picture in public/about with the real archive.
+    // Period 3 is a placeholder: replace year and the picture in public/about with the real archive.
     historyHeading: "Sejarah",
     history: [
       {
-        year: "20XX/20XX",
-        caption: "PERIODE 1",
-        image: "/about/history-1.svg",
+        year: "2024/2025",
+        image: "/about/2425.webp",
+      },
+      {
+        year: "2025/2026",
+        image: "/about/2526.webp",
       },
       {
         year: "20XX/20XX",
-        caption: "PERIODE 2",
-        image: "/about/history-2.svg",
-      },
-      {
-        year: "20XX/20XX",
-        caption: "PERIODE 3",
         image: "/about/history-3.svg",
-      },
-      {
-        year: "20XX/20XX",
-        caption: "PERIODE 4",
-        image: "/about/history-4.svg",
       },
     ],
     statutesHeading: "Anggaran Dasar &",
@@ -1800,10 +1777,6 @@ const en: Dictionary = {
     purposeHeading: "About this website",
     purpose:
       "This website publishes news, events, galleries and the map of the PPI associations in Asia-Oceania. Members can create an account to register for events and manage their profile; officers use the same account to manage content.",
-    highlights: "Happening now",
-    highlightKinds: { recruitment: "Recruitment", form: "Form", event: "Event" },
-    closes: "closes",
-    starts: "starts",
     heroTitleTop: "PPI Dunia Kawasan",
     heroTitleBottom: "Asia dan Oseania",
     skip: "Skip",
@@ -1987,10 +1960,6 @@ const en: Dictionary = {
     tagline:
       "Connecting Indonesians across Asia & Oceania through collaboration, culture, and community.",
     empty: "No albums yet.",
-    close: "Close",
-    previous: "Previous",
-    next: "Next",
-    open: "Open photo",
     eventAlbum: "Photo album of this event",
     viewAlbum: "View Full Album on Google Drive",
     brief: "A brief description of the event highlights. Lorem ipsum.",
@@ -1999,7 +1968,6 @@ const en: Dictionary = {
     title: "Map PPI Negara Kawasan Asia Oseania",
     tagline:
       "Connecting Indonesian across Asia-Oceania through collaboration, culture, and community.",
-    list: "List PPI Negara",
     regions: {
       oceania: "OCEANIA",
       southeastAsia: "SOUTH EAST ASIA",
@@ -2013,14 +1981,7 @@ const en: Dictionary = {
       phone: "Phone",
       instagram: "Instagram",
     },
-    intro:
-      "The national associations (PPI) in PPIDK Asiania. Select a point on the map to see their contacts.",
-    count: "national associations",
     label: "Map of the PPI national associations in Asia-Oceania",
-    contact: "Contact person",
-    website: "Website",
-    email: "E-mail",
-    instagram: "Instagram",
     empty: "The list of national associations is not available yet.",
     close: "Close",
     noInfo: "There is no PPI information for this country yet.",
@@ -2801,10 +2762,19 @@ const en: Dictionary = {
     consentLink: "Privacy Policy",
     story: {
       signIn: "Already a member? Sign in",
-      frames: ["You", "PPI", "Education", "Abroad", "Home", "Emergency", "Time zone"],
+      frames: ["You", "PPI", "Education", "Abroad", "Home", "Emergency"],
+      sections: {
+        you: "Personal details",
+        country: "Your PPI",
+        education: "Education",
+        abroad: "Overseas address",
+        home: "Address in Indonesia",
+        emergency: "Emergency contact",
+      },
       next: "Continue",
       back: "Back",
       stepOf: "Step {n} of {total}",
+      reset: "Reset",
       duration: "about 60 seconds",
       advanced: "Advanced: choose manually",
       you: { title: "First, who are you?" },
@@ -2821,10 +2791,7 @@ const en: Dictionary = {
       emergency: {
         title: "Who do we call in an emergency?",
       },
-      zone: {
-        title: "What time is it for you?",
-      },
-      finish: { title: "Profile complete!", hooray: "Hooray!" },
+      finish: { title: "Profile complete!" },
       join: {
         title: "Your story is ready!",
       },
@@ -2846,7 +2813,6 @@ const en: Dictionary = {
         emergencyName: "Optional, but it helps us reach the right person.",
         emergencyPhone: "Include the country code, for example +62 812...",
         relationship: "Pick how this person is related to you.",
-        timezone: "Turn the dial. The clock in the middle shows the time there.",
         island:
           "Tap your island, then your province, then your regency or city. The map zooms in by itself.",
       },
@@ -2856,7 +2822,6 @@ const en: Dictionary = {
         zoomOut: "Zoom out",
         reset: "Reset the map",
       },
-      dob: { year: "Year", month: "Month", day: "Day" },
       regionMap: {
         map: "Map of Indonesia",
         hintIsland: "Tap your island",
@@ -2886,10 +2851,6 @@ const en: Dictionary = {
       },
       timeline: {
         order: "Graduation can't be before the year you started.",
-      },
-      clock: {
-        dial: "Time zone dial",
-        pick: "Choose your zone",
       },
     },
     save: "Save Changes",
@@ -2929,7 +2890,7 @@ const en: Dictionary = {
       "S—Spark Innovation: delivering programmes that are solution-oriented, innovative and practical, to widen the organisation's benefit to the diaspora, Indonesian society and international networks.",
       "I—Inspire Impact: making the most of digital spaces, diplomacy, service and capacity building as the main instruments for strengthening the image and contribution of the Indonesian diaspora.",
     ],
-    structureHeading: "Organisation structure",
+    structureHeading: "Our Team",
     org: {
       hint: "Hover or tap a unit to trace its line of command.",
       top: "Head of the region",
@@ -2954,28 +2915,20 @@ const en: Dictionary = {
         dirPengabdian: "Directorate of Movement\nand Community Service",
       },
     },
-    // Placeholder periods: replace year, caption and the picture in public/about with the real archive.
+    // Period 3 is a placeholder: replace year and the picture in public/about with the real archive.
     historyHeading: "History",
     history: [
       {
-        year: "20XX/20XX",
-        caption: "PERIOD 1",
-        image: "/about/history-1.svg",
+        year: "2024/2025",
+        image: "/about/2425.webp",
+      },
+      {
+        year: "2025/2026",
+        image: "/about/2526.webp",
       },
       {
         year: "20XX/20XX",
-        caption: "PERIOD 2",
-        image: "/about/history-2.svg",
-      },
-      {
-        year: "20XX/20XX",
-        caption: "PERIOD 3",
         image: "/about/history-3.svg",
-      },
-      {
-        year: "20XX/20XX",
-        caption: "PERIOD 4",
-        image: "/about/history-4.svg",
       },
     ],
     statutesHeading: "Articles of",

@@ -1,58 +1,20 @@
-import {
-  AUDIT_ACTIONS,
-  REVERT_REJECTIONS,
-  type AuditAction,
-  type RevertRejection,
-} from "@website/audit";
-import { NEWS_CATEGORIES, type NewsCategory } from "@website/domain/content";
-import { EVENT_TYPES, type EventType } from "@website/domain/events";
-import {
-  FORM_STATUSES,
-  FORM_USAGES,
-  PROFILE_FIELDS,
-  QUESTION_TYPES,
-  RESPONDENT_MODES,
-  type FormProfileField,
-  type FormStatus,
-  type FormUsage,
-  type RespondentMode,
-  type QuestionType,
+import type { AuditAction, RevertRejection } from "@website/audit";
+import type { NewsCategory } from "@website/domain/content";
+import type { EventType } from "@website/domain/events";
+import type {
+  FormProfileField,
+  FormStatus,
+  FormUsage,
+  RespondentMode,
+  QuestionType,
 } from "@website/domain/forms";
-import { APPLICATION_STATUSES, type ApplicationStatus } from "@website/domain/recruitment";
-import {
-  DISPOSITION_STATUSES,
-  INCOMING_STATUSES,
-  LETTER_STATUSES,
-  type DispositionStatus,
-  type IncomingStatus,
-  type LetterStatus,
-} from "@website/domain/documents";
-import { MESSAGE_STATUSES, type MessageStatus } from "@website/domain/messaging";
-import {
-  FINANCE_CATEGORIES,
-  FINANCE_STATUSES,
-  type FinanceCategory,
-  type FinanceStatus,
-} from "@website/domain/finance";
-import {
-  CHAPTER_REGIONS,
-  CHAPTER_RISKS,
-  ORG_UNIT_TYPES,
-  type ChapterRegion,
-  type ChapterRisk,
-  type OrgUnitType,
-} from "@website/domain/organizations";
-import { ACCOUNT_STATUSES, type AccountStatus } from "@website/permissions";
-import {
-  HEALTH_STATUSES,
-  LPJ_DESKS,
-  LPJ_STATUSES,
-  PROGRAM_STATUSES,
-  type HealthStatus,
-  type LpjDesk,
-  type LpjStatus,
-  type ProgramStatus,
-} from "@website/domain/programs";
+import type { ApplicationStatus } from "@website/domain/recruitment";
+import type { DispositionStatus, IncomingStatus, LetterStatus } from "@website/domain/documents";
+import type { MessageStatus } from "@website/domain/messaging";
+import type { FinanceCategory, FinanceStatus } from "@website/domain/finance";
+import type { ChapterRegion, ChapterRisk, OrgUnitType } from "@website/domain/organizations";
+import type { AccountStatus } from "@website/permissions";
+import type { HealthStatus, LpjDesk, LpjStatus, ProgramStatus } from "@website/domain/programs";
 
 export type Label = { readonly id: string; readonly en: string };
 export type Language = keyof Label;
@@ -280,37 +242,6 @@ export const FINANCE_CATEGORY_LABELS = {
   reimbursement: { id: "Reimburse", en: "Reimbursement" },
   budget: { id: "Pengajuan Anggaran", en: "Budget request (plan, no money moves)" },
 } as const satisfies Record<FinanceCategory, Label>;
-
-export const LABEL_MAPS: ReadonlyArray<{
-  readonly name: string;
-  readonly keys: readonly string[];
-  readonly labels: Readonly<Record<string, Label>>;
-}> = [
-  { name: "user status", keys: ACCOUNT_STATUSES, labels: USER_STATUS_LABELS },
-  { name: "audit action", keys: AUDIT_ACTIONS, labels: AUDIT_ACTION_LABELS },
-  { name: "revert rejection", keys: REVERT_REJECTIONS, labels: REVERT_REJECTION_LABELS },
-  { name: "message status", keys: MESSAGE_STATUSES, labels: MESSAGE_STATUS_LABELS },
-  { name: "news category", keys: NEWS_CATEGORIES, labels: NEWS_CATEGORY_LABELS },
-  { name: "event type", keys: EVENT_TYPES, labels: EVENT_TYPE_LABELS },
-  { name: "org unit type", keys: ORG_UNIT_TYPES, labels: ORG_UNIT_TYPE_LABELS },
-  { name: "chapter risk", keys: CHAPTER_RISKS, labels: CHAPTER_RISK_LABELS },
-  { name: "chapter region", keys: CHAPTER_REGIONS, labels: CHAPTER_REGION_LABELS },
-  { name: "form usage", keys: FORM_USAGES, labels: FORM_USAGE_LABELS },
-  { name: "respondent mode", keys: RESPONDENT_MODES, labels: RESPONDENT_MODE_LABELS },
-  { name: "form profile field", keys: PROFILE_FIELDS, labels: PROFILE_FIELD_LABELS },
-  { name: "form status", keys: FORM_STATUSES, labels: FORM_STATUS_LABELS },
-  { name: "question type", keys: QUESTION_TYPES, labels: QUESTION_TYPE_LABELS },
-  { name: "application status", keys: APPLICATION_STATUSES, labels: APPLICATION_STATUS_LABELS },
-  { name: "letter status", keys: LETTER_STATUSES, labels: LETTER_STATUS_LABELS },
-  { name: "incoming status", keys: INCOMING_STATUSES, labels: INCOMING_STATUS_LABELS },
-  { name: "disposition status", keys: DISPOSITION_STATUSES, labels: DISPOSITION_STATUS_LABELS },
-  { name: "programme status", keys: PROGRAM_STATUSES, labels: PROGRAM_STATUS_LABELS },
-  { name: "health status", keys: HEALTH_STATUSES, labels: HEALTH_STATUS_LABELS },
-  { name: "lpj status", keys: LPJ_STATUSES, labels: LPJ_STATUS_LABELS },
-  { name: "lpj desk", keys: LPJ_DESKS, labels: LPJ_DESK_LABELS },
-  { name: "finance status", keys: FINANCE_STATUSES, labels: FINANCE_STATUS_LABELS },
-  { name: "finance category", keys: FINANCE_CATEGORIES, labels: FINANCE_CATEGORY_LABELS },
-];
 
 export function label<K extends string>(
   map: Readonly<Record<K, Label>>,

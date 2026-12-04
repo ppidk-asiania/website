@@ -2,6 +2,8 @@ import { statSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { INDONESIA_PROVINCES } from "@website/domain/members";
 import data from "../../apps/web/src/lib/indonesia-regencies.json";
+import outlines from "../../apps/web/src/lib/indonesia-outlines.json";
+import { ISLANDS, islandOf } from "../../apps/web/src/lib/indonesia-islands";
 
 const FILE = "apps/web/src/lib/indonesia-regencies.json";
 const shapes = Object.entries(
@@ -28,5 +30,16 @@ describe("Indonesian regency map data", () => {
     const drawn = shapes.reduce((n, [, { items }]) => n + items.length, 0);
     expect(drawn / total).toBeGreaterThan(0.93);
     expect(statSync(FILE).size).toBeLessThan(700_000);
+  });
+
+  it("has a light outline for every province and island of the map, and stays light", () => {
+    const names = shapes.map(([province]) => province);
+    expect(Object.keys(outlines.provinces).sort()).toEqual([...names].sort());
+    expect(Object.keys(outlines.islands).sort()).toEqual(
+      ISLANDS.filter((k) => names.some((p) => islandOf(p) === k)).sort(),
+    );
+    for (const path of [...Object.values(outlines.provinces), ...Object.values(outlines.islands)])
+      expect(path).toMatch(/^M-?\d+ -?\d+(l-?\d+ -?\d+)+z/); // whole units only: the map reads it by number
+    expect(statSync("apps/web/src/lib/indonesia-outlines.json").size).toBeLessThan(120_000);
   });
 });

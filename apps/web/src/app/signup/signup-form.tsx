@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { signUpWithEmail } from "@/lib/auth-client";
 import { schemaErrorKey, signUpSchema } from "@/lib/auth-errors";
 import {
@@ -17,14 +17,19 @@ import {
   useAuthText,
 } from "@/components/auth-form";
 
-export function SignUpForm() {
+/** `locked` greys out and disables the buttons; `children` sit under them (Get started: the Privacy Policy tick, and no sign-in link). */
+export function SignUpForm(props: { locked?: boolean; children?: ReactNode }) {
   const t = useAuthText();
   const { busy, error, run } = useAuthAction(null, "email");
   const [invalid, setInvalid] = useState("");
   const [sent, setSent] = useState(false);
   return (
     <>
-      <div className={formClass}>
+      <div
+        className={props.locked === undefined ? formClass : `${formClass} story-signup`}
+        inert={props.locked}
+        data-locked={props.locked || undefined}
+      >
         <PasskeyButton />
         <GoogleButton />
         <EmailOption>
@@ -56,9 +61,12 @@ export function SignUpForm() {
           </form>
         </EmailOption>
       </div>
-      <p className="auth-footer">
-        {t.haveAccount} <Link href="/login">{t.signIn}</Link>
-      </p>
+      {props.children}
+      {props.locked === undefined && (
+        <p className="auth-footer">
+          {t.haveAccount} <Link href="/login">{t.signIn}</Link>
+        </p>
+      )}
     </>
   );
 }

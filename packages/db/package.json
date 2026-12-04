@@ -17,7 +17,6 @@
     "@website/apikeys": "workspace:*",
     "@website/audit": "workspace:*",
     "@website/auth": "workspace:*",
-    "@website/config": "workspace:*",
     "@website/domain": "workspace:*",
     "@website/permissions": "workspace:*",
     "@website/security": "workspace:*",

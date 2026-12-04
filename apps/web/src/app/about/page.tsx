@@ -168,7 +168,6 @@ async function AboutContent() {
                   <h3 className="site-about__period-year">{period.year}</h3>
                   {/* eslint-disable-next-line @next/next/no-img-element -- period picture, sized by CSS */}
                   <img src={period.image} alt="" width={1280} height={800} loading="lazy" />
-                  <figcaption>{period.caption}</figcaption>
                 </figure>
               </li>
             ))}

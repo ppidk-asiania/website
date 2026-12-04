@@ -5,7 +5,7 @@
 Staff attach a photo album to a published event on the admin **Gallery** page: 1 to 10 featured
 images, the total photo/video count and the link to the full external album (e.g. Google
 Photos). Visitors see one card per published album on `/gallery`; the album page shows the
-featured images in a lightbox and a **See all photos** button that opens the external album in a
+featured images and a **See all photos** button that opens the external album in a
 new tab. An event page whose registration has closed links its album.
 
 ## Where it lives
@@ -16,8 +16,7 @@ new tab. An event page whose registration has closed links its album.
   `gallerySlugs/{slug}`, built on `slugged.ts`)
 - Admin: `apps/admin/src/server/gallery.ts`, page `apps/admin/src/app/(panel)/gallery/`
   (`src/components/gallery-page.tsx`, rows in `gallery-model.ts`)
-- Web: `apps/web/src/server/gallery.ts`, pages `apps/web/src/app/gallery/…` (lightbox: native
-  `<dialog>`, `lightbox.tsx`)
+- Web: `apps/web/src/server/gallery.ts`, pages `apps/web/src/app/gallery/…`
 - Tests: `tests/unit/gallery.test.ts`, `tests/integration/gallery-cms.test.ts`
 
 ## Rules and assumptions

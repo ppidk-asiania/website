@@ -24,20 +24,25 @@ import {
 } from "@/app/settings/profile/use-choices";
 import type { Dictionary, Language } from "@/i18n/dictionaries";
 import { countryName } from "@/lib/country-names";
-import { loadDraft, saveDraft, type Draft } from "@/lib/signup-draft";
-import zoneCountries from "@/lib/zone-countries.json";
+import { clearDraft, loadDraft, saveDraft, type Draft } from "@/lib/signup-draft";
+import { zoneOf } from "@/lib/city-zone";
 import { islandOf, type Island } from "@/lib/indonesia-islands";
 import { RegencyMap } from "./regency-map";
-import { Ask, Cards, DobWheel, flag, Pick, Place, YearDial, type Profile } from "./story-parts";
-import { ZoneDial } from "./zone-dial";
+import { Ask, Cards, Flag, Pick, Place, type Profile } from "./story-parts";
 
-const STEPS = 7; // the stepper: You … Time zone. Finish and Join are not steps.
+const STEPS = 6; // the stepper: You … Emergency. Finish and Join are not steps.
 const FINISH = STEPS;
 const JOIN = STEPS + 1;
 const SCENES = STEPS + 2;
 const FINISH_MS = 2400; // the "Hooray" animation plays this long, then the sign-up follows
-const ZONES = zoneCountries as Record<string, string[]>;
 const THIS_YEAR = new Date().getFullYear();
+// 20 years each: the entry year looks back from this year, the graduation year ahead
+const ENTRY_YEARS = Array.from({ length: 20 }, (_, i) => String(THIS_YEAR - i)).map(
+  (y) => [y, y] as const,
+);
+const GRADUATION_YEARS = Array.from({ length: 20 }, (_, i) => String(THIS_YEAR + i)).map(
+  (y) => [y, y] as const,
+);
 
 // the two gender symbols as thin line drawings (the font symbols differ from platform to platform)
 const Pictogram = (props: { children: ReactNode }) => (
@@ -76,10 +81,6 @@ const RELATION_GLYPH = {
   other: "✨",
 } as const;
 
-/** The zone to start the clock on: one of the member's PPI country, else Jakarta. */
-const zoneFor = (country: string) =>
-  Object.keys(ZONES).find((zone) => ZONES[zone]?.includes(country)) ?? "Asia/Jakarta";
-
 const never = () => () => {};
 
 /** The browser draft is only known on the client: the story starts once the page is hydrated. */
@@ -108,9 +109,6 @@ type StoryProps = {
 function Scenes(props: StoryProps & { draft: Draft | null }) {
   const { t, language } = props;
   const s = t.story;
-  const MONTHS = Array.from({ length: 12 }, (_, i) =>
-    new Intl.DateTimeFormat(language, { month: "long" }).format(new Date(2000, i, 1)),
-  );
   const [form, setForm] = useState<Flat>(() => {
     const saved = { ...fromValues(null), ...props.draft?.form };
     // the relationship is one of the cards: drop anything else (an older free-text answer)
@@ -122,7 +120,7 @@ function Scenes(props: StoryProps & { draft: Draft | null }) {
     () => props.draft?.accepted === true && props.draft.policyVersion === props.policyVersion,
   );
   const [scene, setScene] = useState(0);
-  const [furthest, setFurthest] = useState(0);
+  const [run, setRun] = useState(0); // bumped by Reset: the scene starts afresh
   const [dir, setDir] = useState<1 | -1>(1);
   const abroadMap = useRef<CountryMapHandle>(null);
   const [island, setIsland] = useState<Island | "">("");
@@ -133,7 +131,6 @@ function Scenes(props: StoryProps & { draft: Draft | null }) {
     const id = setTimeout(() => {
       setDir(1);
       setScene(JOIN);
-      setFurthest(JOIN);
     }, FINISH_MS);
     return () => clearTimeout(id);
   }, [scene]);
@@ -145,8 +142,18 @@ function Scenes(props: StoryProps & { draft: Draft | null }) {
   useEffect(() => {
     const started = Object.entries(form).some(([key, value]) => key !== "timezone" && value);
     if (!started) return;
+    // the time zone is not asked: it follows the city abroad
+    const timezone =
+      zoneOf(form["abroad.countryCode"] ?? "", form["abroad.stateOrProvince"] ?? "") ??
+      form["timezone"] ??
+      "";
     const id = setTimeout(
-      () => saveDraft({ form, policyVersion: props.policyVersion, accepted: agreed }),
+      () =>
+        saveDraft({
+          form: { ...form, timezone },
+          policyVersion: props.policyVersion,
+          accepted: agreed,
+        }),
       250,
     );
     return () => clearTimeout(id);
@@ -166,20 +173,30 @@ function Scenes(props: StoryProps & { draft: Draft | null }) {
     ),
     ["id.province", "id.city", "id.line1"].every((k) => v(k).trim() !== ""),
     v("emergency.phone").trim() !== "",
-    v("timezone") !== "",
     true,
     agreed,
   ];
 
+  // The steps open one after the other: a step can be reached only while every step before it is complete,
+  // so changing an answer back to empty closes the steps after it again.
+  const open = ok.slice(0, STEPS).findIndex((done) => !done);
+  const reach = open < 0 ? STEPS : open; // the first incomplete step (STEPS when all are complete)
   const go = (to: number) => {
-    if (to < 0 || to >= SCENES || to > furthest + 1) return;
+    if (to < 0 || to >= SCENES || to > reach) return;
     setDir(to > scene ? 1 : -1);
     setScene(to);
-    setFurthest((f) => Math.max(f, to));
-    // small head starts: the country of the PPI for the address, a zone of it for the clock
+    // a small head start: the country of the PPI for the address
     if (to === 3 && !v("abroad.countryCode") && v("ppiCountry"))
       set("abroad.countryCode", v("ppiCountry"));
-    if (to === 6 && !(v("timezone") in ZONES)) set("timezone", zoneFor(v("ppiCountry")));
+  };
+  const reset = () => {
+    clearDraft();
+    setForm(fromValues(null));
+    setAgreed(false);
+    setIsland("");
+    setDir(-1);
+    setScene(0);
+    setRun((n) => n + 1);
   };
   const submit = (event: FormEvent) => {
     event.preventDefault();
@@ -248,6 +265,7 @@ function Scenes(props: StoryProps & { draft: Draft | null }) {
 
   const scenes: ReactNode[] = [
     <>
+      <h2 className="story-section">{s.sections.you}</h2>
       <Ask id="s-name" label={t.fullName} tip={s.tips.fullName} done={v("fullName").trim() !== ""}>
         {text("s-name", "fullName", "name")}
       </Ask>
@@ -261,27 +279,33 @@ function Scenes(props: StoryProps & { draft: Draft | null }) {
         />
       </Ask>
       <Ask id="s-dob" label={t.dateOfBirth} tip={s.tips.dateOfBirth} done={v("dateOfBirth") !== ""}>
-        <DobWheel
-          label={t.dateOfBirth}
-          names={s.dob}
-          months={MONTHS}
+        <input
+          id="s-dob"
+          className="ui-input"
+          type="date"
+          autoComplete="bday"
+          max={new Date().toISOString().slice(0, 10)}
           value={v("dateOfBirth")}
-          onChange={(value) => set("dateOfBirth", value)}
+          onChange={(e) => set("dateOfBirth", e.target.value)}
         />
       </Ask>
     </>,
     <>
+      <h2 className="story-section">{s.sections.country}</h2>
       <Ask id="s-ppi" label={t.ppiCountry} tip={s.tips.ppiCountry} done={v("ppiCountry") !== ""}>
         <Cards
           grid
           label={t.ppiCountry}
           value={v("ppiCountry")}
-          options={chapters.map((c) => [c.countryCode, c.name, flag(c.countryCode)] as const)}
+          options={chapters.map(
+            (c) => [c.countryCode, c.name, <Flag code={c.countryCode} />] as const,
+          )}
           onChange={(code) => set("ppiCountry", code)}
         />
       </Ask>
     </>,
     <>
+      <h2 className="story-section">{s.sections.education}</h2>
       <CampusPicker
         t={t}
         countryCode={v("ppiCountry")}
@@ -309,45 +333,46 @@ function Scenes(props: StoryProps & { draft: Draft | null }) {
       <Ask id="s-major" label={t.majors} tip={s.tips.major} done={v("major1").trim() !== ""}>
         {text("s-major", "major1")}
       </Ask>
-      <Ask
-        id="s-entry"
-        label={t.yearOfEntry}
-        tip={s.tips.yearOfEntry}
-        done={v("yearOfEntry") !== ""}
-      >
-        <YearDial
+      <div className="story-pair">
+        <Ask
+          id="s-entry"
           label={t.yearOfEntry}
-          value={v("yearOfEntry")}
-          min={THIS_YEAR - 19}
-          max={THIS_YEAR}
-          anchor={THIS_YEAR}
-          onChange={(value) => set("yearOfEntry", value)}
-        />
-      </Ask>
-      <Ask
-        id="s-grad"
-        label={t.graduationYear}
-        tip={s.tips.graduationYear}
-        done={v("estimatedGraduationYear") !== ""}
-      >
-        <YearDial
+          tip={s.tips.yearOfEntry}
+          done={v("yearOfEntry") !== ""}
+        >
+          <Pick
+            id="s-entry"
+            t={t}
+            value={v("yearOfEntry")}
+            options={ENTRY_YEARS}
+            onChange={(value) => set("yearOfEntry", value)}
+          />
+        </Ask>
+        <Ask
+          id="s-grad"
           label={t.graduationYear}
-          value={v("estimatedGraduationYear")}
-          min={THIS_YEAR}
-          max={THIS_YEAR + 19}
-          anchor={THIS_YEAR + 3}
-          onChange={(value) => set("estimatedGraduationYear", value)}
-        />
-        {v("yearOfEntry") !== "" &&
-          v("estimatedGraduationYear") !== "" &&
-          Number(v("estimatedGraduationYear")) < Number(v("yearOfEntry")) && (
-            <p className="story-map__hint" role="status" data-warn>
-              {s.timeline.order}
-            </p>
-          )}
-      </Ask>
+          tip={s.tips.graduationYear}
+          done={v("estimatedGraduationYear") !== ""}
+        >
+          <Pick
+            id="s-grad"
+            t={t}
+            value={v("estimatedGraduationYear")}
+            options={GRADUATION_YEARS}
+            onChange={(value) => set("estimatedGraduationYear", value)}
+          />
+        </Ask>
+      </div>
+      {v("yearOfEntry") !== "" &&
+        v("estimatedGraduationYear") !== "" &&
+        Number(v("estimatedGraduationYear")) < Number(v("yearOfEntry")) && (
+          <p className="story-map__hint" role="status" data-warn>
+            {s.timeline.order}
+          </p>
+        )}
     </>,
     <>
+      <h2 className="story-section">{s.sections.abroad}</h2>
       <div className="story-map">
         <div className="story-map__frame">
           <CountryMap
@@ -405,6 +430,7 @@ function Scenes(props: StoryProps & { draft: Draft | null }) {
       </Ask>
     </>,
     <>
+      <h2 className="story-section">{s.sections.home}</h2>
       <Ask id="s-island" label={s.islandLabel} tip={s.tips.island} done={isle !== ""}>
         <RegencyMap
           island={isle}
@@ -456,6 +482,7 @@ function Scenes(props: StoryProps & { draft: Draft | null }) {
       </Ask>
     </>,
     <>
+      <h2 className="story-section">{s.sections.emergency}</h2>
       <Ask
         id="s-e-name"
         label={t.emergencyName}
@@ -502,7 +529,6 @@ function Scenes(props: StoryProps & { draft: Draft | null }) {
         />
       </Ask>
     </>,
-    <ZoneDial value={v("timezone")} onChange={(zone) => set("timezone", zone)} labels={s.clock} />,
     <div className="story-finish">
       <div className="story-finish__badge">
         <svg viewBox="0 0 52 52" aria-hidden="true">
@@ -514,58 +540,63 @@ function Scenes(props: StoryProps & { draft: Draft | null }) {
         ))}
       </div>
       <h1>{s.finish.title}</h1>
-      <p>{s.finish.hooray}</p>
     </div>,
     <>
-      <label className="site-profile-consent">
-        <input type="checkbox" checked={agreed} onChange={(e) => setAgreed(e.target.checked)} />
-        <span>
-          {t.consent}{" "}
-          <a href="/privacy" target="_blank" rel="noopener">
-            {t.consentLink}
-          </a>{" "}
-          ({props.policyVersion})
-        </span>
-      </label>
-      <div className="story-signup" inert={!agreed} data-locked={!agreed || undefined}>
+      <div className="auth-card story-join">
+        <a href="/" className="auth-logo">
+          {/* eslint-disable-next-line @next/next/no-img-element -- same static file as the site header logo */}
+          <img src="/logo.webp" alt="PPIDK Asiania" width={3286} height={1024} />
+        </a>
         <AuthTextContext value={props.auth}>
-          <SignUpForm />
+          <SignUpForm locked={!agreed}>
+            <label className="site-profile-consent">
+              <input
+                type="checkbox"
+                checked={agreed}
+                onChange={(e) => setAgreed(e.target.checked)}
+              />
+              <span>
+                {t.consent}{" "}
+                <a href="/privacy" target="_blank" rel="noopener">
+                  {t.consentLink}
+                </a>
+              </span>
+            </label>
+          </SignUpForm>
         </AuthTextContext>
       </div>
     </>,
   ];
 
   const heading =
-    [s.you, s.country, s.education, s.abroad, s.home, s.emergency, s.zone, s.finish, s.join][
-      scene
-    ] ?? s.you;
-  const nav = (
+    [s.you, s.country, s.education, s.abroad, s.home, s.emergency, s.finish, s.join][scene] ??
+    s.you;
+  // none of it on the finish animation and the sign-up
+  const nav = scene < FINISH && (
     <div className="story-nav">
       {scene > 0 && (
         <button
           type="button"
           className="site-settings-button"
           data-variant="outline"
-          onClick={() => go(scene === JOIN ? FINISH - 1 : scene - 1)}
+          onClick={() => go(scene - 1)}
         >
           {s.back}
         </button>
       )}
-      {scene < FINISH && (
-        <button
-          type="submit"
-          form="story-form"
-          className="site-settings-button"
-          disabled={!ok[scene]}
-        >
-          {s.next}
-        </button>
-      )}
+      <button
+        type="submit"
+        form="story-form"
+        className="site-settings-button"
+        disabled={!ok[scene]}
+      >
+        {s.next}
+      </button>
     </div>
   );
 
   return (
-    <div className="story">
+    <div className="story" data-center={scene >= FINISH || undefined}>
       <header className="story-top">
         <a href="/" className="story-logo">
           {/* eslint-disable-next-line @next/next/no-img-element -- same static file as the site header logo */}
@@ -575,36 +606,46 @@ function Scenes(props: StoryProps & { draft: Draft | null }) {
           {s.signIn}
         </Link>
       </header>
-      <div className="story-progress">
-        <ol className="story-bar" aria-label={s.frames.join(", ")}>
-          {s.frames.map((label, i) => (
-            <li key={label}>
-              <button
-                type="button"
-                className="story-bar__seg"
-                data-state={i === scene ? "now" : i < scene || i < furthest ? "done" : "todo"}
-                aria-label={label}
-                aria-current={i === scene ? "step" : undefined}
-                disabled={i > furthest}
-                onClick={() => go(i)}
-              />
-            </li>
-          ))}
-        </ol>
-        <p
-          className="story-progress__text"
-          aria-live="polite"
-          data-done={scene >= FINISH || undefined}
-        >
-          {s.stepOf
-            .replace("{n}", String(Math.min(scene + 1, STEPS)))
-            .replace("{total}", String(STEPS))}
-          <span className="story-progress__dot" aria-hidden="true" />
-          {s.duration}
-        </p>
-      </div>
-      <div className="story-stage">
-        <section key={scene} className="story-scene" data-dir={dir} data-scene={scene}>
+      {scene < FINISH && (
+        <div className="story-progress">
+          <ol
+            className="story-bar"
+            aria-label={s.frames.join(", ")}
+            style={{ "--i": scene } as CSSProperties}
+          >
+            {s.frames.map((label, i) => (
+              <li key={label} style={{ "--k": i } as CSSProperties}>
+                <button
+                  type="button"
+                  className="story-bar__seg"
+                  aria-label={label}
+                  aria-current={i === scene ? "step" : undefined}
+                  disabled={i > reach}
+                  onClick={() => go(i)}
+                />
+                {/* white while every step up to it is complete (also under the gold); it turns back when an answer goes */}
+                <span
+                  className="story-bar__track"
+                  data-state={i < reach ? "done" : "todo"}
+                  aria-hidden="true"
+                />
+              </li>
+            ))}
+          </ol>
+          <div className="story-progress__row">
+            <p className="story-progress__text" aria-live="polite">
+              {s.stepOf.replace("{n}", String(scene + 1)).replace("{total}", String(STEPS))}
+              <span className="story-progress__dot" aria-hidden="true" />
+              {s.duration}
+            </p>
+            <button type="button" className="story-progress__reset" onClick={reset}>
+              {s.reset}
+            </button>
+          </div>
+        </div>
+      )}
+      <div className="story-stage" data-center={scene >= FINISH || undefined}>
+        <section key={`${run}-${scene}`} className="story-scene" data-dir={dir} data-scene={scene}>
           {scene !== FINISH && <h1 className="story-sr">{heading.title}</h1>}
           {scene < FINISH ? (
             <form id="story-form" className="story-form" onSubmit={submit} noValidate>
