@@ -5,12 +5,11 @@ import { useState } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { setGraduationAction } from "./actions";
 
-/** The graduation row of the Studies card; `status` is the sentence saying where the member stands. */
+/** The graduation row of the Studies card. */
 export function GraduationForm(props: {
   t: Dictionary["profile"];
   version: number;
   graduatedOn: string | null;
-  status: string;
 }) {
   const { t } = props;
   const router = useRouter();
@@ -41,13 +40,22 @@ export function GraduationForm(props: {
           value={date}
           onChange={(e) => setDate(e.target.value)}
         />
-        <small>{props.status}</small>
         <div className="site-profile-buttons">
-          <button className="ui-button" type="button" disabled={busy || !date} onClick={() => void send(date)}>
+          <button
+            className="ui-button"
+            type="button"
+            disabled={busy || !date}
+            onClick={() => void send(date)}
+          >
             {t.graduationMark}
           </button>
           {props.graduatedOn && (
-            <button className="ui-button" type="button" disabled={busy} onClick={() => void send(null)}>
+            <button
+              className="ui-button"
+              type="button"
+              disabled={busy}
+              onClick={() => void send(null)}
+            >
               {t.graduationCancel}
             </button>
           )}

@@ -1,113 +1,20 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type ReactNode } from "react";
-import {
-  EDUCATION_LEVELS,
-  GENDERS,
-  INDONESIA_PROVINCES,
-  type MemberProfileInput,
-} from "@website/domain/members";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { EDUCATION_LEVELS, GENDERS, INDONESIA_PROVINCES } from "@website/domain/members";
 import { Select } from "@website/ui";
 import type { Dictionary, Language } from "@/i18n/dictionaries";
 import { countryName } from "@/lib/country-names";
-import {
-  cityChoicesAction,
-  countryChoicesAction,
-  provinceChoicesAction,
-  saveProfileAction,
-} from "./actions";
+import { clearDraft, loadDraft } from "@/lib/signup-draft";
+import { saveProfileAction } from "./actions";
 import { CampusPicker } from "./campus-picker";
+import { fromValues, toInput, type Flat, type ProfileFormValues } from "./profile-flat";
+import { loadCities, loadCountries, loadProvinces, useChoices } from "./use-choices";
 
-export type ProfileFormValues = Omit<MemberProfileInput, "consent">;
+export type { ProfileFormValues };
 
 type Text = Dictionary["profile"];
-type Flat = Record<string, string>;
-
-function toInput(f: Flat): Record<string, unknown> {
-  const optional = (value: string | undefined) => (value?.trim() ? value : undefined);
-  return {
-    fullName: f["fullName"],
-    gender: f["gender"],
-    dateOfBirth: f["dateOfBirth"],
-    ppiCountry: f["ppiCountry"],
-    university: f["university"],
-    universityId: f["universityId"] || null,
-    educationLevel: f["educationLevel"],
-    majors: [f["major1"]],
-    yearOfEntry: Number(f["yearOfEntry"]),
-    estimatedGraduationYear: Number(f["estimatedGraduationYear"]),
-    addressAbroad: {
-      line1: f["abroad.line1"],
-      city: f["abroad.city"],
-      stateOrProvince: f["abroad.stateOrProvince"],
-      countryCode: f["abroad.countryCode"],
-    },
-    addressIndonesia: {
-      line1: f["id.line1"],
-      city: f["id.city"],
-      province: f["id.province"],
-    },
-    emergencyContact: {
-      phone: f["emergency.phone"],
-      name: optional(f["emergency.name"]),
-      relationship: optional(f["emergency.relationship"]),
-    },
-    timezone: f["timezone"],
-  };
-}
-
-type StoredValues = { [K in keyof ProfileFormValues]?: ProfileFormValues[K] | null };
-
-function fromValues(v: StoredValues | null): Flat {
-  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-  return {
-    fullName: v?.fullName ?? "",
-    gender: v?.gender ?? "",
-    dateOfBirth: v?.dateOfBirth ?? "",
-    ppiCountry: v?.ppiCountry ?? "",
-    university: v?.university ?? "",
-    universityId: v?.universityId ?? "",
-    educationLevel: v?.educationLevel ?? "",
-    major1: v?.majors?.[0] ?? "",
-    yearOfEntry: v?.yearOfEntry ? String(v.yearOfEntry) : "",
-    estimatedGraduationYear: v?.estimatedGraduationYear ? String(v.estimatedGraduationYear) : "",
-    "abroad.line1": v?.addressAbroad?.line1 ?? "",
-    "abroad.city": v?.addressAbroad?.city ?? "",
-    "abroad.stateOrProvince": v?.addressAbroad?.stateOrProvince ?? "",
-    "abroad.countryCode": v?.addressAbroad?.countryCode ?? "",
-    "id.line1": v?.addressIndonesia?.line1 ?? "",
-    "id.city": v?.addressIndonesia?.city ?? "",
-    "id.province": v?.addressIndonesia?.province ?? "",
-    "emergency.phone": v?.emergencyContact?.phone ?? "",
-    "emergency.name": v?.emergencyContact?.name ?? "",
-    "emergency.relationship": v?.emergencyContact?.relationship ?? "",
-    timezone: v?.timezone ?? zone,
-  };
-}
-
-/** The list for `key`, or null while it loads (a stale answer for an older key is dropped). */
-function useChoices(key: string, load: (key: string) => Promise<string[]>): string[] | null {
-  const [loaded, setLoaded] = useState<{ key: string; list: string[] } | null>(null);
-  useEffect(() => {
-    let current = true;
-    void load(key).then((list) => {
-      if (current) setLoaded({ key, list });
-    });
-    return () => {
-      current = false;
-    };
-  }, [key, load]);
-  return loaded?.key === key ? loaded.list : null;
-}
-
-const loadCountries = () => countryChoicesAction();
-const loadProvinces = (country: string) =>
-  country ? provinceChoicesAction(country) : Promise.resolve([]);
-// key = "<country code>|<province>"
-const loadCities = (key: string) =>
-  key.length > 3 ? cityChoicesAction(key.slice(0, 2), key.slice(3)) : Promise.resolve([]);
-
 export function ProfileForm(props: {
   t: Text;
   language: Language;
@@ -227,16 +134,18 @@ export function ProfileForm(props: {
     </fieldset>
   );
 
-  const save = async () => {
+  /** Saves `values`; true when the server accepted them. */
+  const send = async (
+    values: Flat,
+    consent: { privacyPolicyVersion: string; accepted: boolean },
+    baseVersion: number | null,
+  ): Promise<boolean> => {
     setBusy(true);
     setMessage(null);
     try {
       const result = await saveProfileAction({
-        version,
-        profile: {
-          ...toInput(form),
-          consent: { privacyPolicyVersion: props.policyVersion, accepted: agreed },
-        },
+        version: baseVersion,
+        profile: { ...toInput(values), consent },
       });
       if (result.ok) {
         setVersion(result.version);
@@ -247,7 +156,7 @@ export function ProfileForm(props: {
           if (props.next.startsWith("/")) router.push(props.next);
           else window.location.assign(props.next);
         }
-        return;
+        return true;
       }
       setFields(result.fields ?? {});
       const text = {
@@ -263,7 +172,28 @@ export function ProfileForm(props: {
     } finally {
       setBusy(false);
     }
+    return false;
   };
+  const save = () =>
+    send(form, { privacyPolicyVersion: props.policyVersion, accepted: agreed }, version);
+
+  // A new member: the answers of the Get Started story, kept in this browser, become the profile (once).
+  const arrived = useRef(false);
+  useEffect(() => {
+    if (arrived.current) return;
+    arrived.current = true;
+    const draft = loadDraft();
+    if (!draft) return;
+    if (props.version !== null) return clearDraft(); // already a member: the draft is stale
+    const values = { ...fromValues(null), ...draft.form };
+    setForm(values);
+    if (!draft.accepted || draft.policyVersion !== props.policyVersion) return; // they agree here
+    setAgreed(true);
+    void send(values, { privacyPolicyVersion: draft.policyVersion, accepted: true }, null).then(
+      (saved) => saved && clearDraft(),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on arrival
+  }, []);
 
   const field = (key: keyof ProfileFormValues) => fields[key];
   const countryOptions = (countries ?? [])

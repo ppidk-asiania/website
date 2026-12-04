@@ -16,20 +16,23 @@ export async function campusChoicesAction(countryCode: unknown) {
   return parsed.success ? campusChoices(await getSignedInUser(), parsed.data) : [];
 }
 
-// The address lists are public data, but only signed-in members use the form.
+// The address lists are public data: the Get Started story asks for them before anyone has an account.
+// Server actions must be async even though nothing here waits.
+/* eslint-disable @typescript-eslint/require-await */
 export async function countryChoicesAction() {
-  return (await getSignedInUser()) ? countryCodes() : [];
+  return countryCodes();
 }
 
 export async function provinceChoicesAction(countryCode: unknown) {
   const parsed = CountryCode.safeParse(countryCode);
-  return parsed.success && (await getSignedInUser()) ? provinces(parsed.data) : [];
+  return parsed.success ? provinces(parsed.data) : [];
 }
 
 export async function cityChoicesAction(countryCode: unknown, province: unknown) {
   const parsed = z.tuple([CountryCode, z.string().max(100)]).safeParse([countryCode, province]);
-  return parsed.success && (await getSignedInUser()) ? cities(...parsed.data) : [];
+  return parsed.success ? cities(...parsed.data) : [];
 }
+/* eslint-enable @typescript-eslint/require-await */
 
 export async function proposeCampusAction(input: unknown) {
   return universityPicker().propose(await getSignedInUser(), input);

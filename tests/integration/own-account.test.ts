@@ -232,6 +232,16 @@ describe("e-mail codes", () => {
     ).toMatchObject({ ok: true });
   });
 
+  it("asks for a recent sign-in only to move the sign-in address", async () => {
+    expect(
+      await account().requestCode(stale, { kind: "primary", email: "new@example.org" }),
+    ).toEqual({ ok: false, error: "reauthenticate" });
+    expect(
+      await account().requestCode(stale, { kind: "backup", email: "b@example.org" }),
+    ).toMatchObject({ ok: true });
+    expect(await account().confirmCode(stale, { code: "000042" })).toMatchObject({ ok: true });
+  });
+
   it("counts wrong codes, stops after the limit and expires codes", async () => {
     await account().requestCode(siti, { kind: "backup", email: "b@example.org" });
     for (let i = 0; i < EMAIL_CODE_ATTEMPTS; i++) {
@@ -285,7 +295,7 @@ describe("e-mail codes", () => {
     await expect(account().confirmCode(siti, { code: "000042" })).rejects.toThrow("network");
   });
 
-  it("needs a recent sign-in and valid input", async () => {
+  it("needs a sign-in and valid input", async () => {
     expect(await account().confirmCode(siti, { code: "000042" })).toEqual({
       ok: false,
       error: "none",
@@ -296,7 +306,6 @@ describe("e-mail codes", () => {
       (o: typeof siti | null) => account().confirmCode(o, { code: "000042" }),
     ]) {
       expect(await run(null)).toEqual({ ok: false, error: "signin" });
-      expect(await run(stale)).toEqual({ ok: false, error: "reauthenticate" });
     }
     for (const input of [
       { kind: "backup", email: "not-an-email" },
@@ -374,10 +383,14 @@ describe("WhatsApp verification", () => {
     expect(await ask()).toEqual({ ok: false, error: "whatsapp_same" });
   });
 
-  it("needs a saved profile, a recent sign-in and stays within the daily limit", async () => {
+  it("sends a WhatsApp code after an older sign-in too", async () => {
+    await saveProfile("siti");
+    expect(await ask(stale)).toMatchObject({ ok: true });
+  });
+
+  it("needs a saved profile and stays within the daily limit", async () => {
     expect(await ask()).toEqual({ ok: false, error: "profile" });
     await saveProfile("siti");
-    expect(await ask(stale)).toEqual({ ok: false, error: "reauthenticate" });
     limited = [number];
     expect(await ask()).toEqual({ ok: false, error: "limit" });
     expect(send).not.toHaveBeenCalled();

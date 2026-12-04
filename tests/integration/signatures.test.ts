@@ -113,17 +113,11 @@ describe("personal signatures (D4)", () => {
     ]);
   });
 
-  it("asks for a recent sign-in before replacing or removing the signature", async () => {
-    const stale = { uid: "ari", authTime: NOW_SECONDS - 60 * 60 };
-    const response = await upload(stale, await qrPng("ari", 60));
-    expect([response.status, await response.json()]).toEqual([
-      401,
-      { ok: false, error: "reauthenticate" },
-    ]);
-    expect(await own().remove(stale)).toEqual({ ok: false, error: "reauthenticate" });
-    expect(await own().configure(stale, { widthMm: 50 })).toEqual({ ok: false, error: "none" });
+  it("does not ask for a recent sign-in to replace or remove the signature", async () => {
+    const older = { uid: "ari", authTime: NOW_SECONDS - 60 * 60 };
+    expect((await upload(older, await qrPng("ari", 60))).status).toBe(201);
+    expect(await own().remove(older)).toEqual({ ok: true });
     expect(files.size).toBe(0);
-    expect(events).toEqual([]);
   });
 
   it("refuses signed-out people, bad files, bad settings and a missing key", async () => {

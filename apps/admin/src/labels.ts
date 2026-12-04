@@ -147,7 +147,7 @@ export const CHAPTER_REGION_LABELS = {
   southeastAsia: { id: "Asia Tenggara", en: "South East Asia" },
   eastAsia: { id: "Asia Timur", en: "East Asia" },
   southAsia: { id: "Asia Selatan", en: "South Asia" },
-  middleAsia: { id: "Asia Tengah", en: "Middle Asia" },
+  middleAsia: { id: "Asia Tengah", en: "Central Asia" },
   others: { id: "Lainnya", en: "Others" },
 } as const satisfies Record<ChapterRegion, Label>;
 

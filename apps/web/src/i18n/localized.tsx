@@ -22,6 +22,13 @@ export async function pageMetadata(page: keyof Dictionary["meta"]): Promise<Meta
   return (await currentDictionary()).t.meta[page];
 }
 
+/** Tab title of a sign-in page in the visitor's language; these pages stay out of search. */
+export async function authMetadata(
+  title: "signIn" | "createAccount" | "resetTitle" | "newTitle" | "verifyTitle",
+): Promise<Metadata> {
+  return { title: (await currentDictionary()).t.auth[title], robots: { index: false } };
+}
+
 async function FromCookie({ render }: { render: Render }) {
   const { t, language } = await currentDictionary();
   return render(t, language);

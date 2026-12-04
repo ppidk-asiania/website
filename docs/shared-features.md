@@ -21,8 +21,10 @@ their own copy. Lint enforces the parts it can (below).
 | Generic error bodies                            | `@website/security` `jsonError` / gateway `problem`                                     | ✓   | ✓     | —     | ✓       |
 
 Sensitive in web (recent sign-in, 15 minutes, + security event): adding or removing a passkey,
-changing or adding an e-mail address, disconnecting Google, closing the account, uploading or
-removing the signature image. Admin: actions defined with `recentSignIn: true`.
+changing the sign-in e-mail address (asking for the code; confirming it needs only a sign-in),
+disconnecting Google, closing the account. The backup e-mail, WhatsApp number and signature image
+need only a sign-in. Admin: actions defined with `recentSignIn: true` (accounts, roles and
+appointments, API keys, audit revert; not recruitment ratification).
 
 ## UX
 

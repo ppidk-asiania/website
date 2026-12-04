@@ -87,6 +87,7 @@ function NavMenu({
   const restLine = useCallback(() => place(currentItem(), false), [place, currentItem]);
 
   useLayoutEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- measures the DOM after navigation
     restLine();
   }, [pathname, restLine]);
 

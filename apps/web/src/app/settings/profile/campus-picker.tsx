@@ -19,6 +19,8 @@ export function CampusPicker(props: {
   value: { id: string | null; name: string };
   onChange: (value: { id: string | null; name: string }) => void;
   error: string | undefined;
+  /** Off before sign-in (Get Started): only a member can propose a campus. */
+  canPropose?: boolean;
 }) {
   const { t, countryCode } = props;
   const [choices, setChoices] = useState<UniversityChoice[]>([]);
@@ -27,7 +29,7 @@ export function CampusPicker(props: {
   const [city, setCity] = useState("");
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const dropdown = useDropdown<HTMLInputElement>();
+  const { trigger, box, open, position, show, hide } = useDropdown<HTMLInputElement>();
   const listId = useId();
   const [active, setActive] = useState(0);
 
@@ -57,11 +59,13 @@ export function CampusPicker(props: {
           id: c.id,
           label: c.pending ? `${c.name} (${t.universityPending})` : c.name,
         }))
-      : [{ id: MISSING, label: t.universityMissing }];
-  const activeId = dropdown.open && items[active] ? `${listId}-${active}` : undefined;
+      : props.canPropose === false
+        ? []
+        : [{ id: MISSING, label: t.universityMissing }];
+  const activeId = open && items[active] ? `${listId}-${active}` : undefined;
 
   const choose = (id: string) => {
-    dropdown.hide();
+    hide();
     if (id === MISSING) {
       setName(props.value.name);
       setCity("");
@@ -76,16 +80,16 @@ export function CampusPicker(props: {
   const onKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === "ArrowDown" || event.key === "ArrowUp") {
       event.preventDefault();
-      if (!dropdown.open) dropdown.show();
+      if (!open) show();
       else
         setActive((i) =>
           Math.min(Math.max(i + (event.key === "ArrowDown" ? 1 : -1), 0), items.length - 1),
         );
-    } else if (event.key === "Enter" && dropdown.open && items[active]) {
+    } else if (event.key === "Enter" && open && items[active]) {
       event.preventDefault();
       choose(items[active].id);
     } else if (event.key === "Escape" || event.key === "Tab") {
-      dropdown.hide();
+      hide();
     }
   };
 
@@ -110,30 +114,30 @@ export function CampusPicker(props: {
     <div className="site-profile-row">
       <label htmlFor="profile-university">{t.university}</label>
       <div className="site-profile-stack">
-        <div className="ui-combo" ref={dropdown.box}>
+        <div className="ui-combo" ref={box}>
           <input
             id="profile-university"
-            ref={dropdown.trigger}
+            ref={trigger}
             className="ui-input"
             role="combobox"
-            aria-expanded={dropdown.open}
-            aria-controls={dropdown.open ? listId : undefined}
+            aria-expanded={open}
+            aria-controls={open ? listId : undefined}
             aria-activedescendant={activeId}
             aria-autocomplete="list"
             autoComplete="off"
             value={props.value.name}
             required
-            onFocus={() => countryCode && dropdown.show()}
-            onClick={() => countryCode && dropdown.show()}
+            onFocus={() => countryCode && show()}
+            onClick={() => countryCode && show()}
             onKeyDown={onKeyDown}
             onChange={(e) => {
               props.onChange({ id: null, name: e.target.value });
               setActive(0);
-              if (countryCode) dropdown.show();
+              if (countryCode) show();
             }}
           />
-          {dropdown.open && countryCode && (
-            <div className="ui-combo__panel" style={dropdown.position}>
+          {open && countryCode && items.length > 0 && (
+            <div className="ui-combo__panel" style={position}>
               <ul id={listId} role="listbox" className="ui-combo__list" aria-label={t.university}>
                 {items.map((item, i) => (
                   <li

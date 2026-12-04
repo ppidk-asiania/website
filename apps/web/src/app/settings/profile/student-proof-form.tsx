@@ -15,7 +15,12 @@ type Current = {
 type Text = Dictionary["profile"]["proof"];
 
 /** Admin-style drop zone; once a file exists its preview replaces it and a pencil button swaps the file. */
-function FileDrop(props: { t: Text; src: string | null; busy: boolean; onFile: (file: File) => void }) {
+function FileDrop(props: {
+  t: Text;
+  src: string | null;
+  busy: boolean;
+  onFile: (file: File) => void;
+}) {
   const { t, src, busy, onFile } = props;
   const input = useRef<HTMLInputElement>(null);
   const [broken, setBroken] = useState(false); // a PDF cannot be drawn as an image
@@ -44,7 +49,16 @@ function FileDrop(props: { t: Text; src: string | null; busy: boolean; onFile: (
             if (file) onFile(file);
           }}
         >
-          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true">
+          <svg
+            width="28"
+            height="28"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            aria-hidden="true"
+          >
             <path d="M12 5v14M5 12h14" />
           </svg>
           <span className="site-dropzone__title">{t.drop}</span>
@@ -52,8 +66,25 @@ function FileDrop(props: { t: Text; src: string | null; busy: boolean; onFile: (
         </button>
       )}
       {src && (
-        <button type="button" className="site-dropzone__edit" aria-label={t.change} title={t.change} disabled={busy} onClick={pick}>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <button
+          type="button"
+          className="site-dropzone__edit"
+          aria-label={t.change}
+          title={t.change}
+          disabled={busy}
+          onClick={pick}
+        >
+          <svg
+            width="14"
+            height="14"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
             <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
           </svg>
         </button>
@@ -106,14 +137,26 @@ export function StudentProofForm(props: { t: Text; current: Current }) {
 
   const src = (kind: "main" | "supporting", exists: boolean) =>
     exists ? `/api/account/student-proof?file=${kind}&v=${current.version}` : null;
-  const review = current.review && (current.review.state === "ok" ? t.ok : current.review.state === "fix" ? `${t.fix} ${current.review.note}` : t.fixed);
+  const review =
+    current.review &&
+    (current.review.state === "ok"
+      ? t.ok
+      : current.review.state === "fix"
+        ? `${t.fix} ${current.review.note}`
+        : t.fixed);
 
   return (
     <div id="student-proof" className="site-proof">
       <div className="site-profile-row">
         <span className="site-profile-label">{t.title}</span>
         <div className="site-profile-stack">
-          <FileDrop key={`main-${current.version}`} t={t} src={src("main", current.main)} busy={busy} onFile={(file) => void upload(file, "main")} />
+          <FileDrop
+            key={`main-${current.version}`}
+            t={t}
+            src={src("main", current.main)}
+            busy={busy}
+            onFile={(file) => void upload(file, "main")}
+          />
           {review && <small role="status">{review}</small>}
         </div>
       </div>
@@ -121,7 +164,13 @@ export function StudentProofForm(props: { t: Text; current: Current }) {
         <div className="site-profile-row">
           <span className="site-profile-label">{t.supporting}</span>
           <div className="site-profile-stack">
-            <FileDrop key={`supporting-${current.version}`} t={t} src={src("supporting", current.supporting)} busy={busy} onFile={(file) => void upload(file, "supporting")} />
+            <FileDrop
+              key={`supporting-${current.version}`}
+              t={t}
+              src={src("supporting", current.supporting)}
+              busy={busy}
+              onFile={(file) => void upload(file, "supporting")}
+            />
           </div>
         </div>
       )}

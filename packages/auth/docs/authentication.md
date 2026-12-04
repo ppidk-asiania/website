@@ -24,7 +24,7 @@ prove a Google account (Sign in with Google, Google Identity Services).
 - Pages live in `apps/web/src/app/{login,signup,forgot-password,reset-password,verify-email,settings}`;
   browser logic in `apps/web/src/lib/auth-client.ts`. The browser keeps no token: every sign-in
   ends in the HttpOnly session cookie.
-- Error messages never reveal whether an email has an account (`apps/web/src/lib/auth-errors.ts`);
+- Error messages never reveal whether an email has an account (`apps/web/src/lib/auth-errors.ts`, which returns dictionary keys; the words are in both languages);
   a wrong e-mail and a wrong password get the same `401`, and the reset form always shows the same
   confirmation. Sign-up answers the same `204` without a session for a new and a taken address;
   the owner of a taken address gets a reset link instead of a verification link.
@@ -100,7 +100,11 @@ sign in: POST /api/passkeys/login-options → browser signs → POST /api/passke
 
 ## Own account settings (web `/settings/account`)
 
-`apps/web/src/server/own-account.ts`; every change needs a sign-in in the last 15 minutes.
+`apps/web/src/server/own-account.ts`; moving the sign-in e-mail (asking for the code), disconnecting
+Google and closing the account need a sign-in in the last 15 minutes; the backup e-mail, WhatsApp
+number and confirming a code need only a sign-in. The "Sign in again" link goes to
+`/login?reauth=1&next=…`: without `reauth=1`, `/login`, `/signup` and `/forgot-password` send a
+signed-in person to the home page.
 
 - **E-mail codes**: a 6-digit code, sent through the messenger, valid 15 minutes, 5 tries;
   at most 5 codes a day per address, whichever account asks (`limit`)

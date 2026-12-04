@@ -68,7 +68,7 @@ function instant(
 
 /** A calendar feed (.ics): Google Calendar, Outlook and the like. */
 export const parseIcsFeed: FeedReader = (body, chapter, now) => {
-  const calendar = new ICAL.Component(ICAL.parse(body));
+  const calendar = new ICAL.Component(ICAL.parse(body) as unknown[]);
   if (calendar.name !== "vcalendar") throw new Error("not a calendar");
   for (const zone of calendar.getAllSubcomponents("vtimezone")) {
     ICAL.TimezoneService.register(zone);

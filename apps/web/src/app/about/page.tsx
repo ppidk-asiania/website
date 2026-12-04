@@ -178,7 +178,7 @@ async function AboutContent() {
         {adArt ? (
           <section className="site-about__ad">
             <h2 className="site-about__heading">
-              <span className="site-about__heading-top">{t.about.statutesHeading}</span>
+              <span className="site-about__heading-top">{t.about.statutesHeading}</span>{" "}
               {t.about.statutesTitle}
             </h2>
             <div className="site-about__doc">

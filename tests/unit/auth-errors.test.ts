@@ -1,27 +1,28 @@
 import { describe, expect, it } from "vitest";
+import { z } from "zod";
 import {
-  authErrorMessage,
+  authErrorKey,
   newPasswordSchema,
+  schemaErrorKey,
   signUpSchema,
 } from "../../apps/web/src/lib/auth-errors";
 
-describe("sign-in error messages (no account enumeration, no internal details)", () => {
-  it("gives one message for unknown email and wrong password (the server answers 401 to both)", () => {
-    expect(authErrorMessage({ code: "wrong-credentials" })).toBe("Email or password is incorrect.");
+// The words live in the dictionaries (both languages); these functions only pick which one to show.
+describe("sign-in error keys (no account enumeration, no internal details)", () => {
+  it("gives one key for unknown email and wrong password (the server answers 401 to both)", () => {
+    expect(authErrorKey({ code: "wrong-credentials" })).toBe("wrongCredentials");
   });
 
-  it("explains actionable cases and hides everything else", () => {
-    expect(authErrorMessage({ code: "too-many-requests" })).toMatch(/Too many attempts/);
-    expect(authErrorMessage({ code: "network" })).toMatch(/connection/);
-    expect(authErrorMessage({ code: "google/failed" })).toMatch(/Google sign-in didn't work/);
-    expect(authErrorMessage({ code: "reset/expired" })).toMatch(/Ask for a new one/);
-    expect(authErrorMessage({ name: "NotAllowedError" })).toBe("");
-    expect(authErrorMessage({ code: "passkey/failed" })).toMatch(/Passkey sign-in didn't work/);
-    expect(authErrorMessage({ code: "passkey/reauthenticate" })).toMatch(/sign in again/);
-    expect(authErrorMessage(new Error("internal: projects/123 quota"))).toBe(
-      "Something went wrong. Please try again.",
-    );
-    expect(authErrorMessage("x")).toBe("Something went wrong. Please try again.");
+  it("names actionable cases and hides everything else", () => {
+    expect(authErrorKey({ code: "too-many-requests" })).toBe("tooManyRequests");
+    expect(authErrorKey({ code: "network" })).toBe("network");
+    expect(authErrorKey({ code: "google/failed" })).toBe("googleFailed");
+    expect(authErrorKey({ code: "reset/expired" })).toBe("resetExpired");
+    expect(authErrorKey({ name: "NotAllowedError" })).toBe("cancelled");
+    expect(authErrorKey({ code: "passkey/failed" })).toBe("passkeyFailed");
+    expect(authErrorKey({ code: "passkey/reauthenticate" })).toBe("passkeyReauthenticate");
+    expect(authErrorKey(new Error("internal: projects/123 quota"))).toBe("generic");
+    expect(authErrorKey("x")).toBe("generic");
   });
 });
 
@@ -46,5 +47,17 @@ describe("sign-up form validation", () => {
     expect(newPasswordSchema.safeParse({ password: "longenough1", confirm: "x" }).success).toBe(
       false,
     );
+  });
+
+  it("reports which rule failed, as a dictionary key", () => {
+    const ok = { email: "a@b.org", password: "longenough1", confirm: "longenough1" };
+    const key = (value: object) => {
+      const parsed = signUpSchema.safeParse(value);
+      return parsed.success ? null : schemaErrorKey(parsed.error);
+    };
+    expect(key({ ...ok, email: "nope" })).toBe("invalidEmail");
+    expect(key({ ...ok, password: "short", confirm: "short" })).toBe("shortPassword");
+    expect(key({ ...ok, confirm: "different1" })).toBe("mismatch");
+    expect(schemaErrorKey(new z.ZodError([]))).toBe("generic");
   });
 });

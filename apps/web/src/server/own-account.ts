@@ -72,13 +72,13 @@ const CodeAnswer = z.object({ code: z.string().regex(/^\d{6}$/) }).strict();
 const CloseInput = z.object({ confirm: z.string() }).strict();
 
 export function createOwnAccount(deps: OwnAccountDeps) {
-  /** Changing how one signs in or which addresses one owns needs a sign-in in the last 15 min. */
-  const allowed = (owner: AccountOwner | null): AccountOwner | Refusal =>
-    !owner
-      ? "signin"
-      : isRecentSignIn(owner, deps.now().getTime() / 1000)
-        ? owner
-        : "reauthenticate";
+  const recent = (owner: AccountOwner) => isRecentSignIn(owner, deps.now().getTime() / 1000);
+  /**
+   * Moving the sign-in address, dropping a sign-in method and closing the account need a sign-in in the
+   * last 15 min; the backup e-mail, WhatsApp and code confirmation only need a sign-in.
+   */
+  const allowed = (owner: AccountOwner | null, needsRecent = true): AccountOwner | Refusal =>
+    !owner ? "signin" : needsRecent && !recent(owner) ? "reauthenticate" : owner;
 
   const requestWhatsappCode = async (
     me: AccountOwner,
@@ -147,10 +147,13 @@ export function createOwnAccount(deps: OwnAccountDeps) {
         { email: string }
       >
     > {
-      const me = allowed(owner);
+      const me = allowed(owner, false);
       if (typeof me === "string") return { ok: false, error: me };
       const parsed = CodeRequest.safeParse(input);
       if (!parsed.success) return { ok: false, error: "invalid" };
+      if (parsed.data.kind === "primary" && !recent(me)) {
+        return { ok: false, error: "reauthenticate" };
+      }
       if (parsed.data.kind === "whatsapp") {
         return requestWhatsappCode(me, parsed.data.number);
       }
@@ -192,7 +195,8 @@ export function createOwnAccount(deps: OwnAccountDeps) {
         { kind: EmailCodeKind }
       >
     > {
-      const me = allowed(owner);
+      // The code was asked for with a recent sign-in when it moves the sign-in address, so confirming needs none.
+      const me = allowed(owner, false);
       if (typeof me === "string") return { ok: false, error: me };
       const parsed = CodeAnswer.safeParse(input);
       if (!parsed.success) return { ok: false, error: "invalid" };

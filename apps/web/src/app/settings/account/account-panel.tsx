@@ -29,7 +29,7 @@ type Dialog =
 
 const CLOSE_WORDS = "DELETE ACCOUNT";
 const NAME_MAX = 32;
-const SIGN_IN_AGAIN = `/login?next=${encodeURIComponent("/settings/account")}`;
+const SIGN_IN_AGAIN = `/login?reauth=1&next=${encodeURIComponent("/settings/account")}`;
 const CODE_DIGITS = 6;
 const noDigits = () => Array<string>(CODE_DIGITS).fill("");
 

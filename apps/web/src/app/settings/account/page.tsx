@@ -43,7 +43,7 @@ export default async function AccountPage() {
         deviceGuess={deviceLabel(request.get("user-agent"))}
         methodsNote={hasTwoSignInMethods(methods) ? a.twoMethods : null}
         whatsappNumber={profile?.whatsappNumber ?? null}
-        whatsappVerified={profile?.whatsappVerifiedAt != null}
+        whatsappVerified={Boolean(profile?.whatsappVerifiedAt)}
       />
     </SettingsShell>
   );

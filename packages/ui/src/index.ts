@@ -9,6 +9,8 @@ export { RouteProgress } from "./route-progress";
 export { WebVitals } from "./web-vitals";
 export { initials, shortName } from "./user-name";
 export { CountryMap, type CountryMapHandle } from "./country-map";
+export { fitView, type MapFrame, type MapView } from "./map-view";
+export { useMapView } from "./use-map-view";
 export { sendWithProgress } from "./upload";
 export { UploadBar } from "./upload-bar";
 export { Select, useDropdown } from "./select";

@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { signUpWithEmail } from "@/lib/auth-client";
-import { signUpSchema } from "@/lib/auth-errors";
+import { schemaErrorKey, signUpSchema } from "@/lib/auth-errors";
 import {
   Button,
   EmailOption,
@@ -14,9 +14,11 @@ import {
   Message,
   PasskeyButton,
   useAuthAction,
+  useAuthText,
 } from "@/components/auth-form";
 
 export function SignUpForm() {
+  const t = useAuthText();
   const { busy, error, run } = useAuthAction(null, "email");
   const [invalid, setInvalid] = useState("");
   const [sent, setSent] = useState(false);
@@ -32,7 +34,7 @@ export function SignUpForm() {
               const parsed = signUpSchema.safeParse(
                 formValues(event, "email", "password", "confirm"),
               );
-              setInvalid(parsed.success ? "" : (parsed.error.issues[0]?.message ?? ""));
+              setInvalid(parsed.success ? "" : t.errors[schemaErrorKey(parsed.error)]);
               if (parsed.success)
                 void run(
                   () => signUpWithEmail(parsed.data.email, parsed.data.password),
@@ -40,34 +42,22 @@ export function SignUpForm() {
                 );
             }}
           >
-            <Field label="Email" name="email" type="email" autoComplete="email" />
+            <Field label={t.email} name="email" type="email" autoComplete="email" />
             <Field
-              label="Password (at least 8 characters)"
+              label={t.newPasswordHint}
               name="password"
               type="password"
               autoComplete="new-password"
             />
-            <Field
-              label="Confirm password"
-              name="confirm"
-              type="password"
-              autoComplete="new-password"
-            />
+            <Field label={t.confirm} name="confirm" type="password" autoComplete="new-password" />
             <Message text={invalid || error} />
-            <Message
-              tone="info"
-              text={
-                sent
-                  ? "Check your email: open the link we sent to confirm your address, then sign in. If you already had an account, the email has a link to set a new password instead."
-                  : ""
-              }
-            />
-            <Button busy={busy}>Create account</Button>
+            <Message tone="info" text={sent ? t.checkEmail : ""} />
+            <Button busy={busy}>{t.createAccount}</Button>
           </form>
         </EmailOption>
       </div>
       <p className="auth-footer">
-        Already have an account? <Link href="/login">Sign in</Link>
+        {t.haveAccount} <Link href="/login">{t.signIn}</Link>
       </p>
     </>
   );

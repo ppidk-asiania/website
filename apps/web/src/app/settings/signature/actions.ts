@@ -5,7 +5,7 @@ import { getSignedInUser } from "@/server/session";
 
 const owner = async () => {
   const user = await getSignedInUser();
-  return user && { uid: user.uid, authTime: user.authTime };
+  return user && { uid: user.uid };
 };
 
 export async function configureSignatureAction(input: unknown) {

@@ -30,7 +30,9 @@ export function ToastBanner({ message }: { message: string | null }) {
   return (
     // A manual popover sits in the top layer, so it stays above an open native dialog (z-index cannot).
     <div
-      ref={(el) => el?.matches(":popover-open") === false && el.showPopover()}
+      ref={(el) => {
+        if (el && !el.matches(":popover-open")) el.showPopover();
+      }}
       popover="manual"
       className="admin-toast"
       role="status"

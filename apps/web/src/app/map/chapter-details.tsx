@@ -46,7 +46,7 @@ export function ChapterDetails({ chapter, t }: { chapter: PublicChapter; t: Dict
       )}
       <div className="chapter__org">{chapter.name}</div>
       <ul className="chapter__socials">
-        {SOCIAL_LINKS.filter((social) => social.name !== "Website" || hrefs.Website).map(
+        {SOCIAL_LINKS.filter((social) => social.name !== "Website" || hrefs["Website"]).map(
           (social) => (
             <li key={social.name}>
               <a

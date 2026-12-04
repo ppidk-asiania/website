@@ -1,22 +1,23 @@
-import type { Metadata } from "next";
 import { Suspense } from "react";
 import { AuthCard } from "@/components/auth-form";
+import { authMetadata, Localized } from "@/i18n/localized";
 import { ResetPasswordForm } from "./reset-password-form";
 
-export const metadata: Metadata = { title: "Choose a new password", robots: { index: false } };
+export const generateMetadata = () => authMetadata("newTitle");
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 export default function ResetPasswordPage({ searchParams }: { searchParams: SearchParams }) {
   return (
-    <AuthCard
-      title="Choose a new password"
-      subtitle="You will be signed in with it, and signed out everywhere else."
-    >
-      <Suspense fallback={<ResetPasswordForm token="" />}>
-        <WithToken searchParams={searchParams} />
-      </Suspense>
-    </AuthCard>
+    <Localized
+      render={(t) => (
+        <AuthCard text={t.auth} title={t.auth.newTitle} subtitle={t.auth.newSubtitle}>
+          <Suspense fallback={<ResetPasswordForm token="" />}>
+            <WithToken searchParams={searchParams} />
+          </Suspense>
+        </AuthCard>
+      )}
+    />
   );
 }
 
