@@ -11,12 +11,6 @@ export function AlbumCards({ items, t }: { items: readonly PublicAlbum[]; t: Dic
             // eslint-disable-next-line @next/next/no-img-element -- Storage serves a 480 px WebP thumbnail
             <img className="site-card__image" src={a.cover.thumbUrl} alt="" loading="lazy" />
           )}
-          {a.eventType && (
-            <p className="site-muted site-card__type">{t.events.types[a.eventType]}</p>
-          )}
-          <h3 className="site-card__title">
-            <a href={`/gallery/${a.slug}`}>{a.eventTitle}</a>
-          </h3>
           {a.eventStartsAt ? (
             <p className="site-card__meta">
               {formatEventDate(a.eventStartsAt, a.eventTimezone ?? "UTC")}
@@ -34,11 +28,13 @@ export function AlbumCards({ items, t }: { items: readonly PublicAlbum[]; t: Dic
               )}
             </p>
           ) : (
-            <p className="site-muted">
+            <p className="site-card__meta">
               {a.photoCount} {t.gallery.photos}
             </p>
           )}
-          {a.eventDescription && <p className="site-card__excerpt">{a.eventDescription}</p>}
+          <h3 className="site-card__title">
+            <a href={`/gallery/${a.slug}`}>{a.eventTitle}</a>
+          </h3>
         </li>
       ))}
     </ul>

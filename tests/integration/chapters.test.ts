@@ -137,6 +137,9 @@ describe("chapters (Organizations → PPI) and the map", () => {
       { memberCount: 9 },
       { conditions: ["Tidak ada kontak resmi"] },
       { risk: "at_risk" },
+      // The server fetches this address every day, so only full PPI-list editors set it.
+      { eventsFeedUrl: "https://calendar.example/ppi.ics" },
+      { eventsFeedType: "next-page" },
     ]) {
       expect(
         await actions().save(...as(jpAdmin))({

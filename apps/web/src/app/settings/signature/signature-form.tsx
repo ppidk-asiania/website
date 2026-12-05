@@ -17,13 +17,11 @@ export function SignatureForm(props: { t: Dictionary["signature"]; current: Curr
   const [rotation, setRotation] = useState(current?.rotation ?? 0);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const [reauth, setReauth] = useState(false);
   const [asking, setAsking] = useState(false);
   const sending = useUpload();
 
-  const finish = (text: string, ok: boolean, error?: string) => {
-    setMessage(error === "reauthenticate" ? t.reauthenticate : text);
-    setReauth(error === "reauthenticate");
+  const finish = (text: string, ok: boolean) => {
+    setMessage(text);
     if (ok) router.refresh();
   };
 
@@ -42,11 +40,7 @@ export function SignatureForm(props: { t: Dictionary["signature"]; current: Curr
         not_image: t.notImage,
         settings: t.invalid,
       };
-      finish(
-        body.ok ? t.saved : (refusals[body.error ?? ""] ?? t.failed),
-        body.ok === true,
-        body.error,
-      );
+      finish(body.ok ? t.saved : (refusals[body.error ?? ""] ?? t.failed), body.ok === true);
     } catch {
       setMessage(t.failed);
     } finally {
@@ -66,7 +60,7 @@ export function SignatureForm(props: { t: Dictionary["signature"]; current: Curr
     setBusy(true);
     const result = await removeSignatureAction();
     setBusy(false);
-    finish(result.ok ? t.removed : t.failed, result.ok, result.ok ? undefined : result.error);
+    finish(result.ok ? t.removed : t.failed, result.ok);
   };
 
   return (
@@ -145,10 +139,7 @@ export function SignatureForm(props: { t: Dictionary["signature"]; current: Curr
       )}
       {message && (
         <p role="status" className="ui-message">
-          {message}{" "}
-          {reauth && (
-            <a href={`/login?next=${encodeURIComponent("/settings/signature")}`}>{t.signInAgain}</a>
-          )}
+          {message}
         </p>
       )}
     </div>

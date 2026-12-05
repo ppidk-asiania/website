@@ -7,20 +7,22 @@ import {
   flightView,
   fromLonLat,
   handoff,
-  orbitFade,
+  HERO,
   skipRange,
   orthographic,
+  OVERVIEW,
   sphere,
   stepsFor,
   toLonLat,
   type View,
 } from "@/lib/globe";
+import { COUNTRIES as PPI } from "@/lib/ppi-countries";
 import { satellite } from "@/lib/satellite";
+import { nightSky } from "@/components/night-sky";
 
 const JAKARTA: [number, number] = [106.8, -6.2]; // every flight arc starts here
-const HERO: View = { lon: 112, lat: 4, zoom: 1.5, rise: 1.25 }; // rise above 1: the centre sits below the bottom edge, so well under half the globe shows
-const OVERVIEW: View = { lon: 110, lat: 12, zoom: 1, rise: 0.56 };
-const SMALL = 10; // the globe's radius (px) once it has shrunk into the galaxy's core
+const HALF: View = { lon: 110, lat: 12 - 30, zoom: 1.2, rise: 1 }; // --globe-half: centre on the bottom edge, the region half way up
+const SMALL = 10; // the globe's radius (px) once it has shrunk onto the constellation's brightest star in Home's sky
 const MASK = 0.5; // land mask resolution, map units → pixels
 
 interface Dot {
@@ -38,6 +40,13 @@ interface Dot {
  * `data-chapter` on that section, `is-active` on the `.home-flight__stop` of the region in view,
  * and `--card-t` (scroll position around its step, −1.6…1.6) / `--card-o` (opacity) on each
  * `.home-flight__cards[data-step]` (styles: globals.css). With reduced motion it draws one still overview.
+ * Without `flight` (the sign-in pages) it turns by mouse or touch. Until the first click or tap it flies and
+ * zooms to one country after another every 5 s and names it; then a click or tap on a pin flies there, and
+ * one on empty sea back out to the whole region. The mouse alone names a pin without moving the camera.
+ * Layout from CSS: `--globe-x` puts the globe's centre across the canvas (a fraction, default 0.5) and sizes it
+ * for the widest strip around that centre; `--globe-half: 1` shows only its top half, where the chosen
+ * country turns to the middle, with no zoom. Behind it, in the same canvas and frame, the 3D night sky
+ * (night-sky.tsx) turns with its camera.
  */
 export function Globe({
   flight = false,
@@ -55,18 +64,26 @@ export function Globe({
     const section = canvas?.closest("section");
     if (!canvas || !ctx || !section) return;
     const css = getComputedStyle(canvas);
-    const [gold, rose, halo, white, black] = [
+    const [gold, rose, halo, white, black, crimson] = [
       "--color-brand-400",
       "--color-brand-200",
       "--color-white",
       "--color-brand-50",
       "--color-black",
-    ].map((name) => css.getPropertyValue(name).trim()) as [string, string, string, string, string];
+      "--color-brand-600",
+    ].map((name) => css.getPropertyValue(name).trim()) as [
+      string,
+      string,
+      string,
+      string,
+      string,
+      string,
+    ];
+    const sky = flight ? null : nightSky(ctx, [white, gold, rose, crimson]); // Home has the universe behind it
     const stops = flightFor(codes);
     const steps = stepsFor(stops);
     const [skipFrom, skipTo] = skipRange(steps);
     const still = matchMedia("(prefers-reduced-motion: reduce)");
-    satellite.universe = flight && !still.matches ? 0 : 1; // the universe stays hidden until the story reaches the end of the regions
     let dots: Dot[] = [];
     let pins: { lon: number; lat: number; region: number; code: string }[] = [];
     let arcs: { region: number; code: string; points: ReturnType<typeof arc> }[] = [];
@@ -78,6 +95,15 @@ export function Globe({
     let lastVars = "";
     let zoomNow = 1;
     const drag = { lon: 0, lat: 0, x: 0, y: 0, on: false };
+    const font = `600 13px ${css.fontFamily}`;
+    let picked: string | undefined; // without flight: the pin clicked or tapped ("" for empty sea); unset: the tour
+    let hovered = ""; // without flight: the country under the mouse, named only
+    let cam: View = OVERVIEW; // without flight: the camera, gliding towards the chosen country
+    let aim: string | undefined; // without flight: the country the camera last set out for
+    let gx = 0.5; // --globe-x
+    let half = false; // --globe-half
+    const tap = { x: 0, y: 0 }; // where the pointer went down, to tell a click from a drag
+    let spots: { x: number; y: number; code: string }[] = []; // the pins on screen in the last frame
 
     function stamp(x: number, y: number, radius: number, color: string, alpha: number) {
       if (!ctx) return;
@@ -203,32 +229,59 @@ export function Globe({
       const calm = still.matches;
       const moving = flight && !calm;
       const p = moving ? progress() : 1;
+      const tour = flight || calm ? "" : (pins[Math.floor(now / 5000) % pins.length]?.code ?? "");
+      const chosen = picked ?? tour;
+      if (!flight && chosen !== aim) {
+        // a new country (or none): carry on from where a drag left the globe
+        cam = { ...cam, lon: cam.lon + drag.lon, lat: cam.lat + drag.lat };
+        drag.lon = 0;
+        drag.lat = 0;
+        aim = chosen;
+      }
+      if (!flight) {
+        // the same close-up as Home's country step, or on a half globe the country 30° above the centre;
+        // a little of the way each frame (at once with reduced motion)
+        const pin = pins.find((p) => p.code === chosen);
+        const goal = half
+          ? pin
+            ? { ...HALF, lon: pin.lon, lat: pin.lat - 30 }
+            : HALF
+          : (keys[steps.findIndex((s) => s.kind === "country" && s.code === chosen)] ?? OVERVIEW);
+        const ease = calm ? 1 : 0.05;
+        cam = {
+          lon: cam.lon + (goal.lon - cam.lon) * ease,
+          lat: cam.lat + (goal.lat - cam.lat) * ease,
+          zoom: cam.zoom + (goal.zoom - cam.zoom) * ease,
+          rise: cam.rise + (goal.rise - cam.rise) * ease,
+        };
+      }
       const { view: base, stop } = moving
         ? flightView(p, keys)
-        : { view: flight ? OVERVIEW : HERO, stop: keys.length - 1 };
+        : { view: flight ? OVERVIEW : cam, stop: keys.length - 1 };
       if (moving) story(p, stop);
-      // only the globe shows until it reaches the end of the regions (the overview), then the universe fades in
-      satellite.universe = moving ? orbitFade(p * (keys.length - 1), keys.length - 1) : 1;
-      if (!drag.on) {
-        drag.lon *= 0.94; // let go: ease back to the story's camera
+      if (!drag.on && flight) {
+        drag.lon *= 0.94; // let go: ease back to the story's camera (the sign-in globe stays where it is left)
         drag.lat *= 0.94;
       }
       const sway = calm ? 0 : Math.sin(now * 0.00011) * (stop === 0 ? 7 : 2);
       const view = {
         ...base,
         lon: base.lon + sway + drag.lon,
-        lat: Math.max(-60, Math.min(60, base.lat + drag.lat)),
+        // the sign-in half globe tilts further, so New Zealand can reach the top of it
+        lat: Math.max(flight ? -60 : -80, Math.min(flight ? 60 : 80, base.lat + drag.lat)),
       };
       zoomNow = view.zoom;
+      if (flight) satellite.view = view; // Home's sky turns with it
       // on a tall phone screen the globe may run past the sides, so it is not lost at the bottom
+      const band = width * 2 * Math.min(gx, 1 - gx); // the widest strip centred on the globe
       const rest =
-        view.zoom * 0.42 * Math.max(Math.min(width, height), 0.62 * Math.max(width, height));
+        view.zoom * 0.42 * Math.max(Math.min(band, height), 0.62 * Math.max(band, height));
       // the last scroll step: shrink and fly onto the galaxy's core, then fade into it
       const go = moving && satellite.on ? handoff(p * (keys.length - 1), keys.length - 1) : 0;
       const el = ctx.canvas;
       const box = el.getBoundingClientRect();
       const r = rest + (SMALL - rest) * go;
-      const cx = width / 2 + (satellite.x - box.left - width / 2) * go;
+      const cx = width * gx + (satellite.x - box.left - width * gx) * go;
       const cy = height * view.rise + (satellite.y - box.top - height * view.rise) * go;
       const gone = Math.min(1, Math.max(0, (go - 0.8) / 0.2));
       const opacity = String(1 - gone);
@@ -237,11 +290,12 @@ export function Globe({
       const fade = 1 - go;
       const step = steps[stop];
       const focus = moving && step && "region" in step ? step.region : -1; // -1: everything lit
-      const country = moving && step?.kind === "country" ? step.code : "";
+      const country = moving && step?.kind === "country" ? step.code : hovered || chosen;
       const lit = (lifted: { x: number; y: number; z: number }) =>
         lifted.z >= 0 || lifted.x * lifted.x + lifted.y * lifted.y > 1; // in front, or beside the limb
 
       ctx.clearRect(0, 0, width, height);
+      sky?.draw(view, cx, cy, now, calm);
       // a soft rim around the black body: a wide faint halo under a tighter one, so it fades out gently
       for (const [reach, alpha] of [
         [4, 0.06],
@@ -329,6 +383,8 @@ export function Globe({
 
       ctx.lineWidth = 1.2;
       const home = { lon: JAKARTA[0], lat: JAKARTA[1], region: -1, code: "ID" };
+      let label: { x: number; y: number } | undefined;
+      spots = [];
       for (const [i, pin] of [home, ...pins].entries()) {
         const q = orthographic(pin.lon, pin.lat, view);
         if (q.z <= 0) continue;
@@ -336,6 +392,8 @@ export function Globe({
         const y = cy + q.y * r;
         const on = focus === -1 || pin.region === -1 || pin.region === focus;
         const current = pin.code === country;
+        if (pin.region !== -1) spots.push({ x, y, code: pin.code });
+        if (current && !flight) label = { x, y };
         stamp(x, y, current ? 24 : on ? 12 : 6, gold, (on ? 0.6 : 0.25) * fade);
         ctx.globalAlpha = (on ? 1 : 0.5) * fade;
         ctx.fillStyle = pin.region === -1 ? gold : white;
@@ -349,8 +407,20 @@ export function Globe({
         ctx.arc(x, y, 3 + wave * 14, 0, Math.PI * 2);
         ctx.stroke();
       }
-      ctx.globalAlpha = 1;
       ctx.globalCompositeOperation = "source-over";
+      if (label) {
+        const name = PPI.find((c) => c.code === country)?.name ?? country;
+        ctx.font = font;
+        ctx.textAlign = "center";
+        const half = ctx.measureText(name).width / 2 + 4; // kept inside the canvas near its edges
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = white;
+        ctx.shadowColor = black;
+        ctx.shadowBlur = 6;
+        ctx.fillText(name, Math.min(width - half, Math.max(half, label.x)), label.y - 18);
+        ctx.shadowBlur = 0;
+      }
+      ctx.globalAlpha = 1;
     }
 
     function frame(now: number) {
@@ -369,24 +439,60 @@ export function Globe({
       const dpr = Math.min(devicePixelRatio, 1.75);
       width = canvas.clientWidth;
       height = canvas.clientHeight;
+      const layout = getComputedStyle(canvas); // read again: a breakpoint may have changed them
+      gx = Number(layout.getPropertyValue("--globe-x")) || 0.5;
+      half = layout.getPropertyValue("--globe-half").trim() === "1";
+      const rest = half ? HALF : OVERVIEW;
+      sky?.layout(rest, width * gx, height * rest.rise, width, height);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       if (!raf) draw(performance.now());
     }
+    /** The nearest pin within 20 px of the pointer (pins sit close on a small globe), or "" over empty sea. */
+    function near(e: PointerEvent) {
+      let code = "";
+      let best = 20;
+      for (const spot of spots) {
+        const d = Math.hypot(spot.x - e.offsetX, spot.y - e.offsetY);
+        if (d < best) [code, best] = [spot.code, d];
+      }
+      return code;
+    }
+    function redraw() {
+      if (!raf) draw(performance.now()); // reduced motion: no frame loop to show the change
+    }
     function onDown(e: PointerEvent) {
-      if (e.pointerType !== "mouse" || still.matches) return;
+      Object.assign(tap, { x: e.clientX, y: e.clientY });
+      // Home scrolls by touch, so only the mouse turns it there; the sign-in globe turns by touch too
+      if ((flight && e.pointerType !== "mouse") || still.matches) return;
       Object.assign(drag, { on: true, x: e.clientX, y: e.clientY });
       canvas?.setPointerCapture(e.pointerId);
     }
     function onMove(e: PointerEvent) {
-      if (!drag.on) return;
+      if (!drag.on) {
+        const code = flight || e.pointerType !== "mouse" ? "" : near(e);
+        if (code !== hovered) {
+          hovered = code;
+          redraw();
+        }
+        return;
+      }
       drag.lon -= ((e.clientX - drag.x) * 0.25) / zoomNow;
       drag.lat += ((e.clientY - drag.y) * 0.25) / zoomNow;
       Object.assign(drag, { x: e.clientX, y: e.clientY });
     }
-    function onUp() {
+    function onUp(e: PointerEvent) {
       drag.on = false;
+      // a click or tap, not a drag: fly to the pin under it, or out to the whole region on empty sea
+      if (flight || Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 6) return;
+      picked = near(e);
+      redraw();
+    }
+    function onLeave() {
+      if (!hovered) return;
+      hovered = "";
+      redraw();
     }
     function onMotionChange() {
       stop();
@@ -413,10 +519,9 @@ export function Globe({
       if (visible) start();
       else {
         stop();
-        // scrolled past the story: the globe is the core's white dot now; above it: not yet
+        // scrolled past the story: the globe is the star's white dot now; above it: not yet
         const past = flight && !still.matches && section.getBoundingClientRect().top < 0;
         satellite.handoff = past ? 1 : 0;
-        satellite.universe = !flight || still.matches || past ? 1 : 0;
       }
     });
     watcher.observe(canvas);
@@ -424,13 +529,14 @@ export function Globe({
     canvas.addEventListener("pointermove", onMove);
     canvas.addEventListener("pointerup", onUp);
     canvas.addEventListener("pointercancel", onUp);
+    canvas.addEventListener("pointerleave", onLeave);
     still.addEventListener("change", onMotionChange);
     void load();
     start();
     return () => {
       stop();
       satellite.handoff = 0;
-      satellite.universe = 1;
+      satellite.view = null;
       canvas.style.removeProperty("opacity");
       resizer.disconnect();
       watcher.disconnect();
@@ -438,6 +544,7 @@ export function Globe({
       canvas.removeEventListener("pointermove", onMove);
       canvas.removeEventListener("pointerup", onUp);
       canvas.removeEventListener("pointercancel", onUp);
+      canvas.removeEventListener("pointerleave", onLeave);
       still.removeEventListener("change", onMotionChange);
     };
   }, [flight, codes]);

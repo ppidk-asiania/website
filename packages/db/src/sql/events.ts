@@ -18,6 +18,7 @@ import {
   registrationId,
   toPublicEvent,
   type EventEntity,
+  type EventReader,
   type AttendanceMode,
   type EventFee,
   type EventImage,
@@ -256,6 +257,34 @@ export function createSqlEventReader(db: Database) {
 }
 
 export type SqlEventReader = ReturnType<typeof createSqlEventReader>;
+
+/** The gateway's `EventReader`: live published events only, paged by slug (unique, so a stable cursor). */
+export function createSqlGatewayEventReader(db: Database, now: () => Date): EventReader {
+  const store = createSqlEventStore(db);
+  return {
+    async listPublished({ chapterId, updatedSince, cursor, limit }) {
+      let query = db.collection("events").where("published", "==", true);
+      if (chapterId !== undefined) query = query.where("chapterId", "==", chapterId);
+      if (updatedSince !== undefined) query = query.where("updatedAt", ">", updatedSince);
+      query = query.orderBy("slug");
+      if (cursor !== undefined) query = query.startAfter(cursor);
+      const found = (await query.limit(limit + 1).get()).docs.map((doc) =>
+        toEvent(doc.id, doc.data()),
+      );
+      const last = found.length > limit ? found[limit - 1] : undefined;
+      // shortcut: deleted or scheduled events are dropped after the query, so a page can hold fewer than `limit`; filter in SQL if that gets common.
+      return {
+        items: found.slice(0, limit).filter((e) => isLive(e, now())),
+        nextCursor: last?.slug ?? null,
+      };
+    },
+    async findById(id) {
+      if (!safeId.safeParse(id).success) return null;
+      const event = await store.get(id);
+      return event && isLive(event, now()) ? event : null;
+    },
+  };
+}
 
 const paymentSnapshot = (doc: { get(field: string): unknown }): Snapshot => ({
   status: doc.get("status") as string,

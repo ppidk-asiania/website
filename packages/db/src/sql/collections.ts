@@ -1,5 +1,6 @@
 export const COLLECTIONS = [
   "accountEmails",
+  "apiKeys",
   "applicationRevisions",
   "applications",
   "appointments",
@@ -16,6 +17,7 @@ export const COLLECTIONS = [
   "content",
   "contentSlugs",
   "eventCounters",
+  "eventFeeds",
   "eventRegistrations",
   "eventSlugs",
   "events",

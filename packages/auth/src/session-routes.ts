@@ -44,6 +44,11 @@ export function createSessionRoutes(options: {
   /** Sign-in methods (web only): without them POST refuses every body. */
   signIn?: SignIn | undefined;
   onSignIn?: ((identity: VerifiedIdentity) => Promise<void>) | undefined;
+  /**
+   * Daily attempts per address, which a changing IP cannot reset: password guesses, and apart from
+   * them the e-mails sent (sign-up, reset request), so used-up guesses never block a reset link.
+   */
+  withinLimit?: ((email: string, kind: "password" | "mail") => Promise<boolean>) | undefined;
 }) {
   const maxAgeSeconds = options.maxAgeHours * 3600;
   const domain = options.cookieDomain;
@@ -71,6 +76,10 @@ export function createSessionRoutes(options: {
       const signIn = options.signIn;
       if (!parsed.success || !signIn) return jsonError("invalid_input");
       const body = parsed.data;
+      if ("email" in body && options.withinLimit) {
+        const kind = body.method === "password" ? "password" : "mail";
+        if (!(await options.withinLimit(body.email, kind))) return jsonError("rate_limited");
+      }
       switch (body.method) {
         case "google": {
           const uid = await signIn.google(body.credential).catch(() => null);
@@ -80,10 +89,10 @@ export function createSessionRoutes(options: {
           const uid = await signIn.password(body.email, body.password);
           return uid ? start(uid, "password") : jsonError("unauthenticated");
         }
-        case "signup": {
-          const uid = await signIn.signUp(body.email, body.password);
-          return uid ? start(uid, "password") : jsonError("conflict");
-        }
+        // Same answer and no session either way: sign-up cannot tell who has an account.
+        case "signup":
+          await signIn.signUp(body.email, body.password);
+          return new Response(null, noContent);
         case "reset-request":
           await signIn.requestPasswordReset(body.email);
           return new Response(null, noContent);

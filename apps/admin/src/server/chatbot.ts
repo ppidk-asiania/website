@@ -3,6 +3,7 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import type { Conversation, SqlConversationStore } from "@website/db/sql";
 import { normalizeUniversityName } from "@website/domain/members";
+import { PUBLIC_NAME } from "@website/domain/shared";
 import { readBodyLimited } from "@website/security";
 import { safeText } from "@website/security/validation";
 
@@ -32,7 +33,7 @@ export interface ChatbotDeps {
 }
 
 const MENU = [
-  "Menu PPIDK Asia dan Oseania:",
+  `Menu ${PUBLIC_NAME.short}:`,
   "• daftar: buat akun anggota / create a member account",
   "• oprec: lowongan pengurus yang dibuka / open recruitments",
   "• bantuan: bantuan / help",

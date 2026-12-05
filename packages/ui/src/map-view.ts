@@ -7,34 +7,67 @@ export interface MapView {
   readonly h: number;
 }
 
+/** Where a map starts (`focus`), how far its centre may wander (`bounds`) and how far it zooms. */
+export interface MapFrame {
+  readonly focus: MapView;
+  readonly bounds: MapView;
+  readonly maxZoom: number;
+}
+
+export const COUNTRY_FRAME: MapFrame = { focus: MAP_FOCUS, bounds: MAP_BOUNDS, maxZoom: 8 };
+
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
-function keepOverMap(view: MapView): MapView {
-  const cx = clamp(view.x + view.w / 2, MAP_BOUNDS.x, MAP_BOUNDS.x + MAP_BOUNDS.w);
-  const cy = clamp(view.y + view.h / 2, MAP_BOUNDS.y, MAP_BOUNDS.y + MAP_BOUNDS.h);
+function keepOverMap(view: MapView, { bounds }: MapFrame): MapView {
+  const cx = clamp(view.x + view.w / 2, bounds.x, bounds.x + bounds.w);
+  const cy = clamp(view.y + view.h / 2, bounds.y, bounds.y + bounds.h);
   return { ...view, x: cx - view.w / 2, y: cy - view.h / 2 };
 }
 
-export function zoomView(view: MapView, factor: number, px: number, py: number): MapView {
-  const w = clamp(view.w / factor, Math.min(MAP_FOCUS.w / 8, view.w), MAP_FOCUS.w);
+export function zoomView(
+  view: MapView,
+  factor: number,
+  px: number,
+  py: number,
+  frame: MapFrame = COUNTRY_FRAME,
+): MapView {
+  const { focus } = frame;
+  const w = clamp(view.w / factor, Math.min(focus.w / frame.maxZoom, view.w), focus.w);
   const scale = w / view.w;
-  return keepOverMap({
-    x: px - (px - view.x) * scale,
-    y: py - (py - view.y) * scale,
-    w,
-    h: (w * MAP_FOCUS.h) / MAP_FOCUS.w,
-  });
+  return keepOverMap(
+    {
+      x: px - (px - view.x) * scale,
+      y: py - (py - view.y) * scale,
+      w,
+      h: (w * focus.h) / focus.w,
+    },
+    frame,
+  );
 }
 
-export function panView(view: MapView, dx: number, dy: number): MapView {
-  return keepOverMap({ ...view, x: view.x + dx, y: view.y + dy });
+export function panView(
+  view: MapView,
+  dx: number,
+  dy: number,
+  frame: MapFrame = COUNTRY_FRAME,
+): MapView {
+  return keepOverMap({ ...view, x: view.x + dx, y: view.y + dy }, frame);
 }
 
-export function fitView(box: { x: number; y: number; width: number; height: number }): MapView {
-  const fill = Math.max(box.width, (box.height * MAP_FOCUS.w) / MAP_FOCUS.h) / 0.7;
-  const w = Math.min(fill, MAP_FOCUS.w);
-  const h = (w * MAP_FOCUS.h) / MAP_FOCUS.w;
-  return keepOverMap({ x: box.x + box.width / 2 - w / 2, y: box.y + box.height / 2 - h / 2, w, h });
+/** The view in which `box` fills `share` of the map (50% by default). */
+export function fitView(
+  box: { x: number; y: number; width: number; height: number },
+  frame: MapFrame = COUNTRY_FRAME,
+  share = 0.5,
+): MapView {
+  const { focus } = frame;
+  const fill = Math.max(box.width, (box.height * focus.w) / focus.h) / share;
+  const w = Math.min(fill, focus.w);
+  const h = (w * focus.h) / focus.w;
+  return keepOverMap(
+    { x: box.x + box.width / 2 - w / 2, y: box.y + box.height / 2 - h / 2, w, h },
+    frame,
+  );
 }
 
 export function countryBox(

@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { PageHero } from "@/components/page-hero";
@@ -6,12 +5,12 @@ import { FilterBar, FilterChoice, FilterSearch, ListPage } from "@/components/li
 import { SitePager } from "@/components/site-pager";
 import { CardsSkeleton } from "@/components/site-skeleton";
 import { DICTIONARIES, LANG_COOKIE, languageFrom } from "@/i18n/dictionaries";
-import { Localized } from "@/i18n/localized";
+import { Localized, pageMetadata } from "@/i18n/localized";
 import { countryName } from "@/lib/country-names";
 import { pageOfUniversities } from "@/lib/university-query";
 import { universityDirectory } from "@/server/universities-directory";
 
-export const metadata: Metadata = { title: "Universitas · Universities" };
+export const generateMetadata = () => pageMetadata("universities");
 
 const first = (value: string | string[] | undefined) =>
   (Array.isArray(value) ? value[0] : value) ?? "";

@@ -38,9 +38,13 @@ const input = {
   majors: ["Civil Engineering"],
   yearOfEntry: 2025,
   estimatedGraduationYear: 2027,
-  addressAbroad: { line1: "1-2-3 Sakyo-ku", city: "Kyoto", countryCode: "JP" },
+  addressAbroad: {
+    line1: "1-2-3 Sakyo-ku",
+    city: "Kyoto",
+    stateOrProvince: "Kyoto",
+    countryCode: "JP",
+  },
   addressIndonesia: { line1: "Jl. Merdeka No. 10", city: "Kota Bandung", province: "Jawa Barat" },
-  whatsappNumber: "+6281111111111",
   emergencyContact: { phone: "+6281222222222" },
   timezone: "Asia/Tokyo",
   consent: { privacyPolicyVersion: PRIVACY_POLICY_VERSION, accepted: true },
@@ -69,7 +73,7 @@ beforeEach(async () => {
   await own().save(siti, { version: null, profile: input });
   await own().save(budi, {
     version: null,
-    profile: { ...input, fullName: "Budi", whatsappNumber: "+6281333333333" },
+    profile: { ...input, fullName: "Budi" },
   });
 });
 
@@ -186,7 +190,7 @@ describe("linking by message", () => {
       reason: "invalid",
     });
     expect(codeDocs()).toEqual([]);
-    expect(profileOf("siti")["whatsappNumber"]).toBe("+6281111111111");
+    expect(profileOf("siti")["whatsappNumber"] ?? null).toBeNull();
     expect(await store.linkWhatsapp(hash("ZZZZ2222"), NUMBER, now)).toEqual({
       ok: false,
       reason: "invalid",
@@ -202,19 +206,15 @@ describe("linking by message", () => {
     ).toBe(1);
   });
 
-  it("refuses a number already verified on another account, but not one only typed there", async () => {
+  it("refuses a number already verified on another account", async () => {
     await store.linkWhatsapp(hash(await issue("budi", 3)), NUMBER, now);
     const code = await issue("siti", 0);
     expect(await store.linkWhatsapp(hash(code), NUMBER, now)).toEqual({
       ok: false,
       reason: "taken",
     });
-    expect(profileOf("siti")["whatsappNumber"]).toBe("+6281111111111");
+    expect(profileOf("siti")["whatsappNumber"] ?? null).toBeNull();
     expect(codeDocs()).toEqual([]);
-    // Siti's typed number is not verified, so Budi can verify it.
-    expect(
-      await store.linkWhatsapp(hash(await issue("budi", 7)), "+6281111111111", now),
-    ).toMatchObject({ ok: true });
   });
 
   it("re-linking the same account to its own number is allowed", async () => {
@@ -225,20 +225,18 @@ describe("linking by message", () => {
     });
   });
 
-  it("typing a number by hand clears the verification; saving the same number keeps it", async () => {
+  it("saving the profile keeps the verified number", async () => {
     await store.linkWhatsapp(hash(await issue("siti", 0)), NUMBER, now);
     const verified = (await store.findByUserId("siti"))!;
     await own().save(siti, {
       version: verified.version,
-      profile: { ...input, whatsappNumber: NUMBER, timezone: "Asia/Seoul" },
+      profile: { ...input, timezone: "Asia/Seoul" },
     });
-    expect((await store.findByUserId("siti"))?.whatsappVerifiedAt).toEqual(now);
-    const kept = (await store.findByUserId("siti"))!;
-    await own().save(siti, {
-      version: kept.version,
-      profile: { ...input, whatsappNumber: "+6281555555555" },
+    expect(await store.findByUserId("siti")).toMatchObject({
+      whatsappNumber: NUMBER,
+      whatsappVerifiedAt: now,
+      timezone: "Asia/Seoul",
     });
-    expect((await store.findByUserId("siti"))?.whatsappVerifiedAt).toBeNull();
   });
 });
 
@@ -322,7 +320,7 @@ describe("POST /webhooks/waha message event", () => {
     await send({ id: "m5", from: "6285550001111@c.us", fromMe: true, body: `/asiania ${code}` });
     await send({ id: "m6", from: "6285550001111@c.us", body: "hello" });
     await send({ from: "6285550001111@c.us", body: `/asiania ${code}` });
-    expect(profileOf("siti")["whatsappNumber"]).toBe("+6281111111111");
+    expect(profileOf("siti")["whatsappNumber"] ?? null).toBeNull();
     expect(replies).toEqual([]);
     expect(errors).toEqual(["whatsapp link: sender not resolved"]);
   });
@@ -346,7 +344,7 @@ describe("POST /webhooks/waha message event", () => {
     const other = await issue("budi", 9);
     await send({ id: "a5", from: "6285550001111@c.us", body: `/asiania ${other}` });
     expect(replies[2]?.text).toContain("akun lain");
-    expect(profileOf("budi")["whatsappNumber"]).toBe("+6281333333333");
+    expect(profileOf("budi")["whatsappNumber"] ?? null).toBeNull();
     for (const reply of replies) expect(reply.text).not.toMatch(/[A-Z2-9]{8}/);
   });
 });

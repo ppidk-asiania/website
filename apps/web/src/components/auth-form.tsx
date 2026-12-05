@@ -1,8 +1,9 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import {
+  createContext,
+  useContext,
   useEffect,
   useEffectEvent,
   useId,
@@ -13,44 +14,58 @@ import {
   type ReactNode,
 } from "react";
 import { continueWithGoogle, renderGoogleButton, signInWithPasskey } from "@/lib/auth-client";
-import { authErrorMessage } from "@/lib/auth-errors";
+import type { Dictionary } from "@/i18n/dictionaries";
+import { authErrorKey, type AuthErrorKey } from "@/lib/auth-errors";
 import {
   readSignInMethod,
   rememberSignInMethod,
   type SignInMethod,
 } from "@/lib/remembered-account";
+import { Globe } from "@/components/globe";
 import { COUNTRIES } from "@/lib/ppi-countries";
+import { loadDraft } from "@/lib/signup-draft";
 
 export const formClass = "ui-form";
 
+const PPI_CODES = COUNTRIES.map((country) => country.code); // one array for good: the globe redraws when it changes
+
+type AuthText = Dictionary["auth"];
+/** `AuthCard` provides it; Get Started has its own page and provides it around the sign-up form. */
+export const AuthTextContext = createContext<AuthText | null>(null);
+
+/** The sign-in words in the visitor's language; the page passes them once to `AuthCard`. */
+export function useAuthText(): AuthText {
+  const text = useContext(AuthTextContext);
+  if (!text) throw new Error("useAuthText must be used inside AuthCard");
+  return text;
+}
+
+/**
+ * The globe of every sign-in screen (and Get started's sign-up): flights from Jakarta to every PPI country
+ * under the night sky; click or tap a country to fly to it. A section because the globe looks for one around it.
+ */
+export function AuthArt() {
+  return (
+    <section className="auth-art" aria-hidden="true">
+      <Globe codes={PPI_CODES} />
+    </section>
+  );
+}
+
 /** The page of every sign-in screen: logo, content and legal links, no site header or footer (globals.css). */
-export function AuthCard(props: { title?: string; subtitle?: string; children: ReactNode }) {
-  const [shown, setShown] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setShown((i) => (i + 1) % COUNTRIES.length), 5000);
-    return () => clearInterval(id);
-  }, []);
+export function AuthCard(props: {
+  text: AuthText;
+  title?: string;
+  subtitle?: string;
+  children: ReactNode;
+}) {
   return (
     <main className="auth-page">
-      {/* Phones only: the home page's country photos, fading from one to the next every 5 s. */}
-      <div className="auth-art" aria-hidden="true">
-        {COUNTRIES.map((country, i) => (
-          <Image
-            key={country.mapNo}
-            className="auth-art__photo"
-            data-shown={i === shown || undefined}
-            src={`/home/${country.mapNo}.png`}
-            alt=""
-            width={800}
-            height={600}
-            sizes="100vw"
-          />
-        ))}
-      </div>
+      <AuthArt />
       <div className="auth-card">
         <a href="/" className="auth-logo">
           {/* eslint-disable-next-line @next/next/no-img-element -- same static file as the site header logo */}
-          <img src="/logo.webp" alt="PPIDK Asia dan Oseania" width={3286} height={1024} />
+          <img src="/logo.webp" alt="PPIDK Asiania" width={3286} height={1024} />
         </a>
         {props.title && (
           <div className="auth-card__head">
@@ -58,10 +73,10 @@ export function AuthCard(props: { title?: string; subtitle?: string; children: R
             <p>{props.subtitle}</p>
           </div>
         )}
-        {props.children}
+        <AuthTextContext value={props.text}>{props.children}</AuthTextContext>
         <p className="auth-footer auth-legal">
-          <Link href="/privacy">Privacy Policy</Link>
-          <Link href="/terms">Terms of Use</Link>
+          <Link href="/privacy">{props.text.privacy}</Link>
+          <Link href="/terms">{props.text.terms}</Link>
         </p>
       </div>
     </main>
@@ -70,11 +85,12 @@ export function AuthCard(props: { title?: string; subtitle?: string; children: R
 
 /** "Continue with email" button that reveals the email form in its place. */
 export function EmailOption(props: { children: ReactNode }) {
+  const t = useAuthText();
   const [open, setOpen] = useState(false);
   if (open) return props.children;
   return (
     <Button type="button" busy={false} onClick={() => setOpen(true)}>
-      Continue with email
+      {t.continueEmail}
       <LastUsed method="email" />
     </Button>
   );
@@ -87,6 +103,7 @@ export function Field(props: {
   autoComplete: string;
   aside?: ReactNode;
 }) {
+  const t = useAuthText();
   const id = useId();
   const [shown, setShown] = useState(false);
   const isPassword = props.type === "password";
@@ -112,7 +129,7 @@ export function Field(props: {
             aria-controls={id}
             onClick={() => setShown(!shown)}
           >
-            {shown ? "Hide" : "Show"}
+            {shown ? t.hide : t.show}
           </button>
         )}
       </div>
@@ -159,12 +176,14 @@ const noSubscribe = () => () => {};
 
 /** "Last used" on the button this browser last signed in with; nothing on the server render. */
 function LastUsed(props: { method: SignInMethod }) {
+  const t = useAuthText();
   const last = useSyncExternalStore(noSubscribe, readSignInMethod, () => null);
-  return last === props.method ? <span className="auth-badge">Last used</span> : null;
+  return last === props.method ? <span className="auth-badge">{t.lastUsed}</span> : null;
 }
 
 /** `method` is remembered after a successful sign-in, for the "Last used" badge. */
 export function useAuthAction(next: string | null = null, method?: SignInMethod) {
+  const t = useAuthText();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const go: Navigate = (path) => {
@@ -174,7 +193,9 @@ export function useAuthAction(next: string | null = null, method?: SignInMethod)
   };
   async function run(
     action: () => Promise<void>,
-    onSuccess: (go: Navigate) => void = () => go(next ?? "/settings/account"),
+    onSuccess: (go: Navigate) => void = () =>
+      // a new member lands on the Profile page, where the Get Started answers become their profile
+      go(next ?? (loadDraft() ? "/settings/profile" : "/settings/account")),
   ) {
     setBusy(true);
     setError("");
@@ -183,7 +204,7 @@ export function useAuthAction(next: string | null = null, method?: SignInMethod)
       if (method) rememberSignInMethod(method);
       onSuccess(go);
     } catch (e) {
-      setError(authErrorMessage(e));
+      setError(t.errors[authErrorKey(e)]);
     } finally {
       setBusy(false);
     }
@@ -241,12 +262,13 @@ function FingerprintIcon() {
 }
 
 export function PasskeyButton(props: { next?: string | null }) {
+  const t = useAuthText();
   const { busy, error, run } = useAuthAction(props.next ?? null, "passkey");
   return (
     <>
       <Button type="button" outline busy={busy} onClick={() => void run(signInWithPasskey)}>
         <FingerprintIcon />
-        Continue with passkey
+        {t.continuePasskey}
         <LastUsed method="passkey" />
       </Button>
       <Message text={error} />
@@ -259,8 +281,9 @@ export function PasskeyButton(props: { next?: string | null }) {
  * invisibly over one drawn like the others; it hands back an ID token for the server.
  */
 export function GoogleButton(props: { next?: string | null }) {
+  const t = useAuthText();
   const { busy, error, run } = useAuthAction(props.next ?? null, "google");
-  const [unavailable, setUnavailable] = useState("");
+  const [unavailable, setUnavailable] = useState<AuthErrorKey | null>(null);
   const slot = useRef<HTMLDivElement>(null);
   const onCredential = useEffectEvent((credential: string) => {
     void run(() => continueWithGoogle(credential));
@@ -268,7 +291,7 @@ export function GoogleButton(props: { next?: string | null }) {
   useEffect(() => {
     if (!slot.current) return;
     renderGoogleButton(slot.current, (credential) => onCredential(credential)).catch((e: unknown) =>
-      setUnavailable(authErrorMessage(e)),
+      setUnavailable(authErrorKey(e)),
     );
   }, []);
   return (
@@ -276,12 +299,12 @@ export function GoogleButton(props: { next?: string | null }) {
       <div className="auth-google" aria-busy={busy}>
         <span className="ui-button" data-variant="outline" aria-hidden="true">
           <GoogleLogo />
-          Continue with Google
+          {t.continueGoogle}
           <LastUsed method="google" />
         </span>
         <div ref={slot} className="auth-google__slot" />
       </div>
-      <Message text={error || unavailable} />
+      <Message text={error || (unavailable ? t.errors[unavailable] : "")} />
     </>
   );
 }

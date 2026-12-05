@@ -1,16 +1,22 @@
-import type { Metadata } from "next";
+import { Suspense } from "react";
 import { AuthCard } from "@/components/auth-form";
+import { GuestOnly } from "@/components/guest-only";
+import { authMetadata, Localized } from "@/i18n/localized";
 import { ForgotPasswordForm } from "./forgot-password-form";
 
-export const metadata: Metadata = { title: "Reset your password", robots: { index: false } };
+export const generateMetadata = () => authMetadata("resetTitle");
 
 export default function ForgotPasswordPage() {
+  const form = <ForgotPasswordForm />;
   return (
-    <AuthCard
-      title="Reset your password"
-      subtitle="Enter your email and we will send you a link to choose a new password."
-    >
-      <ForgotPasswordForm />
-    </AuthCard>
+    <Localized
+      render={(t) => (
+        <AuthCard text={t.auth} title={t.auth.resetTitle} subtitle={t.auth.resetSubtitle}>
+          <Suspense fallback={form}>
+            <GuestOnly>{form}</GuestOnly>
+          </Suspense>
+        </AuthCard>
+      )}
+    />
   );
 }

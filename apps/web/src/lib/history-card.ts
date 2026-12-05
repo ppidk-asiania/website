@@ -1,5 +1,5 @@
 /** Distance of the front picture when History pins, and the distance between two pictures in a row; a picture's size is 1 / its distance. */
-export const HISTORY_START = 8.47;
+export const HISTORY_START = 9.6; // far enough that the first picture is still invisible (opacity 0) when History pins
 export const HISTORY_GAP = 2.78;
 
 export const clamp = (value: number) => Math.min(1, Math.max(0, value));
@@ -15,7 +15,7 @@ export function historyCard(z: number, zoom = 1) {
   return {
     size,
     centre: 0.98 * size,
-    opacity: clamp((size - 0.105) / 0.055),
+    opacity: clamp(((z > 0 ? 1 / z : Infinity) - 0.105) / 0.055), // by distance, not size, so `zoom` does not make a far picture visible
     gone: size < 0.09 || size >= 1.06,
   };
 }

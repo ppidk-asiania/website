@@ -110,7 +110,10 @@ describe("opportunities board (N6.1)", () => {
     await reader.countClick(id);
     await reader.countClick(id);
     expect(fake.docs.get(`opportunityClicks/${id}`)).toEqual({ count: 2 });
-    expect((await createSqlOpportunityStore(db()).clickCounts([id])).get(id)).toBe(2);
+    fake.getAll.mockClear();
+    const counts = await createSqlOpportunityStore(db()).clickCounts([id, "never-clicked"]);
+    expect(counts).toEqual(new Map([[id, 2]]));
+    expect(fake.getAll).toHaveBeenCalledTimes(1);
   });
 
   it("the mentorship form is a global setting and must be an account form", async () => {

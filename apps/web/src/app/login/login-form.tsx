@@ -12,9 +12,11 @@ import {
   Message,
   PasskeyButton,
   useAuthAction,
+  useAuthText,
 } from "@/components/auth-form";
 
 export function LoginForm({ next }: { next: string | null }) {
+  const t = useAuthText();
   const email = useAuthAction(next, "email");
   return (
     <>
@@ -29,21 +31,21 @@ export function LoginForm({ next }: { next: string | null }) {
               void email.run(() => signInWithEmail(v["email"] ?? "", v["password"] ?? ""));
             }}
           >
-            <Field label="Email" name="email" type="email" autoComplete="username webauthn" />
+            <Field label={t.email} name="email" type="email" autoComplete="username webauthn" />
             <Field
-              label="Password"
+              label={t.password}
               name="password"
               type="password"
               autoComplete="current-password"
-              aside={<Link href="/forgot-password">Forgot password?</Link>}
+              aside={<Link href="/forgot-password">{t.forgot}</Link>}
             />
             <Message text={email.error} />
-            <Button busy={email.busy}>Sign in</Button>
+            <Button busy={email.busy}>{t.signIn}</Button>
           </form>
         </EmailOption>
       </div>
       <p className="auth-footer">
-        No account? <Link href="/signup">Create one</Link>
+        {t.noAccount} <Link href="/get-started">{t.getStarted}</Link>
       </p>
     </>
   );

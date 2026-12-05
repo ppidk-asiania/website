@@ -22,7 +22,7 @@ import {
   trackLinks,
   type Campaign,
 } from "@website/domain/newsletter";
-import { RuleViolationError } from "@website/domain/shared";
+import { RuleViolationError, PUBLIC_NAME } from "@website/domain/shared";
 import { can } from "@website/permissions";
 import { htmlToText, sanitizeRichText } from "@website/security/html";
 import { safeId } from "@website/security/validation";
@@ -101,8 +101,8 @@ export function campaignMessage(
 
 function optInMessage(to: string, link: string): Message {
   const body =
-    "PPIDK Asia dan Oseania menambahkan alamat ini ke newsletter kami. Buka tautan di bawah untuk " +
-    "mengonfirmasi. / PPIDK Asia dan Oseania added this address to our newsletter. Open the link " +
+    `${PUBLIC_NAME.short} menambahkan alamat ini ke newsletter kami. Buka tautan di bawah untuk ` +
+    `mengonfirmasi. / ${PUBLIC_NAME.short} added this address to our newsletter. Open the link ` +
     "below to confirm.";
   const ignore =
     "Abaikan e-mail ini jika Anda tidak ingin berlangganan. / Ignore this e-mail if you do not " +

@@ -5,6 +5,7 @@ import {
   toPublicChapter,
   type Chapter,
   type ChapterRisk,
+  type EventFeedType,
   type PublicChapter,
   type SocialLink,
 } from "@website/domain/organizations";
@@ -38,6 +39,8 @@ function toChapter(id: string, data: Record<string, unknown>): Chapter {
     memberCount: (data["memberCount"] as number | undefined) ?? 0,
     conditions: (data["conditions"] as string[] | undefined) ?? [],
     risk: (data["risk"] as ChapterRisk | undefined) ?? "none",
+    eventsFeedUrl: (data["eventsFeedUrl"] as string | null | undefined) ?? null,
+    eventsFeedType: (data["eventsFeedType"] as EventFeedType | undefined) ?? "ics",
     version: data["version"] as number,
     createdAt: toDate(data["createdAt"]) as Date,
     updatedAt: toDate(data["updatedAt"]) as Date,
@@ -70,6 +73,8 @@ export function chapterSnapshot(c: ChapterFields): Snapshot {
     memberCount: c.memberCount,
     conditions: [...c.conditions],
     risk: c.risk,
+    eventsFeedUrl: c.eventsFeedUrl,
+    eventsFeedType: c.eventsFeedType,
   };
 }
 

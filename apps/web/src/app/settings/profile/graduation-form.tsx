@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { setGraduationAction } from "./actions";
 
+/** The graduation row of the Studies card. */
 export function GraduationForm(props: {
   t: Dictionary["profile"];
   version: number;
@@ -29,34 +30,42 @@ export function GraduationForm(props: {
   };
 
   return (
-    <div className="ui-form">
-      <label className="ui-field">
-        {t.graduationDate}
+    <div className="site-profile-row">
+      <label htmlFor="profile-graduatedOn">{t.graduationDate}</label>
+      <div className="site-profile-stack">
         <input
+          id="profile-graduatedOn"
           className="ui-input"
           type="date"
           value={date}
           onChange={(e) => setDate(e.target.value)}
         />
-      </label>
-      <button
-        className="ui-button"
-        type="button"
-        disabled={busy || !date}
-        onClick={() => void send(date)}
-      >
-        {t.graduationMark}
-      </button>
-      {props.graduatedOn && (
-        <button className="ui-button" type="button" disabled={busy} onClick={() => void send(null)}>
-          {t.graduationCancel}
-        </button>
-      )}
-      {message && (
-        <p role="alert" className="ui-message">
-          {message}
-        </p>
-      )}
+        <div className="site-profile-buttons">
+          <button
+            className="ui-button"
+            type="button"
+            disabled={busy || !date}
+            onClick={() => void send(date)}
+          >
+            {t.graduationMark}
+          </button>
+          {props.graduatedOn && (
+            <button
+              className="ui-button"
+              type="button"
+              disabled={busy}
+              onClick={() => void send(null)}
+            >
+              {t.graduationCancel}
+            </button>
+          )}
+        </div>
+        {message && (
+          <p role="alert" className="ui-message">
+            {message}
+          </p>
+        )}
+      </div>
     </div>
   );
 }

@@ -247,6 +247,15 @@ describe("per-IP rate limiting", () => {
     expect(clientIp(new Headers({ "x-forwarded-for": " 2.2.2.2 , 3.3.3.3" }))).toBe("2.2.2.2");
     expect(clientIp(new Headers())).toBe("unknown");
   });
+
+  it("prefers Passenger's client address, which a client cannot send (Passenger refuses such requests)", () => {
+    const headers = new Headers({
+      "!~Passenger-Client-Address": "9.9.9.9",
+      "x-real-ip": "1.1.1.1",
+      "x-forwarded-for": "2.2.2.2",
+    });
+    expect(clientIp(headers)).toBe("9.9.9.9");
+  });
 });
 
 describe("caching of private responses", () => {

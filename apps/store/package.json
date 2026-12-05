@@ -15,16 +15,13 @@
     "@website/config": "workspace:*",
     "@website/db": "workspace:*",
     "@website/domain": "workspace:*",
-    "@website/email": "workspace:*",
     "@website/observability": "workspace:*",
-    "@website/permissions": "workspace:*",
     "@website/security": "workspace:*",
     "@website/ui": "workspace:*",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
-    "server-only": "0.0.1",
-    "zod": "4.6.7"
+    "server-only": "0.0.1"
   },
   "devDependencies": {
     "@types/node": "24.19.1",

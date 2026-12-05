@@ -1,4 +1,4 @@
-/** The PPI national associations of the region: home slider, sign-in photos and the home globe. */
+/** The PPI national associations of the region: home slider, the sign-in globe and the home globe. */
 export const COUNTRIES = [
   {
     name: "PPI Selandia Baru",

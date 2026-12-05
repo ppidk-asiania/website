@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  useEffect,
   useId,
   useRef,
   useState,
@@ -10,55 +9,10 @@ import {
   type ReactNode,
   type SelectHTMLAttributes,
 } from "react";
-import { filterOptions, needsSearch, optionsFrom } from "@/components/fields-model";
+import { filterOptions, needsSearch, optionsFrom, useDropdown } from "@website/ui";
 import { Icon } from "./icon";
 
-export function useDropdown<T extends HTMLElement>() {
-  const trigger = useRef<T>(null);
-  const box = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
-  const [position, setPosition] = useState<CSSProperties>({});
-
-  const place = () => {
-    const rect = trigger.current?.getBoundingClientRect();
-    if (!rect) return;
-    const below = window.innerHeight - rect.bottom;
-    const above = below < 280 && rect.top > below;
-    const pageWidth = document.documentElement.getBoundingClientRect().width;
-    setPosition({
-      ...(rect.left > pageWidth / 2 ? { right: pageWidth - rect.right } : { left: rect.left }),
-      width: rect.width,
-      ...(above ? { bottom: window.innerHeight - rect.top + 4 } : { top: rect.bottom + 4 }),
-    });
-  };
-
-  useEffect(() => {
-    if (!open) return;
-    const close = (event: MouseEvent) => {
-      if (!box.current?.contains(event.target as Node)) setOpen(false);
-    };
-    document.addEventListener("mousedown", close);
-    window.addEventListener("scroll", place, true);
-    window.addEventListener("resize", place);
-    return () => {
-      document.removeEventListener("mousedown", close);
-      window.removeEventListener("scroll", place, true);
-      window.removeEventListener("resize", place);
-    };
-  }, [open]);
-
-  return {
-    trigger,
-    box,
-    open,
-    position,
-    show: () => {
-      place();
-      setOpen(true);
-    },
-    hide: () => setOpen(false),
-  };
-}
+export { useDropdown };
 
 export function Select({
   id,

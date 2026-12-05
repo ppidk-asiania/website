@@ -7,3 +7,7 @@ playwright-report
 test-results
 pnpm-lock.yaml
 **/next-env.d.ts
+apps/web/src/server/locations.json
+apps/web/src/lib/zone-countries.json
+apps/web/src/lib/indonesia-regencies.json
+apps/web/src/lib/indonesia-outlines.json

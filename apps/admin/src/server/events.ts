@@ -28,6 +28,7 @@ export interface EventNotifier {
 
 export interface EventDeps {
   readonly events: Pick<SqlEventStore, "write">;
+  readonly chapterExists: (chapterId: string) => Promise<boolean>;
   readonly notify: EventNotifier;
   /** Frees the equipment the event had reserved (N7.3). */
   readonly releaseReservations: (eventId: string, now: Date) => Promise<unknown>;
@@ -95,6 +96,9 @@ export function createEventActions(deps: EventDeps) {
     permission: "events.edit",
     input: SaveInput,
     handler: async (input, principal, audit) => {
+      if (input.chapterId && !(await deps.chapterExists(input.chapterId))) {
+        throw new RuleViolationError("This PPI does not exist.");
+      }
       const now = deps.now();
       let action: Action = "CREATE";
       let revertible = true;
@@ -128,7 +132,7 @@ export function createEventActions(deps: EventDeps) {
             endsAt: current?.endsAt ?? null,
             timezone: input.timezone,
             location: input.location,
-            chapterId: current?.chapterId ?? null,
+            chapterId: input.chapterId,
             published: input.publish,
             publishAt: at,
             capacity: current?.capacity ?? null,

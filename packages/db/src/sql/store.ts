@@ -87,6 +87,34 @@ function encodeDoc(data: Data): { json: string; dates: string } {
 
 const encodeValue = (value: unknown) => JSON.stringify(encode(value, [], []));
 
+const LOCAL_FILE = /^http:\/\/localhost(?::\d+)?(?=\/files\/)/;
+
+/** Points `http://localhost…/files/` addresses in a decoded value at `origin`, in place. */
+export function pointLocalFiles(value: unknown, origin: string): void {
+  if (
+    value === null ||
+    typeof value !== "object" ||
+    !(Array.isArray(value) || isPlainObject(value))
+  )
+    return;
+  const node = value as Record<string, unknown>;
+  for (const key of Object.keys(node)) {
+    const child = node[key];
+    if (typeof child === "string") node[key] = child.replace(LOCAL_FILE, origin);
+    else pointLocalFiles(child, origin);
+  }
+}
+
+let fileOrigin = "";
+/**
+ * Every environment shares one database, so an upload made on a developer machine is stored as
+ * `http://localhost:3000/files/…`. Apps call this at start-up with their WEB_URL; readers then get
+ * the real address and stored rows need no clean-up.
+ */
+export const setFileOrigin = (origin: string): void => {
+  fileOrigin = origin.replace(/\/+$/, "");
+};
+
 function decodeDoc(data: Data, dates: Array<Array<string | number>>): Data {
   for (const path of dates) {
     let node = data as Record<string | number, unknown>;
@@ -94,6 +122,7 @@ function decodeDoc(data: Data, dates: Array<Array<string | number>>): Data {
     const last = path[path.length - 1] as string | number;
     node[last] = new StoredTimestamp(Date.parse(node[last] as string));
   }
+  if (fileOrigin) pointLocalFiles(data, fileOrigin);
   return data;
 }
 

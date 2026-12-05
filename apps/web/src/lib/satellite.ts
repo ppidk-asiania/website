@@ -1,7 +1,9 @@
+import type { View } from "@/lib/globe";
+
 /**
- * Where the universe's core (the white dots at the middle of the galaxy) is on screen (viewport px), written by components/universe.tsx
- * every frame; the home globe (components/globe.tsx) shrinks onto it and writes back how far it got, and
- * how visible the whole universe is (`universe`, 0…1: hidden, only the globe shows, until the globe reaches
- * the end of the regions).
+ * Between Home's globe (components/globe.tsx) and the night sky behind it (components/universe.tsx): the globe
+ * writes where its camera looks (`view`), so the sky turns with it; the sky writes where the constellation's
+ * brightest star is on screen (viewport px), and the globe shrinks onto it at the end of the story
+ * and writes back how far it got (`handoff`).
  */
-export const satellite = { x: 0, y: 0, on: false, handoff: 0, universe: 1 };
+export const satellite = { x: 0, y: 0, on: false, handoff: 0, view: null as View | null };

@@ -19,7 +19,7 @@ import {
   WelcomeSkeleton,
 } from "@/components/site-skeleton";
 import { DICTIONARIES, LANG_COOKIE, languageFrom } from "@/i18n/dictionaries";
-import { Localized } from "@/i18n/localized";
+import { currentDictionary } from "@/i18n/localized";
 import { homeEvents } from "@/lib/event-query";
 import { flightFor, stepsFor } from "@/lib/globe";
 import { activeChapters } from "@/server/chapters";
@@ -233,37 +233,34 @@ async function HomeWelcome() {
     return null;
   });
   if (!welcome?.text) return null; // nothing saved: no section, no placeholder text
+  const { t } = await currentDictionary();
   return (
-    <Localized
-      render={(t) => (
-        <section className="home-welcome" id="sambutan">
-          <div className="home-welcome__inner holo" suppressHydrationWarning>
-            {welcome.photo && (
-              <div className="home-welcome__photo">
-                {/* eslint-disable-next-line @next/next/no-img-element -- Storage serves sized WebP */}
-                <img
-                  src={welcome.photo.url}
-                  alt=""
-                  aria-hidden="true"
-                  width={welcome.photo.width}
-                  height={welcome.photo.height}
-                  loading="lazy"
-                />
-              </div>
-            )}
-            <div className="home-welcome__text">
-              <h2>{t.home.welcomeHeading}</h2>
-              <div className="home-welcome__quote">
-                {welcome.text.split("\n\n").map((paragraph) => (
-                  <p key={paragraph.slice(0, 40)}>{paragraph}</p>
-                ))}
-              </div>
-              {welcome.name && <p className="home-welcome__name">{welcome.name}</p>}
-            </div>
+    <section className="home-welcome" id="sambutan">
+      <div className="home-welcome__inner holo" suppressHydrationWarning>
+        {welcome.photo && (
+          <div className="home-welcome__photo">
+            {/* eslint-disable-next-line @next/next/no-img-element -- Storage serves sized WebP */}
+            <img
+              src={welcome.photo.url}
+              alt=""
+              aria-hidden="true"
+              width={welcome.photo.width}
+              height={welcome.photo.height}
+              loading="lazy"
+            />
           </div>
-        </section>
-      )}
-    />
+        )}
+        <div className="home-welcome__text">
+          <h2>{t.home.welcomeHeading}</h2>
+          <div className="home-welcome__quote">
+            {welcome.text.split("\n\n").map((paragraph) => (
+              <p key={paragraph.slice(0, 40)}>{paragraph}</p>
+            ))}
+          </div>
+          {welcome.name && <p className="home-welcome__name">{welcome.name}</p>}
+        </div>
+      </div>
+    </section>
   );
 }
 
@@ -277,68 +274,65 @@ async function HomeContent() {
   const codes = chapters.map((c) => c.countryCode);
   const flight = flightFor(codes);
   const steps = stepsFor(flight);
+  const { t } = await currentDictionary();
   return (
     <main className="universe universe--black">
       <Universe />
       <section className="home-flight" style={{ "--flight-steps": steps.length } as CSSProperties}>
         <div className="home-flight__stage">
           <Globe flight codes={codes} />
-          <Localized
-            render={(t) => (
-              <>
-                <div className="home-flight__hero home-hero">
-                  <h1>
-                    <span className="home-flight__hero-top">{t.home.heroTitleTop}</span>
-                    <span className="home-flight__hero-bottom">{t.home.heroTitleBottom}</span>
-                  </h1>
+          <>
+            <div className="home-flight__hero home-hero">
+              <h1>
+                <span className="home-flight__hero-top">{t.home.heroTitleTop}</span>
+                <span className="home-flight__hero-bottom">{t.home.heroTitleBottom}</span>
+              </h1>
+            </div>
+            <SkipLink className="home-flight__skip" href="#sambutan">
+              {t.home.skip}
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 5v14m-6-6 6 6 6-6" />
+              </svg>
+            </SkipLink>
+            <div className="home-flight__route">
+              <ol className="home-flight__list">
+                {flight.map((stop) => (
+                  <li key={stop.region} className="home-flight__stop" suppressHydrationWarning>
+                    <span className="home-flight__region">{t.map.regions[stop.region]}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+            {steps.map((step, i) => {
+              // shortcut: one card per country (its first chapter), upgrade when two chapters share a country
+              const chapter =
+                step.kind === "country" && chapters.find((c) => c.countryCode === step.code);
+              if (!chapter) return null;
+              return (
+                <div
+                  key={step.code}
+                  className="home-flight__cards"
+                  data-step={i}
+                  suppressHydrationWarning
+                >
+                  <article className="home-flight__card home-flight__card--info">
+                    <SlideContent chapter={chapter} t={t.home.slider} />
+                  </article>
+                  {chapter.scenery && (
+                    // eslint-disable-next-line @next/next/no-img-element -- Storage serves sized WebP; dims come from the DB row
+                    <img
+                      className="home-flight__card home-flight__card--photo"
+                      src={chapter.scenery.url}
+                      width={chapter.scenery.width}
+                      height={chapter.scenery.height}
+                      alt=""
+                      loading="lazy"
+                    />
+                  )}
                 </div>
-                <SkipLink className="home-flight__skip" href="#sambutan">
-                  {t.home.skip}
-                  <svg viewBox="0 0 24 24" aria-hidden="true">
-                    <path d="M12 5v14m-6-6 6 6 6-6" />
-                  </svg>
-                </SkipLink>
-                <div className="home-flight__route">
-                  <ol className="home-flight__list">
-                    {flight.map((stop) => (
-                      <li key={stop.region} className="home-flight__stop" suppressHydrationWarning>
-                        <span className="home-flight__region">{t.map.regions[stop.region]}</span>
-                      </li>
-                    ))}
-                  </ol>
-                </div>
-                {steps.map((step, i) => {
-                  // shortcut: one card per country (its first chapter), upgrade when two chapters share a country
-                  const chapter =
-                    step.kind === "country" && chapters.find((c) => c.countryCode === step.code);
-                  if (!chapter) return null;
-                  return (
-                    <div
-                      key={step.code}
-                      className="home-flight__cards"
-                      data-step={i}
-                      suppressHydrationWarning
-                    >
-                      <article className="home-flight__card home-flight__card--info">
-                        <SlideContent chapter={chapter} t={t.home.slider} />
-                      </article>
-                      {chapter.scenery && (
-                        // eslint-disable-next-line @next/next/no-img-element -- Storage serves sized WebP; dims come from the DB row
-                        <img
-                          className="home-flight__card home-flight__card--photo"
-                          src={chapter.scenery.url}
-                          width={chapter.scenery.width}
-                          height={chapter.scenery.height}
-                          alt=""
-                          loading="lazy"
-                        />
-                      )}
-                    </div>
-                  );
-                })}
-              </>
-            )}
-          />
+              );
+            })}
+          </>
         </div>
       </section>
       <Suspense fallback={<WelcomeSkeleton />}>

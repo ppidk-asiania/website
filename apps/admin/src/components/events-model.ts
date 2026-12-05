@@ -32,6 +32,7 @@ export interface EventItem {
   timezone: string;
   registrationClosesAt: string | null;
   location: string;
+  chapterId: string | null;
   url: string;
   description: string;
   registrationUrl: string | null;
@@ -136,6 +137,7 @@ export function toEventItem(
     timezone: e.timezone,
     registrationClosesAt: e.registrationClosesAt?.toISOString() ?? null,
     location: e.location ?? "",
+    chapterId: e.chapterId,
     url: e.slug,
     description: e.description,
     registrationUrl: e.registrationUrl,

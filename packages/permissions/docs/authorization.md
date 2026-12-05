@@ -95,5 +95,5 @@ accountChangeRefusal({ actor, targetUserId, role, superadminsAfter }); // Role M
 - Role changes and deactivation need a sign-in in the last 15 minutes, are audited (not
   revertible: they always go through these rules), revoke the account's sessions and emit the
   `staff.role_changed` security event. Pages: `apps/admin/docs/users-and-roles.md`.
-- Third-party API scopes (`events.read`, `registrations.write`) are a separate vocabulary in
+- Third-party API scopes (`events.read`) are a separate vocabulary in
   `@website/apikeys`.

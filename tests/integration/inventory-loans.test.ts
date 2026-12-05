@@ -251,6 +251,14 @@ describe("borrowing (N7.2)", () => {
     ).toBe(403);
   });
 
+  it("lists a member's own loans with their item names, loading the items in one query", async () => {
+    expect((await web().member(member(), body())).status).toBe(201);
+    fake.getAll.mockClear();
+    const mine = await createSqlLoanWebStore(db()).mine("m1");
+    expect(mine.map((l) => l.itemName)).toEqual(["Speaker"]);
+    expect(fake.getAll).toHaveBeenCalledTimes(1);
+  });
+
   it("the daily job reminds the borrower of an overdue loan once", async () => {
     await web().member(member(), body());
     await web().outsider(outsiderRequest());
@@ -264,6 +272,10 @@ describe("borrowing (N7.2)", () => {
     await a.handOver(...as(keeper))({ id: "loan2" });
     const keys: string[] = [];
     const store = createSqlLoanStore(db());
+    fake.getAll.mockClear();
+    const late = await store.overdue("2026-12-04");
+    expect(late.map((l) => l.itemName)).toEqual(["Speaker", "Speaker"]);
+    expect(fake.getAll).toHaveBeenCalledTimes(1);
     const remind = createDeadlineReminders({
       applications: { bookingsBetween: () => Promise.resolve([]) },
       checkedIn: () => Promise.resolve([]),
@@ -273,7 +285,7 @@ describe("borrowing (N7.2)", () => {
         (await store.overdue(today)).map((l) => ({
           id: l.id,
           to: l.to,
-          itemName: "Speaker",
+          itemName: l.itemName,
           userId: l.borrower.kind === "member" ? l.borrower.userId : null,
           email: l.borrower.kind === "outsider" ? l.borrower.email : null,
         })),

@@ -1,4 +1,5 @@
 import "server-only";
+import { PUBLIC_NAME } from "@website/domain/shared";
 import { createHash } from "node:crypto";
 import { cookies } from "next/headers";
 import { connection } from "next/server";
@@ -11,14 +12,19 @@ import {
   type LinkKind,
   type VerifiedIdentity,
 } from "@website/auth";
-import { lazyEnv } from "@website/config/env";
-import { createSqlAuthAccountStore, createSqlUserStore } from "@website/db/sql";
+import { baseEnv, lazyEnv } from "@website/config/env";
+import {
+  createSqlAuthAccountStore,
+  createSqlRateLimitStore,
+  createSqlUserStore,
+} from "@website/db/sql";
 import { deliveryDecision } from "@website/domain/messaging";
 import { createLogger, logSecurityEvent } from "@website/observability";
+import { keyedHash, withinDailyLimit } from "@website/security";
 import { webDb } from "./db";
 import { getWebEnv } from "./env";
 import { email } from "./messaging";
-import { ownSignInMethods } from "./passkeys";
+import { ownSignInMethods, passkeyStore } from "./passkeys";
 
 export const authAccounts = lazyEnv(() => createSqlAuthAccountStore(webDb()));
 
@@ -26,16 +32,30 @@ export const identity = lazyEnv(() =>
   createIdentityProvider({ secret: getWebEnv().SESSION_SECRET, accounts: authAccounts() }),
 );
 
-export const logger = lazyEnv(() => createLogger({ service: "web", level: getWebEnv().LOG_LEVEL }));
+// Only LOG_LEVEL, not the whole env: cached code logs at build time too, where secrets are absent.
+export const logger = lazyEnv(() =>
+  createLogger({
+    service: "web",
+    level: baseEnv.shape.LOG_LEVEL.catch("info").parse(process.env["LOG_LEVEL"]),
+  }),
+);
 
 export const users = lazyEnv(() => createSqlUserStore(webDb()));
+
+const addressLimits = lazyEnv(() => createSqlRateLimitStore(webDb()));
+
+/** Daily limit per e-mail address, kept in the database: a changing IP address cannot reset it. */
+export function withinAddressLimit(purpose: string, address: string, perDay: number) {
+  const hash = keyedHash(purpose, address.trim().toLowerCase(), getWebEnv().SESSION_SECRET);
+  return withinDailyLimit(addressLimits(), `${purpose}_${hash}`, perDay, new Date());
+}
 
 const LINKS: Record<LinkKind, { path: string; subject: string; id: string; en: string }> = {
   verify: {
     path: "/verify-email",
     subject: "Konfirmasi e-mail / Confirm your e-mail",
-    id: "Buka tautan ini untuk mengonfirmasi e-mail akun PPIDK Asia dan Oseania (berlaku 3 hari):",
-    en: "Open this link to confirm the e-mail of your PPIDK Asia dan Oseania account (valid 3 days):",
+    id: `Buka tautan ini untuk mengonfirmasi e-mail akun ${PUBLIC_NAME.short} (berlaku 3 hari):`,
+    en: `Open this link to confirm the e-mail of your ${PUBLIC_NAME.short} account (valid 3 days):`,
   },
   reset: {
     path: "/reset-password",
@@ -87,6 +107,7 @@ const signIn = lazyEnv(() => {
   const env = getWebEnv();
   return createSignIn({
     accounts: authAccounts(),
+    passkeys: passkeyStore(),
     secret: env.SESSION_SECRET,
     googleClientId: env.NEXT_PUBLIC_GOOGLE_CLIENT_ID,
     sendLink,
@@ -105,6 +126,8 @@ export const sessionRoutes = lazyEnv(() => {
     maxAgeHours: env.SESSION_MAX_AGE_HOURS,
     cookieDomain: env.SESSION_COOKIE_DOMAIN,
     signIn: signIn(),
+    withinLimit: (address, kind) =>
+      withinAddressLimit(kind, address, kind === "password" ? 30 : 10),
     onSignIn: async (signedIn) => {
       const { roleIds } = await users().recordSignIn(signedIn, new Date(), async () =>
         hasTwoSignInMethods(await ownSignInMethods(signedIn.uid)),

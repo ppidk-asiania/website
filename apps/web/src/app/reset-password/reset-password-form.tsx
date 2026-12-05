@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { resetPassword } from "@/lib/auth-client";
-import { newPasswordSchema } from "@/lib/auth-errors";
+import { newPasswordSchema, schemaErrorKey } from "@/lib/auth-errors";
 import {
   Button,
   Field,
@@ -11,15 +11,17 @@ import {
   formValues,
   Message,
   useAuthAction,
+  useAuthText,
 } from "@/components/auth-form";
 
 export function ResetPasswordForm({ token }: { token: string }) {
+  const t = useAuthText();
   const { busy, error, run } = useAuthAction(null, "email");
   const [invalid, setInvalid] = useState("");
   if (!token) {
     return (
       <p className="auth-footer">
-        This link is incomplete. <Link href="/forgot-password">Ask for a new one</Link>
+        {t.incomplete} <Link href="/forgot-password">{t.askNew}</Link>
       </p>
     );
   }
@@ -28,21 +30,21 @@ export function ResetPasswordForm({ token }: { token: string }) {
       className={formClass}
       onSubmit={(event) => {
         const parsed = newPasswordSchema.safeParse(formValues(event, "password", "confirm"));
-        setInvalid(parsed.success ? "" : (parsed.error.issues[0]?.message ?? ""));
+        setInvalid(parsed.success ? "" : t.errors[schemaErrorKey(parsed.error)]);
         if (parsed.success) void run(() => resetPassword(token, parsed.data.password));
       }}
     >
       <Field
-        label="New password (at least 8 characters)"
+        label={t.resetPasswordHint}
         name="password"
         type="password"
         autoComplete="new-password"
       />
-      <Field label="Confirm password" name="confirm" type="password" autoComplete="new-password" />
+      <Field label={t.confirm} name="confirm" type="password" autoComplete="new-password" />
       <Message text={invalid || error} />
-      <Button busy={busy}>Save and sign in</Button>
+      <Button busy={busy}>{t.saveSignIn}</Button>
       <p className="auth-footer">
-        <Link href="/forgot-password">Ask for a new link</Link>
+        <Link href="/forgot-password">{t.askNewLink}</Link>
       </p>
     </form>
   );

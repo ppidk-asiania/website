@@ -1,13 +1,22 @@
-import type { Metadata } from "next";
+import { Suspense } from "react";
 import { AuthCard } from "@/components/auth-form";
+import { GuestOnly } from "@/components/guest-only";
+import { authMetadata, Localized } from "@/i18n/localized";
 import { SignUpForm } from "./signup-form";
 
-export const metadata: Metadata = { title: "Create account", robots: { index: false } };
+export const generateMetadata = () => authMetadata("createAccount");
 
 export default function SignUpPage() {
+  const form = <SignUpForm />;
   return (
-    <AuthCard>
-      <SignUpForm />
-    </AuthCard>
+    <Localized
+      render={(t) => (
+        <AuthCard text={t.auth}>
+          <Suspense fallback={form}>
+            <GuestOnly>{form}</GuestOnly>
+          </Suspense>
+        </AuthCard>
+      )}
+    />
   );
 }

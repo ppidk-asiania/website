@@ -5,7 +5,7 @@ import type { Snapshot } from "@website/audit";
 import type { SqlCalendarStore } from "@website/db/sql";
 import type { Meeting } from "@website/domain/meetings";
 import type { LpjReport, Program } from "@website/domain/programs";
-import { RuleViolationError } from "@website/domain/shared";
+import { RuleViolationError, PUBLIC_NAME } from "@website/domain/shared";
 import {
   calendarItems,
   CalendarEntryInputSchema,
@@ -158,16 +158,13 @@ export function createCalendar(deps: CalendarDeps) {
       new Date(now.getTime() - 30 * DAY),
       new Date(now.getTime() + 365 * DAY),
     );
-    return new Response(
-      toIcs(list, { name: "PPIDK Asia dan Oseania", baseUrl: deps.adminUrl, now }),
-      {
-        headers: {
-          "Content-Type": "text/calendar; charset=utf-8",
-          "Cache-Control": "private, no-store",
-          "X-Content-Type-Options": "nosniff",
-        },
+    return new Response(toIcs(list, { name: PUBLIC_NAME.short, baseUrl: deps.adminUrl, now }), {
+      headers: {
+        "Content-Type": "text/calendar; charset=utf-8",
+        "Cache-Control": "private, no-store",
+        "X-Content-Type-Options": "nosniff",
       },
-    );
+    });
   }
 
   const revokeFeed = createGuardedAction({

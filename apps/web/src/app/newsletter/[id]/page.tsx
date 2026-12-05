@@ -29,7 +29,7 @@ export default async function NewsletterArchivePage({ params }: PageProps<"/news
   return (
     <ArticleView
       title={campaign.subject}
-      author="PPIDK Asia dan Oseania"
+      author="PPIDK Asiania"
       date={formatNewsDate(campaign.sentAt ?? campaign.sendAt ?? campaign.updatedAt, language)}
       category={DICTIONARIES[language].newsletter.label}
       image={null}
