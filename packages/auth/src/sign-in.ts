@@ -11,6 +11,7 @@ import {
 import { promisify } from "node:util";
 import { z } from "zod";
 import { signLink, verifyLink } from "@website/security";
+import type { PasskeyStore } from "./passkeys";
 import type { AuthAccount, AuthAccountStore, GoogleLink } from "./session";
 
 const SCRYPT_N = 32768;
@@ -128,6 +129,7 @@ const passwordStamp = (account: AuthAccount) =>
 /** E-mail + password and Google sign-in. Each method returns the uid to start a session for. */
 export function createSignIn(options: {
   accounts: AuthAccountStore;
+  passkeys: Pick<PasskeyStore, "listByUser" | "remove">;
   secret: string;
   googleClientId: string;
   /** Sends the verification or reset link carrying `token`; delivery failures must not throw. */
@@ -149,6 +151,27 @@ export function createSignIn(options: {
     return current ? account : null;
   };
 
+  /** Passkeys added before the address was proven may be a stranger's: they end when it is proven. */
+  const dropUnprovenPasskeys = async (account: AuthAccount): Promise<void> => {
+    if (account.emailVerified) return;
+    for (const key of await options.passkeys.listByUser(account.uid)) {
+      await options.passkeys.remove(key.id, account.uid);
+    }
+  };
+
+  /** Says nothing about whether the address has an account. */
+  const requestPasswordReset = async (email: string): Promise<void> => {
+    const account = await accounts.findByEmail(email.trim().toLowerCase());
+    if (!account?.email || account.disabled) return;
+    const stamp = passwordStamp(account);
+    const token = signLink(
+      { k: "reset", uid: account.uid, s: stamp },
+      secret,
+      expires(RESET_TTL_MS),
+    );
+    await options.sendLink("reset", account.email, token);
+  };
+
   return {
     async google(credential: string): Promise<string | null> {
       const link = await verifyGoogleIdToken(credential, {
@@ -164,8 +187,8 @@ export function createSignIn(options: {
       }
       const sameEmail = await accounts.findByEmail(link.email);
       if (sameEmail) {
-        // Google proved the address. A password set by someone who never proved it is dropped,
-        // with its sessions, so it cannot be used to get into this account.
+        // Google proved the address. A password or passkey set by someone who never proved it is
+        // dropped, with its sessions, so it cannot be used to get into this account.
         const linked = await accounts.update(sameEmail.uid, {
           google: link,
           emailVerified: true,
@@ -175,6 +198,7 @@ export function createSignIn(options: {
             ? {}
             : { passwordHash: null, sessionsValidAfter: now().getTime() }),
         });
+        if (linked) await dropUnprovenPasskeys(sameEmail);
         return linked && !sameEmail.disabled ? sameEmail.uid : null;
       }
       const created = await accounts.create(
@@ -199,7 +223,7 @@ export function createSignIn(options: {
       return account && matches && !account.disabled ? account.uid : null;
     },
 
-    /** Null when the address already has an account. */
+    /** Null when the address already has an account: its owner gets a reset link instead. */
     async signUp(email: string, password: string): Promise<string | null> {
       const address = email.trim().toLowerCase();
       const account = await accounts.create(
@@ -215,7 +239,10 @@ export function createSignIn(options: {
         },
         now(),
       );
-      if (!account) return null;
+      if (!account) {
+        await requestPasswordReset(address);
+        return null;
+      }
       const token = signLink(
         { k: "verify", uid: account.uid, e: address },
         secret,
@@ -225,18 +252,7 @@ export function createSignIn(options: {
       return account.uid;
     },
 
-    /** Says nothing about whether the address has an account. */
-    async requestPasswordReset(email: string): Promise<void> {
-      const account = await accounts.findByEmail(email.trim().toLowerCase());
-      if (!account?.email || account.disabled) return;
-      const stamp = passwordStamp(account);
-      const token = signLink(
-        { k: "reset", uid: account.uid, s: stamp },
-        secret,
-        expires(RESET_TTL_MS),
-      );
-      await options.sendLink("reset", account.email, token);
-    },
+    requestPasswordReset,
 
     /** Sets the new password and ends every other session; the reset proves the address. */
     async resetPassword(token: string, password: string): Promise<string | null> {
@@ -247,12 +263,17 @@ export function createSignIn(options: {
         emailVerified: true,
         sessionsValidAfter: now().getTime(),
       });
+      if (changed) await dropUnprovenPasskeys(account);
       return changed ? account.uid : null;
     },
 
     async verifyEmail(token: string): Promise<boolean> {
       const account = await accountOf("verify", token);
-      return account ? accounts.update(account.uid, { emailVerified: true }) : false;
+      const verified = account
+        ? await accounts.update(account.uid, { emailVerified: true })
+        : false;
+      if (account && verified) await dropUnprovenPasskeys(account);
+      return verified;
     },
   };
 }

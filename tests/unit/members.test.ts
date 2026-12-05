@@ -25,16 +25,14 @@ const valid = {
   addressAbroad: {
     line1: "1-2-3 Sakyo-ku",
     city: "Kyoto",
-    postalCode: "606-8501",
+    stateOrProvince: "Kyoto",
     countryCode: "JP",
   },
   addressIndonesia: {
     line1: "Jl. Merdeka No. 10",
     city: "Bandung",
     province: "Jawa Barat",
-    postalCode: "40111",
   },
-  whatsappNumber: "+62 812-3456-7890",
   emergencyContact: { phone: "+6281111111111", name: "Ibu", relationship: "Mother" },
   timezone: "Asia/Tokyo",
   consent: { privacyPolicyVersion: "2026-10", accepted: true },
@@ -43,7 +41,6 @@ const valid = {
 describe("member profile", () => {
   it("accepts a complete profile and normalizes phone and country", () => {
     const parsed = schema.parse(valid);
-    expect(parsed.whatsappNumber).toBe("+6281234567890");
     expect(parsed.ppiCountry).toBe("JP");
   });
 
@@ -53,10 +50,37 @@ describe("member profile", () => {
         .success,
     ).toBe(false);
     expect(schema.safeParse({ ...valid, role: "superadmin" }).success).toBe(false);
-    expect(schema.safeParse({ ...valid, whatsappNumber: "08123456789" }).success).toBe(false);
+    expect(schema.safeParse({ ...valid, emergencyContact: { phone: "08123456789" } }).success).toBe(
+      false,
+    );
+    // the WhatsApp number is proven with a code in account settings, never typed here
+    expect(schema.safeParse({ ...valid, whatsappNumber: "+6281234567890" }).success).toBe(false);
     expect(schema.safeParse({ ...valid, timezone: "Mars/Olympus" }).success).toBe(false);
     expect(schema.safeParse({ ...valid, estimatedGraduationYear: 2024 }).success).toBe(false);
     expect(schema.safeParse({ ...valid, dateOfBirth: "2015-01-01" }).success).toBe(false);
+  });
+
+  it("takes exactly one major", () => {
+    expect(schema.safeParse({ ...valid, majors: [] }).success).toBe(false);
+    expect(schema.safeParse({ ...valid, majors: ["Civil Engineering", "Law"] }).success).toBe(
+      false,
+    );
+  });
+
+  it("addresses are country, province, city and a multi-line address, nothing else", () => {
+    const abroad = { ...valid.addressAbroad, line1: "Room 5\n1-2-3 Sakyo-ku" };
+    expect(schema.parse({ ...valid, addressAbroad: abroad }).addressAbroad.line1).toContain("\n");
+    const noProvince = { ...valid.addressAbroad, stateOrProvince: undefined };
+    expect(schema.safeParse({ ...valid, addressAbroad: noProvince }).success).toBe(false);
+    expect(
+      schema.safeParse({ ...valid, addressAbroad: { ...abroad, postalCode: "606-8501" } }).success,
+    ).toBe(false);
+    expect(
+      schema.safeParse({
+        ...valid,
+        addressIndonesia: { ...valid.addressIndonesia, line2: "Kelurahan X" },
+      }).success,
+    ).toBe(false);
   });
 
   it("computes age correctly around birthdays", () => {
@@ -77,13 +101,17 @@ describe("member profile", () => {
 
   it("audit snapshots never contain restricted values", () => {
     const before = schema.parse(valid);
-    const after = { ...before, whatsappNumber: "+6289999999999", university: "Osaka University" };
+    const after = {
+      ...before,
+      emergencyContact: { phone: "+6289999999999" },
+      university: "Osaka University",
+    };
     const snap = profileAuditSnapshots(before, after);
     const text = JSON.stringify(snap);
     expect(text).not.toContain("+628");
     expect(text).not.toContain("2001-05-20");
     expect(snap.after?.["university"]).toBe("Osaka University");
-    expect(snap.after?.["whatsappNumber"]).toBe("[changed]");
+    expect(snap.after?.["emergencyContact"]).toBe("[changed]");
     expect(snap.after?.["dateOfBirth"]).toBe("[unchanged]");
     expect(snap.revertible).toBe(false);
     expect(profileAuditSnapshots(before, { ...before, university: "X" }).revertible).toBe(true);

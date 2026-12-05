@@ -10,9 +10,11 @@ import {
   formValues,
   Message,
   useAuthAction,
+  useAuthText,
 } from "@/components/auth-form";
 
 export function ForgotPasswordForm() {
+  const t = useAuthText();
   const { busy, error, run } = useAuthAction();
   const [sent, setSent] = useState(false);
   return (
@@ -26,15 +28,12 @@ export function ForgotPasswordForm() {
         );
       }}
     >
-      <Field label="Email" name="email" type="email" autoComplete="email" />
+      <Field label={t.email} name="email" type="email" autoComplete="email" />
       <Message text={error} />
-      <Message
-        tone="info"
-        text={sent ? "If an account exists for that email, a reset link is on its way." : ""}
-      />
-      <Button busy={busy}>Send reset link</Button>
+      <Message tone="info" text={sent ? t.resetSent : ""} />
+      <Button busy={busy}>{t.sendReset}</Button>
       <p className="auth-footer">
-        <Link href="/login">Back to sign in</Link>
+        <Link href="/login">{t.backToSignIn}</Link>
       </p>
     </form>
   );

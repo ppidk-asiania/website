@@ -72,6 +72,10 @@ router.push("/things"); router.refresh();
   `invalid_input` results carry `fields` (first message per field) for red fields; `refused`
   carries a message for staff; `reauthenticate` shows the "Sign in again" link.
 - Forms send the `version` they showed; a stale version returns `conflict`.
+- Single on/off toggles (action item done, milestone done) are optimistic: `useOptimistic` +
+  `startTransition` show the new state at once, and React puts it back if the action fails.
+  Edits, bulk actions and anything with a confirm step wait for the server.
+- Images in lists and tables have `loading="lazy"`; a preview at the top of a form does not.
 - Every status, category or action key shown to staff has a label in `src/labels.ts` (Indonesian
   and English); the label test fails when one is missing or stale.
 - Dates are shown in UTC on the server (`src/components/format.ts`).
@@ -82,7 +86,8 @@ router.push("/things"); router.refresh();
   menus — the list is at the top of "Dark admin pages"; add a new cream surface there).
   `primary` buttons are champagne gold (`--color-highlight`, also the active nav item and
   focus ring) with white text (the current side panel page too), `outline` is cream, `danger`
-  is red. Popups use `Modal` without a
+  is red. Popups use `Modal` (a native `<dialog>` opened with `showModal()`: Escape, focus trap, inert page and top layer
+  come from the browser; a click on the backdrop closes it; the toast is a manual popover so it stays above it) without a
   theme class: big title, fields, then **Back** (`outline`, `chevronLeft`) and the action at the
   bottom right (`ConfirmDialog` does this for confirmations). Every popup is centred on the page;
   `className="admin-modal--side"` only makes it a cream surface.

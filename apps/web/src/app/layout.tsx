@@ -4,9 +4,10 @@ import { Suspense, type ReactNode } from "react";
 import { PageScrollbar, RouteProgress, SmoothScroll, WebVitals } from "@website/ui";
 import "@website/ui/styles.css";
 import "./globals.css";
+import { PUBLIC_NAME } from "@website/domain/shared";
 import { PageViewTracker } from "@/components/page-view-tracker";
 import { SiteFooter, SiteHeader } from "@/components/site-frame";
-import { Localized } from "@/i18n/localized";
+import { currentDictionary, Localized } from "@/i18n/localized";
 
 const poppins = Poppins({
   subsets: ["latin"],
@@ -14,10 +15,10 @@ const poppins = Poppins({
   variable: "--font-poppins",
 });
 
-export const metadata: Metadata = {
-  title: { default: "PPIDK Asia dan Oseania", template: "%s · PPIDK Asia dan Oseania" },
-  description: "PERHIMPUNAN PELAJAR INDONESIA DUNIA KAWASAN ASIA DAN OSEANIA",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { description, title } = (await currentDictionary()).t.meta.home;
+  return { title: { default: title, template: `%s | ${PUBLIC_NAME.short}` }, description };
+}
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (

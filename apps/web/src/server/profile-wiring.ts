@@ -1,5 +1,5 @@
 import "server-only";
-import { randomInt, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import { cacheLife, cacheTag } from "next/cache";
 import { lazyEnv } from "@website/config/env";
 import {
@@ -7,9 +7,8 @@ import {
   createSqlSignatureStore,
   createSqlUniversityStore,
 } from "@website/db/sql";
-import { isProfileComplete, proofSatisfied, WHATSAPP_LINK_PURPOSE } from "@website/domain/members";
+import { isProfileComplete, proofSatisfied } from "@website/domain/members";
 import { logSecurityEvent } from "@website/observability";
-import { keyedHash } from "@website/security";
 import { webDb, webStorage } from "./db";
 import { getWebEnv } from "./env";
 import { createOwnProfile, type ProfileOwner } from "./profile";
@@ -17,7 +16,6 @@ import { logger } from "./session";
 import { createOwnSignature } from "./signature";
 import { createOwnStudentProof } from "./student-proof";
 import { createUniversityPicker, type UniversityChoice } from "./universities";
-import { createWhatsappLink } from "./whatsapp-link";
 
 const memberProfiles = lazyEnv(() => createSqlMemberProfileStore(webDb()));
 const universities = lazyEnv(() => createSqlUniversityStore(webDb()));
@@ -29,22 +27,6 @@ export const ownProfile = lazyEnv(() =>
     now: () => new Date(),
   }),
 );
-
-export const whatsappLink = lazyEnv(() => {
-  const env = getWebEnv();
-  return createWhatsappLink({
-    profiles: memberProfiles(),
-    hash: (code) => {
-      if (!env.SUBSCRIBER_HASH_SECRET) {
-        throw new Error("SUBSCRIBER_HASH_SECRET is required to link WhatsApp numbers.");
-      }
-      return keyedHash(WHATSAPP_LINK_PURPOSE, code, env.SUBSCRIBER_HASH_SECRET);
-    },
-    randomInt,
-    botNumber: env.WAHA_BOT_NUMBER ?? null,
-    now: () => new Date(),
-  });
-});
 
 export const ownSignature = lazyEnv(() =>
   createOwnSignature({

@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { groupByTier } from "@website/domain/organizations";
 import { PageHero } from "@/components/page-hero";
@@ -6,8 +5,9 @@ import { ListPage } from "@/components/list-filters";
 import { DICTIONARIES, LANG_COOKIE, languageFrom } from "@/i18n/dictionaries";
 import { formatEventDate } from "@/lib/event-time";
 import { publicSponsors, sponsorshipReach } from "@/server/sponsors";
+import { pageMetadata } from "@/i18n/localized";
 
-export const metadata: Metadata = { title: "Sponsor dan Kemitraan · Sponsors & Partner" };
+export const generateMetadata = () => pageMetadata("sponsorship");
 export const instant = false;
 
 export default async function SponsorshipPage() {

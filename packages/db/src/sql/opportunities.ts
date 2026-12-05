@@ -7,6 +7,7 @@ import type {
 } from "@website/domain/opportunities";
 import { safeId } from "@website/security/validation";
 import { createSqlAuditWriter } from "./audit";
+import { getDocumentsByIds } from "./batch";
 import { createSluggedStore, toDate } from "./slugged";
 import type { Database } from "./store";
 
@@ -74,7 +75,6 @@ const mentorshipFormOf = async (db: Database): Promise<string | null> =>
 /** Admin side: every posting that is not deleted, newest first, and the click counts. */
 export function createSqlOpportunityStore(db: Database) {
   const store = opportunities(db);
-  const clicks = db.collection("opportunityClicks");
   return {
     async listForAdmin(limit = MAX_LIST): Promise<Opportunity[]> {
       const snapshot = await store.docs.limit(limit).get();
@@ -85,12 +85,8 @@ export function createSqlOpportunityStore(db: Database) {
     },
     /** Clicks per posting id; a posting nobody clicked has no row. */
     async clickCounts(ids: readonly string[]): Promise<Map<string, number>> {
-      const rows = await Promise.all(ids.map((id) => clicks.doc(safeId.parse(id)).get()));
-      return new Map(
-        rows.flatMap((row, i) =>
-          row.exists ? [[ids[i] as string, row.get("count") as number]] : [],
-        ),
-      );
+      const rows = await getDocumentsByIds<{ count: number }>(db, "opportunityClicks", ids);
+      return new Map([...rows].flatMap(([id, row]) => (row ? [[id, row.count] as const] : [])));
     },
     mentorshipFormId: () => mentorshipFormOf(db),
     /** Choose (or clear) the mentorship form, with one audit entry in the same transaction. */

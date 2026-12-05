@@ -48,6 +48,3 @@ export function assertAttendanceMode(
     throw new RuleViolationError("Choose how you attend.");
   }
 }
-
-export const isAttendanceMode = (value: unknown): value is AttendanceMode =>
-  (ATTENDANCE_MODES as readonly unknown[]).includes(value);

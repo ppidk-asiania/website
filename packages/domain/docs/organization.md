@@ -6,10 +6,36 @@ Staff keep the list of member councils (PPI Negara) on the admin **Organizations
 name, country, time zone, logo, scenery image, public contact person, website, e-mail, Instagram,
 Facebook, X, YouTube, LinkedIn and up to 2 other links, and the marker position on the map. The national board also notes, for the admin list
 only, the chapter's member count, up to 5 conditions (e.g. "Belum ada pengurus inti yang
-tercatat") and a risk rating ("At risk of a vacuum" chip). Chapters are deleted softly, one at a
+tercatat") and a risk rating ("At risk of a vacuum" chip) and the PPI's **events feed** (see
+below). Chapters are deleted softly, one at a
 time or in bulk ("Select all N ppis"). The website
 shows the active chapters on `/map` (Asia–Oceania dot map, one marker per chapter; a click shows
 its card) and lists the same chapters with their count on About.
+
+**Events feed** (DEC-34): a PPI's own events reach the public `/events` page through an daily
+import, not a live fetch. On the PPI form, full PPI-list editors (not a chapter's contact editors:
+the server fetches the address) set **Events feed** and **Feed type**:
+
+- _Calendar feed (.ics)_: the public iCal address of the PPI's Google Calendar, Outlook or similar
+  (Google: calendar settings → "Public address in iCal format"). Read with `ical.js`: repeating
+  events are expanded (at most 60 per series) with their moved occurrences; a time whose zone the
+  feed does not define, a floating time and an all-day date are read in the TZID's IANA zone, else
+  in the PPI's time zone; the category becomes the event type when it is one of ours; cancelled and
+  untitled events are skipped; the link is the event's URL, else the PPI's website.
+- _PPI Tiongkok events page_: `https://www.ppitiongkok.com/events`, which has no feed; the `events`
+  list its Next.js page embeds is read. A redesign there shows up as a failed sync. Ask PPIT for an
+  .ics feed and switch the type when they have one.
+
+The address must be public https on the default port with a host name (no IP address, user info or
+local name; `isFetchableFeedUrl`). The admin cron job `event-feeds` (daily,
+`apps/admin/docs/cron.md`) reads every active PPI that has a feed, in parallel: no redirects, 10 s
+timeout, 3 MB cap, events from a year ago to a year ahead, at most 300 per PPI. It stores one
+`eventFeeds/{chapterId}` row per PPI: the events, the last successful sync and the last error. A
+failing feed keeps its last good events and records why; clearing the feed, deactivating or
+deleting the PPI removes its events at the next run. The PPI form shows the last run under the
+field ("12 events, synced …" or "Failed …: HTTP 503"). Code: `apps/admin/src/server/event-feeds.ts`,
+`packages/db/src/sql/event-feeds.ts`; tests: `tests/unit/event-feeds.test.ts`,
+`tests/integration/event-feeds.test.ts`.
 
 Board periods (kepengurusan, feature A1) are kept on the **Organizations → Period** tab. The form
 has the period (its years, e.g. 2026-2027), the cabinet, the core group's name (`coreLabel`,

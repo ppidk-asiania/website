@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import {
   filterBoard,
@@ -13,8 +12,9 @@ import { publicNews } from "@/server/news";
 import { appliedStatuses, mentorshipLink, opportunitiesFor } from "@/server/opportunities";
 import { getSignedInUser } from "@/server/session";
 import { OpportunityList } from "./opportunity-list";
+import { pageMetadata } from "@/i18n/localized";
 
-export const metadata: Metadata = { title: "Peluang · Opportunities" };
+export const generateMetadata = () => pageMetadata("opportunities");
 export const instant = false;
 
 const one = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);

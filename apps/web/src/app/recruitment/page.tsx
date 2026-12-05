@@ -1,12 +1,12 @@
-import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { isRecruitmentOpen, soleOpen } from "@website/domain/recruitment";
 import { DICTIONARIES, LANG_COOKIE, languageFrom } from "@/i18n/dictionaries";
 import { formatEventTime } from "@/lib/event-time";
 import { publishedRecruitments } from "@/server/recruitment-wiring";
+import { pageMetadata } from "@/i18n/localized";
 
-export const metadata: Metadata = { title: "Recruitment" };
+export const generateMetadata = () => pageMetadata("recruitment");
 
 export const instant = false;
 

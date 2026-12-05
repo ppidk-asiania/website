@@ -42,15 +42,23 @@ function setup(
               signInProvider: "passkey",
               authTime: nowSeconds - 60,
             }
-          : cookie === "alice-session"
+          : cookie === "carol-session"
             ? {
-                uid: "alice",
-                email: "alice@example.org",
-                emailVerified: true,
+                uid: "carol",
+                email: "carol@example.org",
+                emailVerified: false,
                 signInProvider: "password",
-                authTime: options.authTime ?? nowSeconds - 60,
+                authTime: nowSeconds - 60,
               }
-            : null,
+            : cookie === "alice-session"
+              ? {
+                  uid: "alice",
+                  email: "alice@example.org",
+                  emailVerified: true,
+                  signInProvider: "password",
+                  authTime: options.authTime ?? nowSeconds - 60,
+                }
+              : null,
       ),
     revokeSessions: () => Promise.resolve(),
   };
@@ -139,6 +147,13 @@ describe("passkey registration", () => {
     expect(
       (await routes.registerOptions(post(undefined, { [SESSION_COOKIE]: "alice-session" }))).status,
     ).toBe(401);
+  });
+
+  it("refuses an account whose e-mail is not proven yet (the passkey would outlive a stranger's sign-up)", async () => {
+    const { routes } = setup();
+    expect(
+      (await routes.registerOptions(post(undefined, { [SESSION_COOKIE]: "carol-session" }))).status,
+    ).toBe(403);
   });
 
   it("issues options for this site with user verification and a short-lived, HttpOnly challenge cookie", async () => {

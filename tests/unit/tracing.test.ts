@@ -90,6 +90,16 @@ describe("slow request collector (step 17.1)", () => {
     collector.end({ ...root(20), traceId: "a" });
     expect(log.mock.calls[0]?.[1]).toMatchObject({ slowest: [] });
   });
+
+  it("never reads Date.now(), which Next.js forbids while prerendering", () => {
+    const dateNow = vi.spyOn(Date, "now");
+    const log = vi.fn();
+    const collector = createSlowRequestCollector({ thresholdMs: 1000, log });
+    collector.end(span({ ms: 5 }));
+    collector.end(root(5));
+    expect(dateNow).not.toHaveBeenCalled();
+    dateNow.mockRestore();
+  });
 });
 
 describe("OpenTelemetry glue", () => {

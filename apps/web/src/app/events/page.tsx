@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { PageHero } from "@/components/page-hero";
@@ -14,11 +13,12 @@ import {
 } from "@/components/list-filters";
 import { CardsSkeleton } from "@/components/site-skeleton";
 import { DICTIONARIES, LANG_COOKIE, languageFrom } from "@/i18n/dictionaries";
-import { Localized } from "@/i18n/localized";
-import { TIME_RANGES, eventQuery, eventsHref, pageOfEvents, regionsOf } from "@/lib/event-query";
-import { publicEvents } from "@/server/events";
+import { Localized, pageMetadata } from "@/i18n/localized";
+import { TIME_RANGES, eventQuery, eventsHref, pageOfEvents } from "@/lib/event-query";
+import { activeChapters } from "@/server/chapters";
+import { listedEvents } from "@/server/events";
 
-export const metadata: Metadata = { title: "Events" };
+export const generateMetadata = () => pageMetadata("events");
 
 export default function EventsPage({ searchParams }: PageProps<"/events">) {
   return (
@@ -38,12 +38,12 @@ async function EventList({ searchParams }: Pick<PageProps<"/events">, "searchPar
   const query = eventQuery(await searchParams);
   const language = languageFrom((await cookies()).get(LANG_COOKIE)?.value);
   const t = DICTIONARIES[language];
-  const all = await publicEvents();
+  const [all, chapters] = await Promise.all([listedEvents(), activeChapters()]);
   const { items, page, pages } = pageOfEvents(all, query);
   const filtered =
     query.category !== null ||
     query.q !== null ||
-    query.region !== null ||
+    query.ppi !== null ||
     query.from !== null ||
     query.to !== null;
   return (
@@ -75,11 +75,12 @@ async function EventList({ searchParams }: Pick<PageProps<"/events">, "searchPar
         </FilterChoice>
         <FilterChoice
           icon="region"
-          label={t.events.region}
-          name="region"
-          value={query.region ?? ""}
-          all={t.events.allRegions}
-          options={regionsOf(all)}
+          label={t.events.ppi}
+          name="ppi"
+          value={query.ppi ?? ""}
+          all={t.events.allPpis}
+          options={chapters.map((c) => c.id)}
+          labelOf={(id) => chapters.find((c) => c.id === id)?.name ?? id}
         />
         <FilterSearch
           label={t.events.search}

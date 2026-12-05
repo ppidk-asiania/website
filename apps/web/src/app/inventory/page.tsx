@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { PageHero } from "@/components/page-hero";
 import { ListPage } from "@/components/list-filters";
@@ -9,8 +8,9 @@ import { getSignedInUser } from "@/server/session";
 import { LoanForm } from "./loan-form";
 import { MyLoans } from "./my-loans";
 import { OfferForm } from "./offer-form";
+import { pageMetadata } from "@/i18n/localized";
 
-export const metadata: Metadata = { title: "Inventaris · Inventory" };
+export const generateMetadata = () => pageMetadata("inventory");
 export const instant = false;
 
 export default async function InventoryPage() {

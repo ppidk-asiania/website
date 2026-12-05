@@ -34,7 +34,12 @@ action (`src/proxy.ts` in web/admin/store, `requestGuard` middleware in the gate
 - **Fail-open**: if the counter store is unavailable the request is allowed and the error is
   logged (`rate_limit_store_error`) — a database outage must not take the site down.
 - **Privacy**: the key is `HMAC-SHA256(RATE_LIMIT_SECRET, ip)`; raw IPs are never stored.
-- **Client IP**: `x-real-ip`, else the first `x-forwarded-for` value (set by the hosting reverse proxy, cPanel/Passenger).
+- **Client IP**: Passenger's `!~Passenger-Client-Address` header (Passenger refuses requests that
+  send a `!~` header themselves, so it cannot be forged); without Passenger (local dev) `x-real-ip`,
+  else the first `x-forwarded-for` value, which a client can forge. Check after each hosting change:
+  `curl -si -H "X-Real-IP: 1.2.3.$RANDOM" https://<web>/health` a few times — `RateLimit-Remaining`
+  must keep falling. Abuse aimed at one account is also limited per e-mail address
+  (`withinDailyLimit`: password sign-in, sign-up and reset e-mails, e-mail codes).
 - **Sanitization**: every free-text input uses `safeText(max)` (Unicode NFC, control/bidi/zero-width
   characters removed, whitespace collapsed, HTML rejected); every document id uses `safeId`
   (letters, digits, `_`, `-`; blocks `a/b`, `..`, `__reserved__`). Schemas are `.strict()`

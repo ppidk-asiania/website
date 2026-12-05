@@ -49,7 +49,8 @@ export default async function ApplyPage({
   };
   const step = applyStep(done, Number(query["step"]));
   const reach = applyStep(done, 4);
-  const t = DICTIONARIES[languageFrom(jar.get(LANG_COOKIE)?.value)];
+  const language = languageFrom(jar.get(LANG_COOKIE)?.value);
+  const t = DICTIONARIES[language];
   const labels = t.recruitment.steps;
   const names = [labels.data, labels.proof, labels.application, labels.review];
   const choiceNames = (application?.choices ?? []).map(
@@ -76,6 +77,7 @@ export default async function ApplyPage({
           <ProfileForm
             key={profile?.version ?? 0}
             t={t.profile}
+            language={language}
             initial={toFormValues(profile)}
             version={profile?.version ?? null}
             policyVersion={PRIVACY_POLICY_VERSION}

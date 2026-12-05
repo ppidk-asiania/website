@@ -9,13 +9,15 @@ API keys and scopes for the gateway.
 
 ## Structure
 
-| File          | Contains                                                   |
-| ------------- | ---------------------------------------------------------- |
-| `src/keys.ts` | `generateApiKey`, `verifyApiKey`, `hasScope`, `API_SCOPES` |
+| File          | Contains                                                                        |
+| ------------- | ------------------------------------------------------------------------------- |
+| `src/keys.ts` | `generateApiKey`, `verifyApiKey`, `hasScope`, `API_SCOPES`, `keyEnvironmentFor` |
 
 ## Rules
 
 - Rate limiting lives in `@website/security` (per IP and per key).
+- Keys are issued by admin (`apps/admin/docs/api-keys.md`) and checked by the gateway, with the
+  same `API_KEY_PEPPER`.
 
 ## Commands
 

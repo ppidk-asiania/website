@@ -44,6 +44,12 @@ export const ORGANISATION_NAME = {
   en: "Overseas Indonesian Students’ Association Alliance for Asia-Oceania Region",
 } as const;
 
+/** Name for public channels (site title, footer, SEO): the long form once, then the short form (owner, 3 Dec 2026). */
+export const PUBLIC_NAME = {
+  full: "PPI Dunia Kawasan Asia dan Oseania",
+  short: "PPIDK Asiania",
+} as const;
+
 export * from "./files";
 export * from "./images";
 export * from "./money";

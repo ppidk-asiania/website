@@ -58,24 +58,6 @@ export function pageSlice<T>(
   return { page: safe, rows: rows.slice((safe - 1) * pageSize, safe * pageSize) };
 }
 
-export type DateFilter = "all" | "today" | "month" | "year" | "past";
-
-export function matchesDate(iso: string, filter: DateFilter, today: string): boolean {
-  const day = iso.slice(0, 10);
-  switch (filter) {
-    case "all":
-      return true;
-    case "today":
-      return day === today;
-    case "month":
-      return day.startsWith(today.slice(0, 7));
-    case "year":
-      return day.startsWith(today.slice(0, 4));
-    case "past":
-      return day < today;
-  }
-}
-
 export function toggled(selected: ReadonlySet<string>, id: string): Set<string> {
   const next = new Set(selected);
   if (next.has(id)) next.delete(id);

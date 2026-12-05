@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Database, Transaction } from "./store";
+import type { Database, DocumentSnapshot, QueryDocumentSnapshot, Transaction } from "./store";
 import type { AuditEvent, Snapshot } from "@website/audit";
 import {
   guardedChanges,
@@ -36,6 +36,7 @@ function toProfile(data: Record<string, unknown>): MemberProfile {
     consentedAt,
     graduatedOn,
     graduationMarkedBy,
+    whatsappNumber,
     whatsappVerifiedAt,
     chapterId,
     studentProof,
@@ -54,6 +55,7 @@ function toProfile(data: Record<string, unknown>): MemberProfile {
       | "consent"
       | "graduation"
       | "chapterId"
+      | "whatsappNumber"
       | "whatsappVerifiedAt"
       | "createdAt"
       | "updatedAt"
@@ -68,6 +70,7 @@ function toProfile(data: Record<string, unknown>): MemberProfile {
       on: (graduatedOn as string | null | undefined) ?? null,
       markedBy: (graduationMarkedBy as string | null | undefined) ?? null,
     },
+    whatsappNumber: (whatsappNumber as string | null | undefined) ?? null,
     whatsappVerifiedAt: toDate(whatsappVerifiedAt),
     ...toProofState(studentProof, proofReview),
     createdAt: toDate(createdAt) as Date,
@@ -135,6 +138,47 @@ export function createSqlMemberProfileStore(db: Database) {
       chapters.where("countryCode", "==", countryCode).where("active", "==", true),
     );
     return found.docs.find((doc) => !doc.get("deletedAt"))?.id ?? null;
+  };
+
+  /** Another account already verified this number. */
+  const takenByOther = (sameNumber: { docs: readonly QueryDocumentSnapshot[] }, uid: string) =>
+    sameNumber.docs.some((doc) => doc.id !== uid && Boolean(doc.get("whatsappVerifiedAt")));
+
+  const markVerified = async (
+    tx: Transaction,
+    uid: string,
+    stored: DocumentSnapshot,
+    number: string,
+    now: Date,
+  ) => {
+    const current = toProfile(stored.data() as Record<string, unknown>);
+    const next: MemberProfile = {
+      ...current,
+      whatsappNumber: number,
+      whatsappVerifiedAt: now,
+      version: current.version + 1,
+      updatedAt: now,
+    };
+    const log = await auditLog.begin(tx);
+    tx.set(profiles.doc(uid), toDoc(next));
+    const snapshots = profileAuditSnapshots(
+      { whatsappNumber: current.whatsappNumber },
+      { whatsappNumber: number },
+    );
+    log.append(
+      memberAudit(
+        uid,
+        now,
+      )({
+        action: "UPDATE",
+        title: current.fullName,
+        resourceId: uid,
+        before: { ...snapshots.before, whatsappVerified: current.whatsappVerifiedAt !== null },
+        after: { ...snapshots.after, whatsappVerified: true },
+        versionBefore: current.version,
+        versionAfter: next.version,
+      }),
+    );
   };
 
   const repository: MemberProfileRepository = {
@@ -258,43 +302,28 @@ export function createSqlMemberProfileStore(db: Database) {
           tx.get(profiles.where("whatsappNumber", "==", number)),
         ]);
         const valid = (toDate(code.get("expiresAt")) as Date) > now && stored.exists;
-        const taken = sameNumber.docs.some(
-          (doc) => doc.id !== uid && Boolean(doc.get("whatsappVerifiedAt")),
-        );
+        const taken = takenByOther(sameNumber, uid);
         if (!valid || taken) {
           tx.delete(codeRef);
           return { ok: false, reason: valid ? "taken" : "invalid" } as const;
         }
-        const current = toProfile(stored.data() as Record<string, unknown>);
-        const next: MemberProfile = {
-          ...current,
-          whatsappNumber: number,
-          whatsappVerifiedAt: now,
-          version: current.version + 1,
-          updatedAt: now,
-        };
-        const log = await auditLog.begin(tx);
+        await markVerified(tx, uid, stored, number, now);
         tx.delete(codeRef);
-        tx.set(profiles.doc(uid), toDoc(next));
-        const snapshots = profileAuditSnapshots(
-          { whatsappNumber: current.whatsappNumber },
-          { whatsappNumber: number },
-        );
-        log.append(
-          memberAudit(
-            uid,
-            now,
-          )({
-            action: "UPDATE",
-            title: current.fullName,
-            resourceId: uid,
-            before: { ...snapshots.before, whatsappVerified: current.whatsappVerifiedAt !== null },
-            after: { ...snapshots.after, whatsappVerified: true },
-            versionBefore: current.version,
-            versionAfter: next.version,
-          }),
-        );
         return { ok: true, uid } as const;
+      });
+    },
+
+    /** The member proved `number` with a code sent to it (account settings). */
+    verifyWhatsapp(uid: string, number: string, now: Date): Promise<"ok" | "profile" | "taken"> {
+      return db.runTransaction(async (tx) => {
+        const [stored, sameNumber] = await Promise.all([
+          tx.get(profiles.doc(safeId.parse(uid))),
+          tx.get(profiles.where("whatsappNumber", "==", number)),
+        ]);
+        if (!stored.exists) return "profile";
+        if (takenByOther(sameNumber, uid)) return "taken";
+        await markVerified(tx, uid, stored, number, now);
+        return "ok";
       });
     },
 

@@ -28,6 +28,39 @@ const valid = {
 };
 
 describe("chapters (PPI Negara, feature A2)", () => {
+  it("keeps an events feed: a public https address and its type; none by default", () => {
+    expect(ChapterInputSchema.parse(valid)).toMatchObject({
+      eventsFeedUrl: null,
+      eventsFeedType: "ics",
+    });
+    expect(
+      ChapterInputSchema.parse({
+        ...valid,
+        eventsFeedUrl: "https://www.ppitiongkok.com/events",
+        eventsFeedType: "next-page",
+      }),
+    ).toMatchObject({
+      eventsFeedUrl: "https://www.ppitiongkok.com/events",
+      eventsFeedType: "next-page",
+    });
+    expect(ChapterInputSchema.parse({ ...valid, eventsFeedUrl: "" }).eventsFeedUrl).toBeNull();
+    for (const eventsFeedUrl of [
+      "http://ppi.example/feed.ics",
+      "https://localhost/feed.ics",
+      "https://127.0.0.1/feed.ics",
+      "https://[::1]/feed.ics",
+      "https://10.0.0.5/feed.ics",
+      "https://intranet/feed.ics",
+      "https://user:pw@ppi.example/feed.ics",
+      "https://ppi.example:8443/feed.ics",
+    ]) {
+      expect(ChapterInputSchema.safeParse({ ...valid, eventsFeedUrl }).success, eventsFeedUrl).toBe(
+        false,
+      );
+    }
+    expect(ChapterInputSchema.safeParse({ ...valid, eventsFeedType: "rss" }).success).toBe(false);
+  });
+
   it("accepts a complete chapter; the country code is upper-cased; empty optionals become null", () => {
     const parsed = ChapterInputSchema.parse({
       ...valid,
@@ -102,6 +135,7 @@ describe("chapters (PPI Negara, feature A2)", () => {
         "description",
         "email",
         "facebook",
+        "id",
         "instagram",
         "linkedin",
         "logo",

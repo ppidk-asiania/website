@@ -1,8 +1,6 @@
 import { z } from "zod";
 import { safeText } from "@website/security/validation";
 
-export const LETTERHEAD_FOLDER = "letters/letterhead/";
-
 export const LetterheadImageSchema = z
   .object({
     path: z

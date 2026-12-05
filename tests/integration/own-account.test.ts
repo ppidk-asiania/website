@@ -60,9 +60,13 @@ const profileInput = {
   majors: ["Civil Engineering"],
   yearOfEntry: 2025,
   estimatedGraduationYear: 2027,
-  addressAbroad: { line1: "1-2-3 Sakyo-ku", city: "Kyoto", countryCode: "JP" },
+  addressAbroad: {
+    line1: "1-2-3 Sakyo-ku",
+    city: "Kyoto",
+    stateOrProvince: "Kyoto",
+    countryCode: "JP",
+  },
   addressIndonesia: { line1: "Jl. Merdeka 10", city: "Kota Bandung", province: "Jawa Barat" },
-  whatsappNumber: "+6281111111111",
   emergencyContact: { phone: "+6281222222222" },
   timezone: "Asia/Tokyo",
 };
@@ -76,6 +80,8 @@ let passkeys: ReturnType<typeof createMemoryPasskeyStore>;
 let send: ReturnType<typeof vi.fn<(message: unknown, key: string) => Promise<unknown>>>;
 let removed: string[];
 let codes: number[];
+let codeMax: number | undefined;
+let limited: string[];
 let events: string[];
 
 const db = () => fake.db as unknown as Db;
@@ -92,12 +98,35 @@ const account = () =>
     storage: { remove: (path) => Promise.resolve(void removed.push(path)) },
     send,
     hash: (uid, code) => `${uid}-${code}`,
-    randomInt: () => codes.shift() ?? 0,
+    randomInt: (max) => {
+      codeMax = max;
+      return codes.shift() ?? 0;
+    },
+    withinLimit: (email) => Promise.resolve(!limited.includes(email)),
     now: () => now,
     securityEvent: (event) => events.push(`${event.actorId}:${event.type}`),
   });
+const saveProfile = (uid: string) =>
+  createSqlMemberProfileStore(db()).save(
+    {
+      ...profileInput,
+      id: uid,
+      userId: uid,
+      email: `${uid}@gmail.com`,
+      consent: { privacyPolicyVersion: PRIVACY_POLICY_VERSION, consentedAt: now },
+      chapterId: null,
+      graduation: { on: null, markedBy: null },
+      whatsappNumber: null,
+      whatsappVerifiedAt: null,
+      version: 1,
+      createdAt: now,
+      updatedAt: now,
+      deletedAt: null,
+    },
+    null,
+  );
 const sentCode = () =>
-  /code: (\d{4})/.exec((send.mock.lastCall?.[0] as { text: string }).text)?.[1];
+  /code: (\d{6})/.exec((send.mock.lastCall?.[0] as { text: string }).text)?.[1];
 
 beforeEach(() => {
   fake = fakeDb();
@@ -112,6 +141,8 @@ beforeEach(() => {
   send = vi.fn(() => Promise.resolve("logged"));
   removed = [];
   codes = [42];
+  codeMax = undefined;
+  limited = [];
   events = [];
 });
 
@@ -144,7 +175,7 @@ describe("account overview", () => {
 });
 
 describe("e-mail codes", () => {
-  it("sends a 4-digit code and proves a backup address with it", async () => {
+  it("sends a 6-digit code and proves a backup address with it", async () => {
     expect(await account().requestCode(siti, { kind: "backup", email: "b@example.org" })).toEqual({
       ok: true,
       email: "b@example.org",
@@ -153,8 +184,9 @@ describe("e-mail codes", () => {
       expect.objectContaining({ channel: "email", to: "b@example.org" }),
       `email-code:siti:${later(EMAIL_CODE_TTL_MS).getTime()}`,
     );
-    expect(sentCode()).toBe("0042");
-    expect(await account().confirmCode(siti, { code: "0042" })).toEqual({
+    expect(sentCode()).toBe("000042");
+    expect(codeMax).toBe(1_000_000);
+    expect(await account().confirmCode(siti, { code: "000042" })).toEqual({
       ok: true,
       kind: "backup",
     });
@@ -163,7 +195,7 @@ describe("e-mail codes", () => {
       backupVerifiedAt: now,
       pending: null,
     });
-    expect(await account().confirmCode(siti, { code: "0042" })).toEqual({
+    expect(await account().confirmCode(siti, { code: "000042" })).toEqual({
       ok: false,
       error: "none",
     });
@@ -174,7 +206,7 @@ describe("e-mail codes", () => {
   it("changes the sign-in e-mail only after the new address is proven", async () => {
     await account().requestCode(siti, { kind: "primary", email: "new@example.org" });
     expect(admin.changeEmail).not.toHaveBeenCalled();
-    expect(await account().confirmCode(siti, { code: "0042" })).toEqual({
+    expect(await account().confirmCode(siti, { code: "000042" })).toEqual({
       ok: true,
       kind: "primary",
     });
@@ -200,15 +232,25 @@ describe("e-mail codes", () => {
     ).toMatchObject({ ok: true });
   });
 
+  it("asks for a recent sign-in only to move the sign-in address", async () => {
+    expect(
+      await account().requestCode(stale, { kind: "primary", email: "new@example.org" }),
+    ).toEqual({ ok: false, error: "reauthenticate" });
+    expect(
+      await account().requestCode(stale, { kind: "backup", email: "b@example.org" }),
+    ).toMatchObject({ ok: true });
+    expect(await account().confirmCode(stale, { code: "000042" })).toMatchObject({ ok: true });
+  });
+
   it("counts wrong codes, stops after the limit and expires codes", async () => {
     await account().requestCode(siti, { kind: "backup", email: "b@example.org" });
     for (let i = 0; i < EMAIL_CODE_ATTEMPTS; i++) {
-      expect(await account().confirmCode(siti, { code: "9999" })).toEqual({
+      expect(await account().confirmCode(siti, { code: "999999" })).toEqual({
         ok: false,
         error: "wrong",
       });
     }
-    expect(await account().confirmCode(siti, { code: "0042" })).toEqual({
+    expect(await account().confirmCode(siti, { code: "000042" })).toEqual({
       ok: false,
       error: "none",
     });
@@ -222,7 +264,7 @@ describe("e-mail codes", () => {
       now: () => later(EMAIL_CODE_TTL_MS),
     });
     expect(
-      await expired.confirmCode({ ...siti, authTime: nowSeconds + 900 - 60 }, { code: "0007" }),
+      await expired.confirmCode({ ...siti, authTime: nowSeconds + 900 - 60 }, { code: "000007" }),
     ).toEqual({
       ok: false,
       error: "expired",
@@ -230,31 +272,40 @@ describe("e-mail codes", () => {
     expect((await emails().get("siti"))?.pending).toBeNull();
   });
 
+  it("sends at most the daily number of codes to one address, whichever account asks", async () => {
+    limited = ["b@example.org"];
+    expect(await account().requestCode(siti, { kind: "backup", email: "B@example.org" })).toEqual({
+      ok: false,
+      error: "limit",
+    });
+    expect(send).not.toHaveBeenCalled();
+    expect(await emails().get("siti")).toBeNull();
+  });
+
   it("reports an address already used by another account", async () => {
     admin.changeEmail.mockRejectedValueOnce(Object.assign(new Error("x"), { code: "email_taken" }));
     await account().requestCode(siti, { kind: "primary", email: "taken@example.org" });
-    expect(await account().confirmCode(siti, { code: "0042" })).toEqual({
+    expect(await account().confirmCode(siti, { code: "000042" })).toEqual({
       ok: false,
       error: "taken",
     });
     admin.changeEmail.mockRejectedValueOnce(new Error("network"));
     codes = [42];
     await account().requestCode(siti, { kind: "primary", email: "taken@example.org" });
-    await expect(account().confirmCode(siti, { code: "0042" })).rejects.toThrow("network");
+    await expect(account().confirmCode(siti, { code: "000042" })).rejects.toThrow("network");
   });
 
-  it("needs a recent sign-in and valid input", async () => {
-    expect(await account().confirmCode(siti, { code: "0042" })).toEqual({
+  it("needs a sign-in and valid input", async () => {
+    expect(await account().confirmCode(siti, { code: "000042" })).toEqual({
       ok: false,
       error: "none",
     });
     for (const run of [
       (o: typeof siti | null) =>
         account().requestCode(o, { kind: "backup", email: "b@example.org" }),
-      (o: typeof siti | null) => account().confirmCode(o, { code: "0042" }),
+      (o: typeof siti | null) => account().confirmCode(o, { code: "000042" }),
     ]) {
       expect(await run(null)).toEqual({ ok: false, error: "signin" });
-      expect(await run(stale)).toEqual({ ok: false, error: "reauthenticate" });
     }
     for (const input of [
       { kind: "backup", email: "not-an-email" },
@@ -298,27 +349,85 @@ describe("disconnecting Google", () => {
   });
 });
 
+describe("WhatsApp verification", () => {
+  const number = "+6281234567890";
+  const ask = (who = siti) => account().requestCode(who, { kind: "whatsapp", number });
+
+  it("sends the code to the number and saves it as verified on the profile", async () => {
+    await saveProfile("siti");
+    expect(await ask()).toEqual({ ok: true, email: number });
+    expect(send).toHaveBeenCalledWith(
+      expect.objectContaining({ channel: "whatsapp", to: number }),
+      `whatsapp-code:siti:${later(EMAIL_CODE_TTL_MS).getTime()}`,
+    );
+    expect(sentCode()).toBe("000042");
+    expect(await account().confirmCode(siti, { code: "000042" })).toEqual({
+      ok: true,
+      kind: "whatsapp",
+    });
+    const profile = await createSqlMemberProfileStore(db()).findByUserId("siti");
+    expect(profile).toMatchObject({ whatsappNumber: number, whatsappVerifiedAt: now, version: 2 });
+    expect((await emails().get("siti"))?.pending).toBeNull();
+    expect(events).toEqual([]);
+  });
+
+  it("takes international numbers only, and not one that is already verified", async () => {
+    await saveProfile("siti");
+    expect(await account().requestCode(siti, { kind: "whatsapp", number: "0812" })).toEqual({
+      ok: false,
+      error: "invalid",
+    });
+    expect(send).not.toHaveBeenCalled();
+    await ask();
+    await account().confirmCode(siti, { code: "000042" });
+    expect(await ask()).toEqual({ ok: false, error: "whatsapp_same" });
+  });
+
+  it("sends a WhatsApp code after an older sign-in too", async () => {
+    await saveProfile("siti");
+    expect(await ask(stale)).toMatchObject({ ok: true });
+  });
+
+  it("needs a saved profile and stays within the daily limit", async () => {
+    expect(await ask()).toEqual({ ok: false, error: "profile" });
+    await saveProfile("siti");
+    limited = [number];
+    expect(await ask()).toEqual({ ok: false, error: "limit" });
+    expect(send).not.toHaveBeenCalled();
+  });
+
+  it("says so when WhatsApp could not send the code", async () => {
+    await saveProfile("siti");
+    send.mockResolvedValueOnce("failed");
+    expect(await ask()).toEqual({ ok: false, error: "failed" });
+  });
+
+  it("refuses a number another member verified, and a profile deleted meanwhile", async () => {
+    await saveProfile("siti");
+    await saveProfile("budi");
+    await ask({ ...siti, uid: "budi" });
+    await account().confirmCode({ ...siti, uid: "budi" }, { code: "000042" });
+    codes = [7];
+    await ask();
+    expect(await account().confirmCode(siti, { code: "000007" })).toEqual({
+      ok: false,
+      error: "whatsapp_taken",
+    });
+    codes = [8];
+    await account().requestCode(siti, { kind: "whatsapp", number: "+6289999999999" });
+    await createSqlMemberProfileStore(db()).remove("siti", now);
+    expect(await account().confirmCode(siti, { code: "000008" })).toEqual({
+      ok: false,
+      error: "profile",
+    });
+  });
+});
+
 describe("deleting the account", () => {
   const seed = async () => {
     await users().recordSignIn({ uid: "siti", email: "siti@gmail.com", name: "Siti" }, now);
     const profiles = createSqlMemberProfileStore(db());
-    await profiles.save(
-      {
-        ...profileInput,
-        id: "siti",
-        userId: "siti",
-        email: "siti@gmail.com",
-        consent: { privacyPolicyVersion: PRIVACY_POLICY_VERSION, consentedAt: now },
-        chapterId: null,
-        graduation: { on: null, markedBy: null },
-        whatsappVerifiedAt: null,
-        version: 1,
-        createdAt: now,
-        updatedAt: now,
-        deletedAt: null,
-      },
-      null,
-    );
+    await saveProfile("siti");
     await profiles.updateProof("siti", () => ({
       studentProof: {
         main: { path: "members/proofs/siti/main.png", type: "png" },

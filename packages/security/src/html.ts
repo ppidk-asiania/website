@@ -37,7 +37,7 @@ const OPTIONS: sanitizeHtml.IOptions = {
   ],
   allowedAttributes: {
     a: ["href", "title", "target", "rel"],
-    img: ["src", "alt", "width", "height"],
+    img: ["src", "alt", "width", "height", "loading"],
     "*": ["style"],
   },
   allowedStyles: { "*": { "text-align": [/^(left|right|center|justify)$/] } },
@@ -51,6 +51,8 @@ const OPTIONS: sanitizeHtml.IOptions = {
   disallowedTagsMode: "discard",
   transformTags: {
     a: sanitizeHtml.simpleTransform("a", { rel: "noopener noreferrer" }),
+    // body images sit below the title and banner: load them as the reader scrolls
+    img: sanitizeHtml.simpleTransform("img", { loading: "lazy" }),
   },
 };
 

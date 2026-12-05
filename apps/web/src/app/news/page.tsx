@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { NEWS_CATEGORIES } from "@website/domain/content";
@@ -13,11 +12,11 @@ import {
 import { NewsCards } from "@/components/news-cards";
 import { CardsSkeleton } from "@/components/site-skeleton";
 import { DICTIONARIES, LANG_COOKIE, languageFrom } from "@/i18n/dictionaries";
-import { Localized } from "@/i18n/localized";
+import { Localized, pageMetadata } from "@/i18n/localized";
 import { newsHref, newsQuery, NEWS_TIME_RANGES, pageOfNews } from "@/lib/news-query";
 import { publicNews } from "@/server/news";
 
-export const metadata: Metadata = { title: "News" };
+export const generateMetadata = () => pageMetadata("news");
 
 export default function NewsPage({ searchParams }: PageProps<"/news">) {
   return (

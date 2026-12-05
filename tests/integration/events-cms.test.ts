@@ -67,6 +67,7 @@ const told: string[] = [];
 const actions = () =>
   createEventActions({
     events: store,
+    chapterExists: (id) => Promise.resolve(id === "chapter-jp"),
     releaseReservations: () => Promise.resolve(),
     notify: {
       approvalAsked: (e) => Promise.resolve(void told.push(`asked:${e.id}`)),
@@ -107,6 +108,35 @@ describe("Events CMS: save, publish, delete", () => {
     expect(auditEntries()).toEqual([
       expect.objectContaining({ action: "CREATE", module: "events", resourceType: "event" }),
     ]);
+  });
+
+  it("saves the national PPI (chapter) of an event and refuses one that does not exist", async () => {
+    const created = await actions().save(...as(editor))({
+      ...event,
+      chapterId: "chapter-jp",
+      version: null,
+      publish: false,
+    });
+    const id = created.ok ? created.data.id : "";
+    expect(await store.get(id)).toMatchObject({ chapterId: "chapter-jp" });
+    expect(
+      await actions().save(...as(editor))({
+        ...event,
+        id,
+        chapterId: null,
+        version: 1,
+        publish: false,
+      }),
+    ).toMatchObject({ ok: true });
+    expect(await store.get(id)).toMatchObject({ chapterId: null });
+    expect(
+      await actions().save(...as(editor))({
+        ...event,
+        chapterId: "chapter-xx",
+        version: null,
+        publish: false,
+      }),
+    ).toMatchObject({ error: "refused", issues: ["This PPI does not exist."] });
   });
 
   it("refuses a deadline after the event date and a URL already in use", async () => {

@@ -40,7 +40,7 @@ html:has(.universe):not([data-scrolled]) .site-header {
 }
 
 /* Once the page is off the top the header is a translucent, blurred bar; on wide screens it also
-   floats as a narrower rounded bar. When it hides it also clears the gap above it. */
+   floats as a rounded bar as wide as the content column. When it hides it also clears the gap above it. */
 html[data-scrolled] .site-header {
   background: color-mix(in srgb, var(--color-black) 85%, transparent);
   box-shadow: 0 0 0 1px var(--color-panel-line);
@@ -50,7 +50,8 @@ html[data-scrolled] .site-header {
 @media (min-width: 48rem) {
   html[data-scrolled] .site-header {
     top: var(--space-4);
-    max-width: min(100% - 2 * var(--space-6), 64rem);
+    /* the content column's width, like the home event cards (same formula as .card-rail__track) */
+    max-width: calc(min(100vw, var(--measure-page)) - 2 * var(--space-6));
     border-radius: var(--radius-md);
     box-shadow:
       0 0 0 1px var(--color-panel-line),
@@ -144,12 +145,32 @@ body > main {
   text-decoration: none;
 }
 
+/* Signed in: just the round profile photo (or initials); the menu opens from it. */
+.site-account-trigger {
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-full);
+  corner-shape: round;
+}
+
+.site-account-trigger:hover,
+.site-account-trigger[aria-expanded="true"] {
+  box-shadow: 0 0 0 2px var(--color-accent);
+}
+
+.site-account-trigger .site-account-avatar {
+  width: var(--size-control);
+  height: var(--size-control);
+  font-size: var(--text-sm);
+}
+
 .site-account-avatar {
   display: grid;
   place-items: center;
   width: var(--space-6);
   height: var(--space-6);
   border-radius: var(--radius-full);
+  corner-shape: round;
   background: var(--color-accent);
   color: var(--color-frame);
   font-size: var(--text-xs);
@@ -267,8 +288,68 @@ body > main {
 .site-header__nav a:hover,
 .site-header__more:hover,
 .site-header__more[aria-expanded="true"] {
-  background: color-mix(in srgb, var(--color-accent) 15%, transparent);
   text-decoration: none;
+}
+
+/* One underline for the whole list: it springs from link to link (placed by site-nav.tsx through --x and --w)
+   starting from the current page's link, and fades out when the pointer or focus leaves the list. */
+.site-header__nav li {
+  position: relative;
+}
+
+/* The resting underline is plain CSS, so it shows on the first paint. Once the sliding line is ready it takes over
+   while the list is hovered or focused. */
+.site-header__nav li:has(> [aria-current="page"], > [data-current])::after {
+  content: "";
+  position: absolute;
+  bottom: var(--space-1);
+  left: var(--space-4);
+  right: var(--space-4);
+  height: 2px;
+  border-radius: var(--radius-full);
+  corner-shape: round;
+  background: var(--color-white);
+  pointer-events: none;
+  transition: opacity 0.2s;
+}
+
+.site-header__row:has([data-ready]) .site-header__nav:is(:hover, :focus-within) li::after {
+  opacity: 0;
+}
+
+.site-header__line {
+  position: absolute;
+  bottom: var(--space-1);
+  left: var(--space-4);
+  width: calc(var(--w, 0px) - 2 * var(--space-4));
+  height: 2px;
+  border-radius: var(--radius-full);
+  corner-shape: round;
+  background: var(--color-white);
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(var(--x, 0px));
+}
+
+.site-header__line[data-on] {
+  opacity: 1;
+}
+
+.site-header__menu[data-collapsed] .site-header__line {
+  display: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .site-header__line[data-ready] {
+    transition:
+      transform 0.5s cubic-bezier(0.34, 1.4, 0.64, 1),
+      width 0.5s cubic-bezier(0.34, 1.4, 0.64, 1),
+      opacity 0.2s;
+    transition:
+      transform 0.6s linear(0, 0.55 10%, 1.12 30%, 0.98 55%, 1.01 75%, 1),
+      width 0.6s linear(0, 0.55 10%, 1.12 30%, 0.98 55%, 1.01 75%, 1),
+      opacity 0.2s;
+  }
 }
 
 .site-header__more:hover,
@@ -325,6 +406,10 @@ body > main {
 }
 
 .site-header__panel {
+  --color-surface: var(--color-black);
+  --color-text: var(--color-on-panel);
+  --color-hover: var(--color-panel-hover);
+  --color-border-subtle: var(--color-panel-line);
   position: absolute;
   top: calc(100% + var(--space-2));
   right: 0;
@@ -361,6 +446,7 @@ body > main {
 .site-header .site-header__panel a:hover {
   background: var(--color-hover);
   color: var(--color-text);
+  text-decoration: none;
 }
 
 .site-header .site-header__panel a[aria-current="page"] {
@@ -374,10 +460,6 @@ body > main {
 }
 
 .site-header__menu[data-collapsed] .site-header__panel {
-  --color-surface: var(--color-black);
-  --color-text: var(--color-on-panel);
-  --color-hover: var(--color-panel-hover);
-  --color-border-subtle: var(--color-panel-line);
   inset: 100% 0 auto;
   max-width: none;
   height: calc(100dvh - 100%);
@@ -630,8 +712,7 @@ body > main {
 }
 
 .site-filters,
-.site-pager,
-.site-share {
+.site-pager {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -764,6 +845,7 @@ body > main {
   padding: var(--space-1) var(--space-4);
   border: 1px solid color-mix(in srgb, var(--color-brand-950) 30%, transparent);
   border-radius: var(--radius-full);
+  corner-shape: round;
   background: var(--color-bg);
   color: var(--color-brand-950);
   font-family: var(--font-sans);
@@ -1504,6 +1586,7 @@ body > main {
   height: var(--space-16);
   object-fit: cover;
   border-radius: var(--radius-full);
+  corner-shape: round;
 }
 
 .site-logos {
@@ -1540,6 +1623,7 @@ body > main {
   padding: var(--space-1) var(--space-3);
   border: 1px solid var(--color-accent);
   border-radius: var(--radius-full);
+  corner-shape: round;
   background: var(--color-text-muted);
   color: var(--color-white);
   font-family: var(--font-sans);
@@ -1635,41 +1719,6 @@ body > main {
   flex: none;
 }
 
-.site-photo {
-  display: block;
-  width: 100%;
-  padding: 0;
-  border: 0;
-  background: transparent;
-  cursor: zoom-in;
-}
-
-.site-lightbox {
-  max-width: 90vw;
-  padding: var(--space-4);
-  border: 0;
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-}
-
-.site-lightbox::backdrop {
-  background: var(--color-overlay);
-}
-
-.site-lightbox__image {
-  display: block;
-  max-width: 100%;
-  max-height: 75vh;
-  width: auto;
-  height: auto;
-  margin-inline: auto;
-}
-
-.site-chapter {
-  display: grid;
-  gap: var(--space-2);
-}
-
 .site-form {
   max-width: var(--measure-content);
 }
@@ -1736,77 +1785,6 @@ body > main {
   font-size: var(--text-3xl);
   line-height: var(--leading-3xl);
   text-align: center;
-}
-
-.home-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 24rem));
-  justify-content: center;
-  gap: var(--space-6);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.home-card {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-8);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-lg);
-  background: var(--color-bg);
-}
-
-.home-card h3 {
-  margin: 0;
-  color: var(--color-brand-600);
-  font-size: var(--text-xl);
-  line-height: var(--leading-xl);
-  text-align: center;
-}
-
-.home-card h3 a {
-  color: inherit;
-  text-decoration: none;
-}
-
-.home-card h3 a:hover {
-  text-decoration: underline;
-}
-
-.home-card p {
-  margin: 0;
-  color: var(--color-text);
-  font-family: var(--font-sans);
-  font-size: var(--text-base);
-  line-height: var(--leading-base);
-  text-align: center;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.home-card .home-card__action {
-  margin-top: auto;
-  align-self: center;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: var(--size-control-sm);
-  padding: var(--space-1) var(--space-6);
-  border-radius: var(--radius-md);
-  background: var(--color-brand-600);
-  color: var(--color-white);
-  font-family: var(--font-sans);
-  font-size: var(--text-sm);
-  font-weight: var(--font-regular);
-  text-decoration: none;
-}
-
-.home-card .home-card__action:hover {
-  background: var(--color-primary);
 }
 
 .home-welcome {
@@ -2067,7 +2045,7 @@ img.home-logos__mark {
   /* the story's display scale, on top of the shared tokens */
   --story-size-outline: clamp(6rem, 26vw, 26rem);
   --story-size-hero: clamp(3.5rem, 13vw, 11rem);
-  --story-size-title: clamp(3rem, 9vw, 8rem);
+  --story-size-title: clamp(2.25rem, 5vw, 5rem);
   --story-size-count: clamp(9rem, 32vw, 28rem);
   --story-size-aksi: clamp(5rem, 16vw, 15rem);
   --story-track-tight: -0.04em;
@@ -2171,6 +2149,7 @@ img.home-logos__mark {
   inset: 20% 15%;
   z-index: -1;
   border-radius: var(--radius-full);
+  corner-shape: round;
   background: radial-gradient(
     circle,
     color-mix(in srgb, var(--color-brand-600) 55%, transparent),
@@ -2351,6 +2330,7 @@ img.home-logos__mark {
   padding: clamp(var(--space-3), 1.6vw, var(--space-4));
   border: 1px solid var(--story-gold-line);
   border-radius: var(--radius-full);
+  corner-shape: round;
   background: var(--color-white);
   box-shadow: 0 0 var(--space-10) color-mix(in srgb, var(--color-gold) 16%, transparent);
   object-fit: contain;
@@ -2406,27 +2386,13 @@ img.home-logos__mark {
   overflow: hidden;
 }
 
-.site-about__outline {
-  position: absolute;
-  bottom: var(--space-6);
-  left: 0;
-  margin: 0;
-  color: transparent;
-  font-size: var(--story-size-outline);
-  font-weight: var(--font-bold);
-  line-height: var(--leading-5xl);
-  white-space: nowrap;
-  -webkit-text-stroke: 1px var(--story-line);
-  pointer-events: none;
-}
-
 .site-about__kolaborasi-title {
   position: relative;
   margin: 0;
   padding-inline: var(--story-gutter);
   color: var(--story-ink);
   font-size: var(--story-size-title);
-  font-weight: var(--font-light);
+  font-weight: var(--font-bold);
   line-height: var(--leading-5xl);
   letter-spacing: var(--story-track-tight);
 }
@@ -2440,18 +2406,24 @@ img.home-logos__mark {
 
 .site-about__card {
   position: relative;
-  padding: clamp(var(--space-6), 3vw, var(--space-12));
-  border: 1px solid var(--story-line);
-  border-radius: calc(var(--radius-xl) * 2);
-  /* opaque, so a card that stacks on another hides it */
-  background: linear-gradient(
-    160deg,
-    color-mix(in srgb, var(--color-brand-800) 75%, var(--color-black)),
-    var(--color-black)
-  );
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--color-white) 10%, transparent),
-    0 var(--space-6) var(--space-16) color-mix(in srgb, var(--color-black) 50%, transparent);
+  display: grid;
+  align-content: center;
+  gap: var(--space-8);
+  padding: clamp(var(--space-8), 4vw, var(--space-16));
+  border: 1px solid color-mix(in srgb, var(--story-ink) 14%, transparent);
+  border-radius: var(--radius-xl);
+  /* flat and opaque, so a card that stacks on another hides it */
+  background: var(--color-brand-950);
+  box-shadow: 0 var(--space-6) var(--space-12)
+    color-mix(in srgb, var(--color-black) 45%, transparent);
+}
+
+/* the only gold on the card: a hairline above the text */
+.site-about__card::before {
+  content: "";
+  width: var(--space-12);
+  height: 1px;
+  background: var(--color-gold);
 }
 
 /* one cell: the title and the cards sit on top of each other, the cards all one height */
@@ -2486,20 +2458,13 @@ img.home-logos__mark {
   grid-area: 1 / 1;
 }
 
-.site-about__card-number {
-  display: block;
-  margin-bottom: var(--space-6);
-  color: var(--color-gold);
-  font-size: var(--text-5xl);
-  font-weight: var(--font-light);
-  line-height: var(--leading-5xl);
-}
-
 .site-about__card p {
+  max-width: 36rem;
   margin: 0;
-  color: var(--story-muted);
-  font-size: var(--text-lg);
-  line-height: var(--story-leading-prose);
+  color: color-mix(in srgb, var(--story-ink) 88%, transparent);
+  font-size: clamp(var(--text-base), 1.4vw, var(--text-lg));
+  font-weight: var(--font-light);
+  line-height: 1.75;
 }
 
 /* Profil and Visi: one big statement each; AboutStory lights the words one by one */
@@ -2522,11 +2487,6 @@ img.home-logos__mark {
   font-weight: var(--font-light);
   line-height: var(--leading-3xl);
   letter-spacing: var(--story-track-tight);
-}
-
-/* white space before the number below opens */
-.site-about__profil {
-  margin-bottom: calc(var(--space-16) * 4);
 }
 
 /* Misi: two halves. AKSI, huge, on the left, the missions on the right. AboutStory pins the section, adds `is-tracking` (the missions are stacked in one place) and, as you scroll, moves `is-active` (mission) and `is-lit` (its letter of AKSI) from one to the next: only the text changes, nothing scrolls. Without it every letter is lit and the missions are a plain list. */
@@ -2862,15 +2822,16 @@ img.home-logos__mark {
   gap: var(--space-10);
   min-height: 100svh;
   padding: calc(var(--space-16) * 2) var(--story-gutter) calc(var(--space-16) * 3);
-  overflow-x: clip; /* zoomed pictures leave at the screen's edge, no sideways scroll */
+  overflow: clip; /* zoomed pictures leave at the screen's edge (the last one fills the pinned screen), no scroll */
 }
 
 .site-about__history .site-about__eyebrow {
   position: relative;
   z-index: 3;
+  margin-top: var(--space-8);
   color: var(--story-ink);
   font-size: var(--text-6xl);
-  font-weight: var(--font-light);
+  font-weight: var(--font-bold);
   line-height: var(--leading-6xl);
   letter-spacing: 0;
   text-align: center;
@@ -2888,8 +2849,11 @@ img.home-logos__mark {
 }
 
 .site-about__period-year {
+  width: fit-content;
   margin: 0;
-  color: var(--story-ink);
+  padding: var(--space-1) var(--space-4);
+  background: var(--color-white);
+  color: var(--color-black);
   font-size: clamp(var(--text-4xl), 8vw, 7rem);
   font-weight: var(--font-light);
   line-height: var(--leading-3xl);
@@ -2909,20 +2873,6 @@ img.home-logos__mark {
   aspect-ratio: 8 / 5;
   object-fit: cover;
   border: 1px solid var(--story-line);
-}
-
-/* small label on the picture's corner */
-.site-about__period-shot figcaption {
-  position: absolute;
-  top: var(--space-3);
-  left: var(--space-3);
-  padding: var(--space-1) var(--space-2);
-  background: var(--color-white);
-  color: var(--color-black);
-  font-size: var(--text-xs);
-  font-weight: var(--font-semibold);
-  letter-spacing: var(--story-track-wide);
-  text-transform: uppercase;
 }
 
 /* fly-through: the list fills the pinned section; GSAP places and scales each picture */
@@ -2998,6 +2948,7 @@ img.home-logos__mark {
   width: 0.75rem;
   height: 0.75rem;
   border-radius: var(--radius-full);
+  corner-shape: round;
   background: var(--color-danger-bright);
 }
 
@@ -3103,6 +3054,7 @@ img.home-logos__mark {
   content: "";
   position: absolute;
   border-radius: inherit;
+  corner-shape: inherit;
   pointer-events: none;
 }
 
@@ -3136,6 +3088,7 @@ img.home-logos__mark {
   min-height: var(--size-touch);
   padding: var(--space-3) var(--space-8);
   border-radius: var(--radius-full);
+  corner-shape: round;
   font-size: var(--text-sm);
   letter-spacing: var(--tracking-wide);
   text-decoration: none;
@@ -3219,6 +3172,7 @@ img.home-logos__mark {
   padding: var(--space-2) var(--space-4);
   border: 1px solid var(--color-white);
   border-radius: var(--radius-full);
+  corner-shape: round;
   background: transparent;
   color: var(--color-white);
   font-size: var(--text-sm);
@@ -3556,18 +3510,6 @@ img.home-logos__mark {
 
 .universe :is(.home-section h2, .home-welcome__text h2, .home-welcome__name) {
   color: var(--color-brand-400);
-}
-
-.universe .home-card h3 {
-  color: var(--color-text);
-}
-
-.universe .home-card p {
-  color: var(--color-text-muted);
-}
-
-.universe .home-card .home-card__action:hover {
-  background: color-mix(in srgb, var(--color-brand-600) 75%, var(--color-brand-400));
 }
 
 /* News sits on a full-width black band (the universe shows through elsewhere). */
@@ -4137,13 +4079,13 @@ img.home-logos__mark {
   }
 }
 
-/* Sign-in, sign-up and password reset: one centred card, no site header or footer. */
-body:has(.auth-page) :is(.site-header, .site-footer) {
+/* Sign-in, sign-up, password reset and Get started: no site header or footer. */
+body:has(:is(.auth-page, .story-page)) :is(.site-header, .site-footer) {
   display: none;
 }
 
 /* Dark theme for the auth pages: the shared tokens are redefined for everything inside. */
-.auth-page {
+:is(.auth-page, .story-page) {
   --color-surface: color-mix(in srgb, var(--color-white) 6%, var(--color-brand-950));
   --color-text: var(--color-brand-50);
   --color-text-muted: color-mix(in srgb, var(--color-brand-50) 65%, transparent);
@@ -4164,7 +4106,8 @@ body:has(.auth-page) :is(.site-header, .site-footer) {
   padding: var(--space-6) var(--space-4);
 }
 
-.auth-page a {
+.auth-page a,
+.story-page a {
   color: var(--color-text);
   font-weight: var(--font-medium);
   text-decoration: none;
@@ -4175,31 +4118,52 @@ body:has(.auth-page) :is(.site-header, .site-footer) {
   font-weight: inherit;
 }
 
-.auth-page a:hover {
+.auth-page a:hover,
+.story-page a:hover {
   color: var(--color-brand-400);
 }
 
-/* Country photos fade one into the next: top half on phones (logo and buttons at the bottom),
+/* A shooting star every 14 s behind the globe's canvas (its night sky is drawn in it: night-sky.tsx). */
+.auth-art::before {
+  content: "";
+  position: absolute;
+  top: 9%;
+  left: 6%;
+  width: calc(2 * var(--space-16));
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--color-brand-50));
+  rotate: 18deg;
+  opacity: 0;
+  animation: night-shoot 14s ease-out 4s infinite;
+}
+
+@keyframes night-shoot {
+  2% {
+    opacity: 1;
+  }
+
+  7%,
+  100% {
+    opacity: 0;
+    translate: 40vmin 13vmin;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-art::before {
+    animation: none;
+  }
+}
+
+/* The globe (components/globe.tsx): top half on phones (logo and buttons at the bottom),
    left half on wider screens with the sign-in box on the right. */
 .auth-art {
   position: relative;
 }
 
-.auth-art__photo {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  /* The old photo stays until the new one, on top, has fully faded in: no dark dip. */
-  transition: opacity 0s 1.5s;
-}
-
-.auth-art__photo[data-shown] {
-  z-index: 1;
-  opacity: 1;
-  transition: opacity 1.5s ease-in-out;
+/* Nothing to scroll here, so a finger turns the globe both ways (Home keeps pan-y). */
+.auth-art .globe {
+  touch-action: none;
 }
 
 @media (max-width: 40rem) {
@@ -4209,11 +4173,12 @@ body:has(.auth-page) :is(.site-header, .site-footer) {
   }
 
   .auth-art {
+    --globe-half: 1; /* only the top half, sitting on the logo */
     flex: 1 1 0;
     min-height: 0;
     width: calc(100% + 2 * var(--space-4));
     margin-inline: calc(-1 * var(--space-4));
-    mask-image: linear-gradient(to bottom, var(--color-black) 60%, transparent);
+    mask-image: linear-gradient(to bottom, var(--color-black) 80%, transparent);
   }
 }
 
@@ -4226,23 +4191,35 @@ body:has(.auth-page) :is(.site-header, .site-footer) {
     padding: 0;
   }
 
+  /* the globe under the whole page (no edge to its glow), still centred on the left half */
   .auth-art {
+    --globe-x: 0.25;
+    grid-row: 1;
+    grid-column: 1 / -1;
     align-self: stretch;
     justify-self: stretch;
+  }
+
+  .auth-page .auth-card {
+    grid-row: 1;
+    grid-column: 2;
+    z-index: 1; /* above the globe's canvas */
   }
 
   .auth-card {
     width: calc(100% - 2 * var(--space-8));
     max-width: calc(var(--measure) + 2 * var(--space-8));
     padding: var(--space-8);
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-brand-50);
     border-radius: var(--radius-xl);
-    background: var(--color-surface);
+    background: var(--color-black);
     box-shadow: var(--shadow-popover);
   }
 }
 
 .auth-card {
+  /* fields on the black card (and the black phone page): a light veil over black */
+  --color-surface: color-mix(in srgb, var(--color-white) 8%, var(--color-black));
   display: grid;
   gap: var(--space-5);
   width: 100%;
@@ -4312,6 +4289,7 @@ body:has(.auth-page) :is(.site-header, .site-footer) {
 }
 
 .auth-field__control .ui-input {
+  width: 100%; /* not the input's own width (20 characters), which is wider than a phone's card */
   min-height: var(--size-touch);
 }
 
@@ -4335,21 +4313,17 @@ body:has(.auth-page) :is(.site-header, .site-footer) {
 
 .auth-card .ui-button {
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  min-height: calc(var(--space-12) + var(--space-2));
   width: 100%;
-  border-radius: var(--radius-full);
 }
 
 .auth-badge {
   position: absolute;
-  top: calc(-1 * var(--space-2));
-  right: var(--space-4);
+  top: 0;
+  right: 0;
+  translate: 0 -50%; /* on the button's top right corner, clear of the label */
   padding: var(--space-0-5) var(--space-2);
   border-radius: var(--radius-full);
+  corner-shape: round;
   background: var(--color-brand-400);
   color: var(--color-brand-950);
   font-size: var(--text-xs);
@@ -4369,15 +4343,16 @@ body:has(.auth-page) :is(.site-header, .site-footer) {
   place-items: center;
   overflow: hidden;
   border-radius: var(--radius-full);
+  corner-shape: round;
   opacity: 0.0001;
 }
 
-.auth-google__slot > div {
-  transform: scaleY(1.4); /* 40 px → the 56 px of .auth-card .ui-button */
+.auth-google .ui-button {
+  display: flex;
 }
 
 .auth-google:focus-within .ui-button {
-  outline: var(--focus-ring-width) solid var(--color-focus);
+  outline: var(--focus-ring-width) solid var(--color-gold);
   outline-offset: var(--focus-ring-offset);
 }
 
@@ -4457,6 +4432,11 @@ body:has(.auth-page) :is(.site-header, .site-footer) {
    light cards and fields (brand tokens only). */
 body:has(.site-settings) {
   background: var(--color-black);
+}
+
+/* No footer on the settings pages; the content area then fills the whole screen (FooterHeight measures 0). */
+body:has(.site-settings) .site-footer {
+  display: none;
 }
 
 .site-settings {
@@ -4562,34 +4542,6 @@ body:has(.site-settings) {
   border-top: 1px solid var(--color-text-muted);
 }
 
-/* A label/value grid (profile view) or a grid of fields (profile form). */
-.site-settings-grid {
-  display: grid;
-  grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
-  gap: var(--space-6);
-  margin: 0;
-}
-
-.site-settings-grid[data-cols="2"] {
-  --cols: 2;
-}
-
-.site-settings-grid dt {
-  margin-bottom: var(--space-2);
-  color: var(--color-text-muted);
-}
-
-.site-settings-grid dd {
-  margin: 0;
-  font-weight: var(--font-bold);
-  overflow-wrap: anywhere;
-}
-
-.site-settings-grid > * {
-  align-self: start;
-  min-width: 0;
-}
-
 .site-settings .ui-input,
 .site-settings select.ui-input {
   box-sizing: border-box;
@@ -4601,36 +4553,107 @@ body:has(.site-settings) {
   color: var(--settings-ink);
 }
 
+/* Settings and sign-in buttons look like the admin's: flat cream on the dark page, red for danger, a small press
+   scale, no sweep. */
 .site-settings .ui-button,
+.auth-card .ui-button,
 .site-settings-button {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: var(--space-2);
-  min-height: var(--size-control);
-  padding: 0 var(--space-4);
-  border-radius: var(--radius-lg);
+  gap: var(--space-1-5);
+  min-height: calc(var(--size-control-sm) + var(--space-1-5));
+  padding: 0 var(--space-3-5);
+  border: 1px solid var(--color-brand-50);
+  border-radius: var(--radius-md);
+  background: var(--color-brand-50);
+  color: var(--color-brand-950);
   font: inherit;
   font-size: var(--text-sm);
-  font-weight: var(--font-medium);
+  font-weight: var(--font-semibold);
   text-decoration: none;
   white-space: nowrap;
   cursor: pointer;
+  transition:
+    background-color var(--duration-fast) var(--ease-out),
+    border-color var(--duration-fast) var(--ease-out),
+    scale var(--duration-base) var(--ease-out);
 }
 
-.site-settings-button[data-tone="dark"] {
-  --btn-bg: var(--settings-ink);
-  --btn-fg: var(--settings-light);
+.auth-card .ui-button {
+  min-height: var(--size-control);
+}
+
+@media (max-width: 767px) {
+  .site-settings .ui-button,
+  .auth-card .ui-button,
+  .site-settings-button {
+    min-height: var(--size-button);
+  }
+}
+
+.site-settings .ui-button::before,
+.auth-card .ui-button::before {
+  content: none;
+}
+
+@media (hover: hover) {
+  .site-settings .ui-button:hover:not(:disabled),
+  .auth-card .ui-button:hover:not(:disabled),
+  .auth-google:hover .ui-button,
+  .site-settings-button:hover:not(:disabled) {
+    border-color: var(--color-brand-200);
+    background: var(--color-brand-200);
+    color: var(--color-brand-950);
+  }
+}
+
+.site-settings .ui-button:active:not(:disabled),
+.auth-card .ui-button:active:not(:disabled),
+.site-settings-button:active:not(:disabled) {
+  scale: 0.96;
+}
+
+.site-settings .ui-button:focus-visible,
+.auth-card .ui-button:focus-visible,
+.site-settings-button:focus-visible {
+  outline: var(--focus-ring-width) solid var(--color-gold);
+  outline-offset: var(--focus-ring-offset);
 }
 
 .site-settings-button[data-tone="danger"] {
-  --btn-bg: var(--color-danger-bright);
-  --btn-fg: var(--color-white);
+  border-color: var(--color-danger-bright);
+  background: var(--color-danger-bright);
+  color: var(--color-white);
 }
 
+@media (hover: hover) {
+  .site-settings-button[data-tone="danger"]:hover:not(:disabled) {
+    border-color: color-mix(in srgb, var(--color-danger-bright) 88%, var(--color-black));
+    background: color-mix(in srgb, var(--color-danger-bright) 88%, var(--color-black));
+    color: var(--color-white);
+  }
+}
+
+.site-settings .ui-button:disabled,
+.auth-card .ui-button:disabled,
 .site-settings-button:disabled {
   cursor: not-allowed;
   opacity: 0.55;
+}
+
+.auth-card .ui-button[data-variant="outline"] {
+  background: transparent;
+  color: var(--color-brand-50);
+}
+
+@media (hover: hover) {
+  .auth-card .ui-button[data-variant="outline"]:hover:not(:disabled),
+  .auth-google:hover .ui-button[data-variant="outline"] {
+    border-color: var(--color-brand-50);
+    background: color-mix(in srgb, var(--color-brand-50) 14%, transparent);
+    color: var(--color-brand-50);
+  }
 }
 
 .site-settings-link {
@@ -4662,29 +4685,215 @@ body:has(.site-settings) {
   justify-content: flex-end;
 }
 
-/* Profile form: sections of fields in a grid, wider than a normal form. */
+/* Profile form: each section is a dark card of rows (label left, control right) with a hairline between
+   rows; Save at the right. The dark surface also drives the shared dropdown (.ui-combo, @website/ui). */
 .site-profile-form {
+  --color-surface: color-mix(in srgb, var(--color-white) 6%, var(--color-black));
+  --color-border: var(--color-border-subtle);
+  color-scheme: dark;
   max-width: none;
-  gap: var(--space-6);
+  gap: var(--space-4);
 }
 
-.site-profile-section {
+.site-profile-section,
+.site-settings-panel,
+.site-settings-danger {
   min-width: 0;
   margin: 0;
-  padding: 0;
-  border: 0;
+  padding: var(--space-5) var(--space-6);
+  border: 1px solid var(--color-border-subtle);
+  border-radius: var(--radius-xl);
+  background: color-mix(in srgb, var(--color-white) 4%, var(--color-black));
 }
 
+/* The title sits inside the card, not on its border. */
 .site-profile-section legend {
-  margin-bottom: var(--space-3);
+  float: left;
+  width: 100%;
+  padding: 0 0 var(--space-2);
+  font-size: var(--text-base);
   font-weight: var(--font-semibold);
 }
 
-/* Account: light cards on the dark page. */
+.site-profile-section legend + * {
+  clear: both;
+}
+
+.site-profile-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 20rem);
+  align-items: center;
+  gap: var(--space-4);
+  padding: var(--space-3) 0;
+}
+
+.site-profile-row + .site-profile-row,
+.site-profile-row + .site-proof,
+.site-proof + .site-profile-row {
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.site-profile-row:has(> textarea, > .site-profile-stack) {
+  align-items: start;
+}
+
+.site-profile-row > label,
+.site-profile-label {
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+}
+
+.site-profile-stack {
+  display: grid;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.site-profile-area {
+  min-height: 5rem;
+  padding-block: var(--space-2);
+  resize: vertical;
+}
+
+.site-profile-form .ui-input,
+.site-profile-form select.ui-input {
+  border-color: var(--color-border-subtle);
+  background: var(--color-surface);
+  color: var(--color-text);
+}
+
+/* "+ Propose University Name": the dropdown's only item while the search finds no campus. */
+.site-profile-add {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.site-profile-buttons {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.site-profile-buttons .ui-button {
+  width: 100%;
+}
+
+.site-profile-consent {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  font-size: var(--text-sm);
+}
+
+.site-profile-consent input {
+  flex: none;
+  width: 1.5rem;
+  height: 1.5rem;
+  accent-color: var(--color-brand-50);
+}
+
+.site-profile-consent a {
+  font-weight: var(--font-semibold);
+  text-decoration: underline;
+}
+
+/* Proof upload: the admin drop zone; the preview replaces it, a round pencil button swaps the file. */
+.site-dropzone {
+  position: relative;
+}
+
+.site-dropzone__empty,
+.site-dropzone__file {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 10rem;
+  border: 1.5px dashed var(--color-border-subtle);
+  border-radius: var(--radius-lg);
+  background: transparent;
+  color: var(--color-text-muted);
+  cursor: pointer;
+  overflow: hidden;
+  text-align: center;
+  text-decoration: none;
+}
+
+.site-dropzone__file {
+  border-style: solid;
+}
+
+.site-dropzone__file img {
+  display: block;
+  width: 100%;
+  max-height: 16rem;
+  object-fit: contain;
+}
+
+.site-dropzone__title {
+  color: var(--color-text);
+  font-size: var(--text-xs);
+  font-weight: var(--font-semibold);
+}
+
+.site-dropzone__hint {
+  padding: 0 var(--space-3);
+  font-size: var(--text-2xs);
+}
+
+.site-dropzone__edit {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid color-mix(in srgb, var(--color-brand-950) 18%, transparent);
+  border-radius: var(--radius-full);
+  corner-shape: round;
+  background: var(--color-brand-50);
+  color: var(--color-brand-950);
+  cursor: pointer;
+}
+
+.site-dropzone__edit:hover:not(:disabled) {
+  background: var(--color-brand-200);
+}
+
+.site-dropzone__empty:focus-visible,
+.site-dropzone__file:focus-visible,
+.site-dropzone__edit:focus-visible {
+  outline: 2px solid var(--color-brand-50);
+  outline-offset: var(--space-0-5);
+}
+
+.site-profile-form .site-settings-button {
+  flex: 1;
+}
+
+/* Account: the same dark cards as the profile; each list row is separated by a hairline. */
+.site-settings-panel + .site-settings-panel,
+.site-settings-panel + .site-settings-danger {
+  margin-top: var(--space-4);
+}
+
+.site-settings-body .site-settings-panel h2 {
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+.site-settings-body .site-settings-panel .site-settings-hint {
+  margin: var(--space-1) 0 0;
+}
+
 .site-settings-cards {
   display: grid;
-  gap: var(--space-3);
-  margin: 0;
+  margin: var(--space-2) 0 0;
   padding: 0;
   list-style: none;
 }
@@ -4694,10 +4903,11 @@ body:has(.site-settings) {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-3);
-  padding: var(--space-4);
-  border-radius: var(--radius-xl);
-  background: var(--settings-light);
-  color: var(--settings-ink);
+  padding: var(--space-3) 0;
+}
+
+.site-settings-card + .site-settings-card {
+  border-top: 1px solid var(--color-border-subtle);
 }
 
 .site-settings-card__icon,
@@ -4708,8 +4918,8 @@ body:has(.site-settings) {
   width: 2.5rem;
   height: 2.5rem;
   border-radius: var(--radius-lg);
-  background: var(--settings-ink);
-  color: var(--settings-light);
+  background: var(--color-hover);
+  color: var(--color-text);
   object-fit: cover;
 }
 
@@ -4722,7 +4932,7 @@ body:has(.site-settings) {
 
 .site-settings-card__text span,
 .site-settings-used small {
-  color: var(--settings-ink-muted);
+  color: var(--color-text-muted);
   font-size: var(--text-sm);
 }
 
@@ -4732,7 +4942,7 @@ body:has(.site-settings) {
 }
 
 .site-settings-status[data-ok="true"] {
-  color: var(--color-success);
+  color: var(--color-success-bright);
 }
 
 .site-settings-used {
@@ -4762,22 +4972,16 @@ body:has(.site-settings) {
   min-width: 1.5rem;
   height: 1.5rem;
   border-radius: var(--radius-full);
-  background: var(--settings-light);
-  color: var(--settings-ink);
+  corner-shape: round;
+  background: var(--color-hover);
+  color: var(--color-text);
   font-size: var(--text-xs);
-}
-
-.site-settings-danger {
-  padding: var(--space-4);
-  border-radius: var(--radius-xl);
-  background: var(--settings-light);
-  color: var(--settings-ink);
 }
 
 .site-settings-danger h2 {
   margin: 0 0 var(--space-3);
   padding-bottom: var(--space-3);
-  border-bottom: 1px solid var(--settings-ink);
+  border-bottom: 1px solid var(--color-border-subtle);
   color: var(--color-danger-bright);
   font-size: var(--text-base);
 }
@@ -4799,14 +5003,14 @@ body:has(.site-settings) {
 .site-settings-dialog {
   width: min(30rem, calc(100vw - 2 * var(--space-4)));
   padding: var(--space-6);
-  border: 0;
+  border: 1px solid var(--color-modal-line);
   border-radius: var(--radius-xl);
-  background: var(--color-frame);
+  background: var(--color-modal);
   color: var(--color-on-panel);
 }
 
 .site-settings-dialog::backdrop {
-  background: var(--color-overlay);
+  background: var(--color-backdrop);
 }
 
 .site-settings-dialog h2 {
@@ -4910,21 +5114,25 @@ body:has(.site-settings) {
     border-left: 0;
   }
 
-  .site-settings-grid,
-  .site-settings-grid[data-cols="2"] {
-    --cols: 1;
+  .site-profile-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
   }
 }
 
-/* The site is dark: the body is black (the universe and sign-in pages use the deeper maroon). Scrollbars
+/* The site is dark: the body is black (the universe uses the deeper maroon). Scrollbars
    are drawn in @website/ui (same as admin) with the light thumb. The page's handle floats over the
    content (PageScrollbar); without JavaScript the browser's column shows the body. */
 body {
   background: var(--color-black);
 }
 
-body:has(:is(.universe, .auth-page)) {
+body:has(.universe) {
   background: var(--color-brand-950);
+}
+
+body:has(.story-page) {
+  background: var(--color-black);
 }
 
 html {
@@ -4941,7 +5149,6 @@ html {
  */
 :is(
   .ui-button,
-  .site-settings-button,
   .site-event__button,
   .site-album__drive,
   .home-hero a,
@@ -4960,7 +5167,6 @@ html {
 
 :is(
   .ui-button,
-  .site-settings-button,
   .site-event__button,
   .site-album__drive,
   .home-hero a,
@@ -4974,6 +5180,7 @@ html {
   inset: 0;
   z-index: -1;
   border-radius: inherit;
+  corner-shape: inherit;
   background: radial-gradient(
       ellipse 50% 50% at 50% 50%,
       var(--btn-bg, var(--color-white)) 99%,
@@ -5012,7 +5219,6 @@ html {
 
 :is(
     .ui-button,
-    .site-settings-button,
     .site-event__button,
     .site-album__drive,
     .home-hero a,
@@ -5027,7 +5233,7 @@ html {
 }
 
 /* The outline stays visible on the dark bands and the hero. */
-:is(.home-news, .home-hero, .auth-page) {
+:is(.home-news, .home-hero, .auth-page, .story-page) {
   --btn-line: var(--color-white);
 }
 
@@ -5042,7 +5248,6 @@ html {
 @media (prefers-reduced-motion: reduce) {
   :is(
     .ui-button,
-    .site-settings-button,
     .site-event__button,
     .site-album__drive,
     .home-hero a,
@@ -5053,7 +5258,6 @@ html {
   ),
   :is(
     .ui-button,
-    .site-settings-button,
     .site-event__button,
     .site-album__drive,
     .home-hero a,
@@ -5064,4 +5268,831 @@ html {
   )::before {
     transition: none;
   }
+}
+
+/* Sign-in pages: black page, black card with a white border. */
+.auth-page {
+  background: var(--color-black);
+}
+
+/* Get started: the profile as a storyboard. One scene at a time on the black stage, a filmstrip above. */
+.story-page {
+  display: block;
+  padding: var(--space-4);
+  background: var(--color-black);
+}
+
+.story {
+  display: grid;
+  grid-template-rows: auto auto 1fr auto; /* top, progress, scene (takes the spare height), buttons */
+  gap: var(--space-5);
+  justify-items: center;
+  margin-inline: auto;
+  max-width: 44rem;
+  min-height: calc(100dvh - 2 * var(--space-4)); /* short question: the buttons sit at the bottom */
+}
+
+.story--loading {
+  min-height: 60dvh;
+}
+
+.story-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.story-logo img {
+  display: block;
+  height: var(--space-10);
+  width: auto;
+}
+
+.story-signin {
+  font-size: var(--text-sm);
+}
+
+.story-progress {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+/* Rounded chips with one gold bar that slides through them. Every chip clips its own part of the
+   bar (overflow hidden), so the gold shows only inside the chips and never in the gaps. Visited
+   chips fade to white and stay clickable. */
+.story-bar {
+  display: flex;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.story-bar li {
+  position: relative;
+  flex: 1;
+  height: var(--space-4);
+}
+
+.story-bar__seg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.story-bar__seg:disabled {
+  cursor: default;
+}
+
+.story-bar__seg:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+
+.story-bar__track {
+  position: absolute;
+  inset: var(--space-1) 0 auto;
+  height: var(--space-2);
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--color-hover);
+  transition: background 300ms var(--ease-out);
+  pointer-events: none;
+}
+
+.story-bar__track[data-state="done"] {
+  background: var(--color-white);
+}
+
+.story-bar li:has(.story-bar__seg:not(:disabled):hover) .story-bar__track {
+  background: color-mix(in srgb, var(--color-white) 70%, transparent);
+}
+
+/* --i = the current step (on the list), --k = this chip's number: the gold bar sits at
+   (--i - --k) chip widths from this chip, the same move in every chip, so it reads as one bar */
+.story-bar__track::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--color-brand-400);
+  translate: calc((var(--i) - var(--k)) * (100% + var(--space-1))) 0;
+  transition:
+    translate 450ms cubic-bezier(0.4, 0, 0.2, 1),
+    opacity 300ms var(--ease-out);
+}
+
+.story-progress__text {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
+.story-progress__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.story-progress__reset {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-muted);
+  font: inherit;
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.story-progress__reset:hover {
+  color: var(--color-text);
+}
+
+.story-progress__dot {
+  width: var(--space-1);
+  height: var(--space-1);
+  border-radius: 50%;
+  background: currentColor;
+}
+
+.story-stage {
+  position: relative;
+  width: 100%;
+  overflow-x: clip;
+  --color-surface: color-mix(in srgb, var(--color-white) 8%, var(--color-black));
+}
+
+/* the finish and sign-up scenes sit in the middle of the free height: with no progress and no buttons the
+   stage is the one row under the top bar, and it takes all the spare height */
+.story[data-center] {
+  grid-template-rows: auto 1fr;
+}
+
+.story-stage[data-center] {
+  display: grid;
+  align-content: center;
+}
+
+/* the sign-up is the sign-in page (story.tsx renders .auth-page there): it fills the screen on its own */
+.story-page:has(> .auth-page) {
+  padding: 0;
+}
+
+/* Finish → sign-up happens on black: the finish screen shrinks a little and fades out in its last 500 ms
+   (FINISH_MS in story.tsx is 2400), then the globe fades in and the sign-up card rises after it */
+.story:has(.story-finish) {
+  animation: story-out 500ms ease-in-out 1900ms forwards;
+}
+
+@keyframes story-out {
+  to {
+    opacity: 0;
+    scale: 0.95;
+  }
+}
+
+.story-page .auth-art {
+  animation: site-sheet-in 1200ms var(--ease-out) backwards;
+}
+
+.story-join {
+  animation: auth-card-in 600ms var(--ease-out) 300ms backwards;
+}
+
+.story-scene {
+  display: grid;
+  gap: var(--space-5);
+}
+
+/* every block of a scene (title, questions, maps, the finish title) slides in, one after the other */
+.story-form > *,
+.story-finish h1 {
+  animation: story-in-next 180ms var(--ease-out) backwards;
+}
+
+.story-scene[data-dir="-1"] :is(.story-form > *, .story-finish h1) {
+  animation-name: story-in-back;
+}
+
+.story-form > :nth-child(2) {
+  animation-delay: 35ms;
+}
+
+.story-form > :nth-child(3) {
+  animation-delay: 70ms;
+}
+
+.story-form > :nth-child(4) {
+  animation-delay: 105ms;
+}
+
+.story-form > :nth-child(n + 5) {
+  animation-delay: 140ms;
+}
+
+@keyframes story-in-next {
+  from {
+    opacity: 0;
+    translate: var(--space-4) 0;
+  }
+}
+
+@keyframes story-in-back {
+  from {
+    opacity: 0;
+    translate: calc(-1 * var(--space-4)) 0;
+  }
+}
+
+/* the title stays for screen readers; only the welcome scene shows its text */
+.story-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.story-form {
+  display: grid;
+  gap: var(--space-5);
+}
+
+/* two short questions in one row (the years) */
+.story-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+}
+
+/* a visible title over the group of questions of a step */
+.story-section {
+  margin: 0 0 calc(var(--space-2) * -1); /* a little closer to the first question than the form gap */
+  font-size: var(--text-lg);
+  font-weight: var(--font-semibold);
+}
+
+/* Finish: a check draws itself in a ring, twelve dots burst out of it, then the words fade in. */
+.story-finish {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: var(--space-8);
+  text-align: center;
+}
+
+.story-finish h1 {
+  margin: 0;
+}
+
+.story-finish__badge {
+  position: relative;
+  width: 6rem;
+  height: 6rem;
+}
+
+.story-finish__badge svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--color-brand-400);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.story-finish__badge :is(circle, path) {
+  stroke-dasharray: 1; /* pathLength is 1: the offset is the share still undrawn */
+}
+
+.story-finish__badge circle {
+  animation: story-draw 700ms var(--ease-out) backwards;
+}
+
+.story-finish__badge path {
+  animation: story-draw 450ms var(--ease-out) 600ms backwards;
+}
+
+.story-finish__badge i {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0.4rem;
+  height: 0.4rem;
+  margin: -0.2rem;
+  border-radius: 50%;
+  background: var(--color-brand-400);
+  opacity: 0;
+  animation: story-burst 1500ms var(--ease-out);
+}
+
+@keyframes story-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+
+@keyframes story-burst {
+  0%,
+  40% {
+    opacity: 0;
+    transform: rotate(calc(var(--i) * 30deg)) translateY(0);
+  }
+
+  45% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: rotate(calc(var(--i) * 30deg)) translateY(-4.5rem);
+  }
+}
+
+.story-ask {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.story-ask__head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.story-ask__head label {
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+}
+
+/* The check draws itself and pops once the answer is good. */
+.story-check {
+  margin-left: auto;
+  fill: none;
+  stroke: var(--color-success);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  scale: 0.4;
+  transition:
+    opacity var(--duration-base) var(--ease-out),
+    scale 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+.story-check path {
+  stroke-dasharray: 16;
+  stroke-dashoffset: 16;
+  transition: stroke-dashoffset 300ms var(--ease-out) 120ms;
+}
+
+.story-ask[data-done] .story-check {
+  opacity: 1;
+  scale: 1;
+}
+
+.story-ask[data-done] .story-check path {
+  stroke-dashoffset: 0;
+}
+
+.story-tip {
+  position: relative;
+  display: inline-flex;
+}
+
+.story-tip__button {
+  display: grid;
+  place-items: center;
+  width: var(--space-5);
+  height: var(--space-5);
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  background: none;
+  color: var(--color-text-muted);
+  cursor: help;
+  font: inherit;
+  font-size: var(--text-xs);
+}
+
+.story-tip__bubble {
+  position: absolute;
+  z-index: 5;
+  bottom: calc(100% + var(--space-2));
+  left: 0;
+  width: max-content;
+  max-width: min(18rem, 70vw);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-white) 12%, var(--color-black));
+  box-shadow: var(--shadow-popover);
+  font-size: var(--text-xs);
+  line-height: 1.4;
+  opacity: 0;
+  pointer-events: none;
+  translate: 0 var(--space-1);
+  transition:
+    opacity var(--duration-base) var(--ease-out),
+    translate var(--duration-base) var(--ease-out);
+}
+
+.story-tip:is(:hover, :focus-within) .story-tip__bubble {
+  opacity: 1;
+  translate: 0 0;
+}
+
+@keyframes story-pop {
+  from {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+
+.story-map {
+  display: grid;
+  gap: var(--space-2);
+}
+
+.story-map__frame {
+  height: min(22rem, 60vw);
+  min-height: 15rem;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.story-map__hint {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+  text-align: center;
+}
+
+.story-map__hint[data-warn] {
+  color: var(--color-danger);
+}
+
+/* The campus search inside a scene is one column, not the settings label/field row. */
+.story .site-profile-row {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+}
+
+.story .site-profile-row .ui-input {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.story-nav {
+  display: grid;
+  gap: var(--space-2);
+  align-self: end;
+  width: 100%;
+}
+
+/* Back sits above Continue: black, no border. No motion on either button. */
+.story-nav .site-settings-button {
+  transition: none;
+}
+
+.story-nav .site-settings-button:active:not(:disabled) {
+  scale: 1;
+}
+
+.story-nav .site-settings-button[data-variant="outline"] {
+  border: 0;
+  background: var(--color-black);
+  color: var(--color-text);
+}
+
+@media (hover: hover) {
+  .story-nav .site-settings-button[data-variant="outline"]:hover:not(:disabled) {
+    background: var(--color-black);
+    color: var(--color-text);
+  }
+}
+
+/* "Advanced": the manual dropdowns wait behind the map */
+.story-advanced summary {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  font-size: var(--text-sm);
+  list-style: none;
+}
+
+.story-advanced summary::-webkit-details-marker {
+  display: none;
+}
+
+.story-advanced summary::before {
+  content: "›";
+  transition: rotate var(--duration-base) var(--ease-out);
+}
+
+.story-advanced[open] summary::before {
+  rotate: 90deg;
+}
+
+.story-advanced summary:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.story-advanced__body {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-4);
+}
+
+.story-signup {
+  transition:
+    opacity var(--duration-base) var(--ease-out),
+    filter var(--duration-base) var(--ease-out);
+}
+
+.story-signup[data-locked] {
+  filter: blur(2px);
+  opacity: 0.4;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .story-form > *,
+  .story-finish h1,
+  .story-join,
+  .story:has(.story-finish),
+  .story-page .auth-art,
+  .story-finish__badge circle,
+  .story-finish__badge path {
+    animation: none;
+  }
+
+  .story-bar__track,
+  .story-bar__track::after {
+    transition: none;
+  }
+
+  .story-finish__badge i {
+    display: none;
+  }
+}
+
+/* Get started: picture choices. */
+.story-cards {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-2);
+}
+
+@media (width > 40rem) {
+  .story-cards {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+.story-cards:has(> :nth-child(2):last-child) {
+  grid-template-columns: repeat(2, 1fr);
+}
+
+/* relationship: all five squares in one row */
+.story-cards[data-small] {
+  grid-template-columns: repeat(5, 1fr);
+  gap: var(--space-1);
+}
+
+.story-cards[data-small] .story-card {
+  padding: var(--space-1);
+}
+
+/* the country grid: as many flag cards per row as fit */
+.story-cards[data-grid] {
+  grid-template-columns: repeat(auto-fill, minmax(6.5rem, 1fr));
+}
+
+.story-flag {
+  display: block;
+  width: 2.5rem;
+  height: 2.5rem;
+}
+
+.story-card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: none;
+  color: var(--color-text);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--text-sm);
+  text-align: center;
+  transition:
+    background var(--duration-base) var(--ease-out),
+    border-color var(--duration-base) var(--ease-out),
+    color var(--duration-base) var(--ease-out);
+}
+
+/* gender and relationship cards are squares, their content centred */
+.story-cards:is([data-art], [data-small]) .story-card {
+  aspect-ratio: 1;
+  align-content: center;
+}
+
+/* big symbol cards (gender): the symbol is gold, maroon on the white chosen card */
+.story-cards[data-art] .story-card {
+  gap: var(--space-2);
+  padding: var(--space-2);
+}
+
+.story-cards[data-art] .story-card__glyph {
+  color: var(--color-brand-400);
+  font-size: 4rem;
+}
+
+/* text-only pills (degree) */
+.story-cards[data-chips] {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.story-cards[data-chips] .story-card {
+  padding: var(--space-2) var(--space-4);
+  border-radius: var(--radius-full);
+}
+
+.story-card__glyph {
+  font-size: 1.75rem;
+  line-height: 1;
+}
+
+.story-card__glyph svg {
+  display: block;
+}
+
+.story-card:hover {
+  background: var(--color-hover);
+}
+
+/* The chosen answer keeps its fill: a gold border and a small check in the corner mark it. */
+.story-card[aria-checked="true"] {
+  border-color: var(--color-focus);
+}
+
+.story-card[aria-checked="true"]::after {
+  content: "";
+  position: absolute;
+  top: calc(var(--space-1) * -1.5);
+  right: calc(var(--space-1) * -1.5);
+  width: 1.125rem;
+  height: 1.125rem;
+  border-radius: var(--radius-full);
+  background: var(--color-focus)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M3 6.3 5.2 8.5 9 3.8' fill='none' stroke='%23000' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")
+    center / 0.65rem no-repeat;
+  box-shadow: 0 0 0 2px var(--color-black);
+}
+
+.story-card:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* Get started: the Indonesia map of the Home scene. It is drawn with the country map's classes
+   (.ui-map*, packages/ui), so both look alike; this is only what it adds. */
+.story-regions {
+  position: relative;
+  display: grid;
+  gap: var(--space-2);
+  justify-items: center;
+}
+
+.story-regions__back {
+  position: absolute;
+  top: var(--space-2);
+  left: var(--space-2);
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--color-black) 55%, transparent);
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.story-regions__back svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.story-regions__back:hover {
+  background: var(--color-hover);
+}
+
+.story-regions .ui-map {
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+}
+
+.story-regions .ui-map__svg {
+  max-height: 80vh;
+}
+
+.story-province {
+  transition: opacity var(--duration-base) var(--ease-out);
+}
+
+.story-province[data-dim] {
+  opacity: 0.3;
+}
+
+/* Every map of the story (country pickers and the Indonesia map) wears one look: frosted white
+   land on a soft glow, province tones, brand-coloured hover, white choice. */
+.story .ui-map__svg {
+  background: radial-gradient(
+    ellipse at 50% 40%,
+    color-mix(in srgb, var(--color-brand-600) 35%, transparent),
+    color-mix(in srgb, var(--color-white) 3%, transparent) 75%
+  );
+}
+
+.story .ui-map__country {
+  fill: color-mix(in srgb, var(--color-white) 24%, transparent);
+  stroke: color-mix(in srgb, var(--color-white) 55%, transparent);
+}
+
+.story .ui-map__country--marked {
+  fill: color-mix(in srgb, var(--color-brand-400) 38%, transparent);
+}
+
+.story .ui-map__country[data-hover],
+.story .ui-map__country:focus-visible {
+  fill: color-mix(in srgb, var(--color-brand-400) 60%, transparent);
+}
+
+.story .ui-map__country[aria-pressed="true"],
+.story .ui-map__country[data-on] {
+  fill: var(--color-white);
+  stroke: var(--color-white);
+}
+
+.story .ui-map__control {
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--color-white) 16%, transparent);
+  color: var(--color-white);
+}
+
+.story-province[data-focus] .ui-map__country {
+  fill: color-mix(in srgb, var(--color-white) 30%, transparent);
+}
+
+.story-regions .ui-map__svg[data-level] .story-province .ui-map__country[data-hover] {
+  fill: color-mix(in srgb, var(--color-brand-400) 60%, transparent);
+}
+
+.story-regions .ui-map__svg[data-level] .story-province .ui-map__country[data-on] {
+  fill: var(--color-white);
+  stroke: var(--color-gold);
+  stroke-width: 3px;
+}
+
+.story-isle__name {
+  fill: color-mix(in srgb, var(--color-white) 80%, transparent);
+  stroke: color-mix(in srgb, black 70%, transparent);
+  stroke-width: 30px;
+  paint-order: stroke;
+  font-family: inherit;
+  letter-spacing: 0.04em;
+  pointer-events: none;
+  transition: opacity 400ms var(--ease-out);
+}
+
+.story-isle__name[data-hidden] {
+  opacity: 0;
 }

@@ -6,6 +6,7 @@ import {
   fieldEncryptionEnv,
   calendarEnv,
   databaseEnv,
+  gatewayEnv,
   filesEnv,
   messagingEnv,
   newsletterEnv,
@@ -39,6 +40,7 @@ const adminEnvSchema = baseEnv
   .extend(documentsEnv.shape)
   .extend(fieldEncryptionEnv.shape)
   .extend(calendarEnv.partial().shape)
+  .extend(gatewayEnv.pick({ API_KEY_PEPPER: true }).partial().shape)
   .extend(publicUrlsEnv.pick({ WEB_URL: true }).shape);
 
 export const getAdminEnv = lazyEnv(() => loadEnv(adminEnvSchema, process.env));

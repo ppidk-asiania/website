@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { startTransition, useOptimistic, useState } from "react";
 import type { HealthStatus, ProgramStatus } from "@website/domain/programs";
 import {
   approveProgramAction,
@@ -120,6 +120,12 @@ export function ProgramPage({ program, plan, options, checkins, revisions, can }
     router.refresh();
   };
   const milestone = typeof dialog === "object" && dialog ? dialog.milestone : null;
+  // A ticked milestone shows at once; React puts it back if the server refuses.
+  const [milestones, showDone] = useOptimistic(
+    program.milestones,
+    (all, change: { id: string; done: boolean }) =>
+      all.map((m) => (m.id === change.id ? { ...m, done: change.done } : m)),
+  );
 
   const columns: Column<MilestoneItem>[] = [
     {
@@ -132,12 +138,16 @@ export function ProgramPage({ program, plan, options, checkins, revisions, can }
           aria-label={`${m.title} done`}
           checked={m.done}
           disabled={!can.manage}
-          onChange={(e) =>
-            void run(
-              markMilestoneAction({ ...ref, milestoneId: m.id, done: e.target.checked }),
-              e.target.checked ? "Milestone done" : "Milestone opened again",
-            )
-          }
+          onChange={(e) => {
+            const done = e.target.checked;
+            startTransition(async () => {
+              showDone({ id: m.id, done });
+              await run(
+                markMilestoneAction({ ...ref, milestoneId: m.id, done }),
+                done ? "Milestone done" : "Milestone opened again",
+              );
+            });
+          }}
         />
       ),
     },
@@ -403,7 +413,7 @@ export function ProgramPage({ program, plan, options, checkins, revisions, can }
         <CardBody flush>
           <DataTable
             columns={columns}
-            rows={program.milestones}
+            rows={milestones}
             rowKey={(m) => m.id}
             emptyText="No milestones yet."
           />

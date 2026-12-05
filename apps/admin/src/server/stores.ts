@@ -16,6 +16,7 @@ import {
   createSqlChapterRecordStore,
   createSqlContentStore,
   createSqlEventStore,
+  createSqlEventFeedStore,
   createSqlRegistrationStore,
   createSqlFinanceStore,
   createSqlFormStore,
@@ -47,6 +48,7 @@ import {
   createSqlSignatureStore,
   createSqlRoleStore,
   createSqlUniversityStore,
+  createSqlApiKeyStore,
   createSqlUnitDocumentStore,
   createSqlSubscriberReader,
   createSqlSubscriberStore,
@@ -68,6 +70,7 @@ import {
   createSqlProgramStore,
   createSqlLpjStore,
   createSqlPeriodReport,
+  setFileOrigin,
 } from "@website/db/sql";
 import { createLogger, type LogSinkEntry } from "@website/observability";
 import { getAdminEnv } from "./env";
@@ -81,6 +84,7 @@ async function recordLog(entry: LogSinkEntry): Promise<void> {
 
 export const adminDb = lazyEnv(() => {
   const env = getAdminEnv();
+  setFileOrigin(env.WEB_URL ?? "");
   return getDatabaseForRole({
     role: "admin_rw",
     url: env.DATABASE_URL,
@@ -111,6 +115,7 @@ export const adminStores = lazyEnv(() => {
     contacts: createSqlContactReader(db),
     content: createSqlContentStore(db),
     events: createSqlEventStore(db),
+    eventFeeds: createSqlEventFeedStore(db),
     eventRegistrations: createSqlRegistrationStore(db),
     forms: createSqlFormStore(db),
     recruitments: createSqlRecruitmentStore(db),
@@ -143,6 +148,7 @@ export const adminStores = lazyEnv(() => {
     unitDocuments: createSqlUnitDocumentStore(db),
     memberProfiles: createSqlMemberProfileStore(db),
     universities: createSqlUniversityStore(db),
+    apiKeys: createSqlApiKeyStore(db),
     appointments: createSqlAppointmentStore(db),
     campaigns: createSqlCampaignStore(db),
     subscribers: {

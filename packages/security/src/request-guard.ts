@@ -34,6 +34,8 @@ const SAFE_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
 export function clientIp(headers: Headers): string {
   return (
+    // Set by Passenger (cPanel), which refuses requests that send it themselves; the rest can be forged.
+    headers.get("!~passenger-client-address")?.trim() ||
     headers.get("x-real-ip")?.trim() ||
     headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
     "unknown"

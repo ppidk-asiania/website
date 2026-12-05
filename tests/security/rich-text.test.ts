@@ -65,6 +65,15 @@ describe("rich text sanitiser (news body, campaigns): allowlist on write AND ren
     expect(clean).not.toContain("color");
   });
 
+  it("loads body images lazily, whatever the author wrote", () => {
+    const clean = sanitizeRichText(
+      '<img src="https://ppiasiania.id/files/a.webp" loading="eager"><img src="https://ppiasiania.id/files/b.webp">',
+    );
+    expect(clean.match(/loading="lazy"/g)).toHaveLength(2);
+    expect(clean).not.toContain("eager");
+    expect(sanitizeRichText(clean)).toBe(clean);
+  });
+
   it("is stable: sanitising clean output again changes nothing", () => {
     const once = sanitizeRichText('<p><a href="https://a.example">a</a> <b>b</b></p>');
     expect(sanitizeRichText(once)).toBe(once);

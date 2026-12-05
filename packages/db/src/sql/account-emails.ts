@@ -2,7 +2,8 @@ import type { Database } from "./store";
 import { safeId } from "@website/security/validation";
 import { toDate } from "./slugged";
 
-export type EmailCodeKind = "primary" | "backup";
+/** "whatsapp": the `email` of a pending code is then the WhatsApp number being proven. */
+export type EmailCodeKind = "primary" | "backup" | "whatsapp";
 
 export interface AccountEmails {
   readonly backupEmail: string | null;

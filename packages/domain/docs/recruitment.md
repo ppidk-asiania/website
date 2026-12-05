@@ -161,8 +161,7 @@ const action = nextAction(recruitment, ownApplication, new Date()); // "start" |
   Sekjen's role) approves the placement (accepted → approved). The applicant downloads the pact
   template (the recruitment's "Integrity pact template" link — [OWNER] provides the file) and
   uploads the signed PDF (private) → `pakta_review`; `recruitment.review` may send it back with a
-  note (→ approved); every uploaded pact is kept (`pacts`). Ratify (`recruitment.confirm`,
-  recent sign-in) sets `confirmed` AND creates the appointment (member seat in the offered unit
+  note (→ approved); every uploaded pact is kept (`pacts`). Ratify (`recruitment.confirm`) sets `confirmed` AND creates the appointment (member seat in the offered unit
   of the ACTIVE period) in ONE transaction through the step 3.7 functions
   (`prepareAppointment`/`writeAppointment`), so roles are derived the normal way; the ratifier
   must hold the roles' permissions (`canRatifyInto`), staff roles need the applicant's second

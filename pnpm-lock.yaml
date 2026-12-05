@@ -261,6 +261,9 @@ importers:
 
   apps/admin:
     dependencies:
+      '@website/apikeys':
+        specifier: workspace:*
+        version: link:../../packages/apikeys
       '@website/audit':
         specifier: workspace:*
         version: link:../../packages/audit
@@ -294,6 +297,9 @@ importers:
       '@website/ui':
         specifier: workspace:*
         version: link:../../packages/ui
+      ical.js:
+        specifier: 2.2.1
+        version: 2.2.1
       jsqr:
         specifier: ^1.4.0
         version: 1.4.0
@@ -367,6 +373,9 @@ importers:
       hono:
         specifier: 4.13.23
         version: 4.13.23
+      mysql2:
+        specifier: 3.24.6
+        version: 3.24.6(@types/node@24.19.1)
       zod:
         specifier: 4.6.7
         version: 4.6.7
@@ -395,15 +404,9 @@ importers:
       '@website/domain':
         specifier: workspace:*
         version: link:../../packages/domain
-      '@website/email':
-        specifier: workspace:*
-        version: link:../../packages/email
       '@website/observability':
         specifier: workspace:*
         version: link:../../packages/observability
-      '@website/permissions':
-        specifier: workspace:*
-        version: link:../../packages/permissions
       '@website/security':
         specifier: workspace:*
         version: link:../../packages/security
@@ -422,9 +425,6 @@ importers:
       server-only:
         specifier: 0.0.1
         version: 0.0.1
-      zod:
-        specifier: 4.6.7
-        version: 4.6.7
     devDependencies:
       '@types/node':
         specifier: 24.19.1
@@ -545,9 +545,6 @@ importers:
       '@website/auth':
         specifier: workspace:*
         version: link:../auth
-      '@website/config':
-        specifier: workspace:*
-        version: link:../config
       '@website/domain':
         specifier: workspace:*
         version: link:../domain
@@ -2155,6 +2152,9 @@ packages:
   htmlparser2@12.0.0:
     resolution: {integrity: sha512-Tz7u1i95/g2x2jz81+x0FBVhBhY5aRTvD3tXXdFaljuNdzDLJ8UGNRrTcj2cgQvAg3iW/h77Fz15nLW0L0CrZw==}
     engines: {node: '>=20.19.0'}
+
+  ical.js@2.2.1:
+    resolution: {integrity: sha512-yK/UlPbEs316igb/tjRgbFA8ZV75rCsBJp/hWOatpyaPNlgw0dGDmU+FoicOcwX4xXkeXOkYiOmCqNPFpNPkQg==}
 
   iconv-lite@0.7.3:
     resolution: {integrity: sha512-IKXpvIzjnC9XTAUbVBcMfGS0EPaIXtW6v+zr+RRp+hqULEpo0owZax6wyRwPOJbWbzjYspQwusTsfVr0ifh4uQ==}
@@ -4340,6 +4340,8 @@ snapshots:
       domhandler: 6.0.1
       domutils: 4.0.2
       entities: 8.1.0
+
+  ical.js@2.2.1: {}
 
   iconv-lite@0.7.3:
     dependencies:

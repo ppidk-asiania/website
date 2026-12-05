@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { lazyEnv } from "@website/config/env";
 import {
   createSqlCommitteeStore,
+  createSqlEventFeedReader,
   createSqlEventReader,
   createSqlFormWebStore,
   createSqlRegistrationStore,
@@ -19,6 +20,7 @@ import { createRecaptchaVerifier, passesCaptcha } from "./captcha";
 import { webDb, webStorage } from "./db";
 import { randomUUID } from "node:crypto";
 import { createEventProofUpload } from "./event-proof";
+import { toExternalEvent, type ExternalEvent } from "./external-events";
 import { getWebEnv } from "./env";
 import { messenger } from "./messaging";
 import { hasCompleteProfile } from "./profile-wiring";
@@ -31,6 +33,7 @@ import {
 } from "./registrations";
 
 const reader = lazyEnv(() => createSqlEventReader(webDb()));
+const feedReader = lazyEnv(() => createSqlEventFeedReader(webDb()));
 export const registrations = lazyEnv(() => createSqlRegistrationStore(webDb()));
 
 export async function publicEvents(): Promise<PublicEvent[]> {
@@ -38,6 +41,21 @@ export async function publicEvents(): Promise<PublicEvent[]> {
   cacheTag("events");
   cacheLife("minutes");
   return reader().listPublished();
+}
+
+/** The events the daily import stored for the national PPIs (admin cron job `event-feeds`). */
+async function importedEvents(): Promise<ExternalEvent[]> {
+  "use cache";
+  cacheTag("event-feeds");
+  cacheLife("minutes");
+  const feeds = await feedReader().list();
+  return feeds.flatMap((feed) => feed.events.map((e) => toExternalEvent(e, feed.chapterId)));
+}
+
+/** Our events and those imported from the national PPIs in one list, newest first. */
+export async function listedEvents(): Promise<(PublicEvent | ExternalEvent)[]> {
+  const [own, theirs] = await Promise.all([publicEvents(), importedEvents()]);
+  return [...own, ...theirs].sort((a, b) => b.startsAt.getTime() - a.startsAt.getTime());
 }
 
 export async function publicEventBySlug(slug: string): Promise<PublicEvent | null> {

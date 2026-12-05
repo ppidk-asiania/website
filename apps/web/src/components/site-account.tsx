@@ -10,7 +10,6 @@ import {
   useSyncExternalStore,
   type KeyboardEvent,
 } from "react";
-import { shortName } from "@website/ui";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { parseAccount, readAccount, rememberAccount } from "@/lib/remembered-account";
 
@@ -114,8 +113,8 @@ export function SiteAccount(props: {
             className="site-account-avatar"
             src={props.picture}
             alt=""
-            width={24}
-            height={24}
+            width={40}
+            height={40}
             referrerPolicy="no-referrer"
           />
         ) : (
@@ -123,15 +122,6 @@ export function SiteAccount(props: {
             {props.initials}
           </span>
         )}
-        <span>{shortName(props.name)}</span>
-        <svg
-          className="site-account-arrow"
-          viewBox="0 0 16 16"
-          aria-hidden="true"
-          focusable="false"
-        >
-          <path d="m4 6 4 4 4-4" />
-        </svg>
       </button>
       {open && (
         <div

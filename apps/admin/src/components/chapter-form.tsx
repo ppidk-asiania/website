@@ -5,8 +5,10 @@ import type { FeaturedImage } from "@website/domain/content";
 import { CountryMap, UploadBar } from "@website/ui";
 import {
   CHAPTER_RISKS,
+  EVENT_FEED_TYPES,
   chapterRegion,
   type ChapterRisk,
+  type EventFeedType,
   type SocialLink,
 } from "@website/domain/organizations";
 import { saveChapterAction, setChapterActiveAction } from "@/app/(panel)/organizations/actions";
@@ -44,7 +46,14 @@ interface Form {
   conditions: string;
   risk: ChapterRisk;
   active: boolean;
+  eventsFeedUrl: string;
+  eventsFeedType: EventFeedType;
 }
+
+const FEED_TYPE_LABELS: Record<EventFeedType, string> = {
+  ics: "Calendar feed (.ics)",
+  "next-page": "PPI Tiongkok events page",
+};
 
 const TIMEZONES = Intl.supportedValuesOf("timeZone");
 const MAX_LINKS = 2;
@@ -159,6 +168,8 @@ const fromChapter = (c: ChapterItem | null): Form => ({
   conditions: c?.conditions.join("\n") ?? "",
   risk: c?.risk ?? "none",
   active: c?.active ?? true,
+  eventsFeedUrl: c?.eventsFeedUrl ?? "",
+  eventsFeedType: c?.eventsFeedType ?? "ics",
 });
 
 export function ChapterForm(props: {
@@ -413,6 +424,33 @@ export function ChapterForm(props: {
             message={errors["description"]}
             hint="Shown on the chapter card on the map page"
           />
+        </div>
+        {field(
+          "eventsFeedUrl",
+          "Events feed",
+          props.chapter?.feedStatus ??
+            "Public https address, imported once a day into the public events page",
+          "url",
+          true,
+        )}
+        <div className="admin-field">
+          <label className="admin-field__label" htmlFor="chapter-eventsFeedType">
+            Feed type
+          </label>
+          <Select
+            id="chapter-eventsFeedType"
+            className="admin-select"
+            disabled={props.contactOnly}
+            value={form.eventsFeedType}
+            onChange={(e) => set("eventsFeedType", e.target.value as EventFeedType)}
+          >
+            {EVENT_FEED_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {FEED_TYPE_LABELS[type]}
+              </option>
+            ))}
+          </Select>
+          <FieldError id="chapter-eventsFeedType-error" message={errors["eventsFeedType"]} />
         </div>
         {field("website", "Website", "https://…", "url")}
         {field("email", "E-mail", undefined, "email")}

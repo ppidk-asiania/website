@@ -13,7 +13,7 @@ export const isMaintenanceExempt = (path: string): boolean =>
 
 const PAGE = staticPage({
   lang: "id",
-  title: "PPIDK Asia dan Oseania",
+  title: "PPIDK Asiania",
   art: `<path class="fill" d="M80 20l52 88H28z"/><path d="M80 52v26M80 92v1"/>`,
   body: `<p class="eyebrow">503</p><h1>Sedang dalam pemeliharaan</h1><p>Situs akan kembali sebentar lagi. Terima kasih atas kesabaran Anda.</p>
 <h2 lang="en">Down for maintenance</h2><p lang="en">We will be back shortly. Thank you for your patience.</p>`,

@@ -141,6 +141,8 @@ export function createPasskeyRoutes(options: {
       const user = await signedInUser(request);
       if (!user || !isRecentSignIn(user, now().getTime() / 1000))
         return jsonError("unauthenticated");
+      // Anyone can sign up with an address: their passkey would outlive the owner's claim to it.
+      if (user.email !== null && !user.emailVerified) return jsonError("forbidden");
       const existing = await store.listByUser(user.uid);
       const creationOptions = await generateRegistrationOptions({
         rpName: options.rpName,

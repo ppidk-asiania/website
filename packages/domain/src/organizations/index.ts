@@ -42,6 +42,25 @@ export function chapterRegion(countryCode: string): ChapterRegion {
   return (found?.[0] as ChapterRegion | undefined) ?? "others";
 }
 
+/** How the scheduled import reads a PPI's events: a calendar (.ics) or the PPI Tiongkok page. */
+export const EVENT_FEED_TYPES = ["ics", "next-page"] as const;
+export type EventFeedType = (typeof EVENT_FEED_TYPES)[number];
+
+/**
+ * An address the server may fetch on its own: https on the default port, a public host name
+ * (no IP literal, no single-label or local name), no user info.
+ */
+export function isFetchableFeedUrl(value: string): boolean {
+  // The authority may not hold user info ("@") or a port / IPv6 literal (":").
+  const host = /^https:\/\/([^/?#@:\s]+)(?:[/?#]\S*)?$/i.exec(value)?.[1]?.toLowerCase();
+  return (
+    host !== undefined &&
+    host.includes(".") &&
+    !/^[\d.]+$/.test(host) &&
+    !/\.(localhost|local|internal)\.?$/.test(host)
+  );
+}
+
 export interface Chapter extends EntityMeta {
   readonly slug: string;
   readonly name: string;
@@ -66,6 +85,9 @@ export interface Chapter extends EntityMeta {
   readonly memberCount: number;
   readonly conditions: readonly string[];
   readonly risk: ChapterRisk;
+  /** Where the daily import reads this PPI's events; null = none. */
+  readonly eventsFeedUrl: string | null;
+  readonly eventsFeedType: EventFeedType;
 }
 
 const ISO_ALPHA2 = /^[A-Z]{2}$/;
@@ -120,11 +142,24 @@ export const ChapterInputSchema = z
       .max(5, "At most 5 conditions.")
       .default([]),
     risk: z.enum(CHAPTER_RISKS).default("none"),
+    eventsFeedUrl: z
+      .union([
+        z.literal(""),
+        z
+          .string()
+          .trim()
+          .max(2000)
+          .refine(isFetchableFeedUrl, "Use a public https:// address (no IP address or port)."),
+      ])
+      .transform((v) => v || null)
+      .default(null),
+    eventsFeedType: z.enum(EVENT_FEED_TYPES).default("ics"),
   })
   .strict();
 export type ChapterInput = z.infer<typeof ChapterInputSchema>;
 
 export interface PublicChapter {
+  readonly id: string;
   readonly slug: string;
   readonly name: string;
   readonly countryCode: string;
@@ -150,6 +185,7 @@ export interface PublicChapter {
 
 export function toPublicChapter(c: Chapter): PublicChapter {
   return {
+    id: c.id,
     slug: c.slug,
     name: c.name,
     countryCode: c.countryCode,

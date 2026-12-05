@@ -169,7 +169,7 @@ export function OrgUnitEditor({
       >
         {m.photo ? (
           // eslint-disable-next-line @next/next/no-img-element -- Storage thumbnail (WebP)
-          <img src={m.photo.thumbUrl} alt="" width={80} height={80} />
+          <img src={m.photo.thumbUrl} alt="" width={80} height={80} loading="lazy" />
         ) : (
           <Icon name="user" size={32} />
         )}

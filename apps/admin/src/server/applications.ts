@@ -137,7 +137,6 @@ export function createApplicationActions(deps: ApplicationDeps) {
       input: Ref.extend({
         title: safeText(120).pipe(z.string().min(2, "Enter the title of the seat.")),
       }).strict(),
-      recentSignIn: true,
       handler: async ({ id, version, title }, principal, audit) => {
         const application = await deps.applications.get(id);
         if (!application?.offer) throw new RuleViolationError("This application has no placement.");

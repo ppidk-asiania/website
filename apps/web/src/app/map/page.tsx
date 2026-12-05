@@ -1,16 +1,15 @@
-import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { LinesSkeleton } from "@/components/site-skeleton";
 import type { PublicChapter } from "@website/domain/organizations";
 import { DICTIONARIES, LANG_COOKIE, languageFrom, type Language } from "@/i18n/dictionaries";
-import { Localized } from "@/i18n/localized";
+import { Localized, pageMetadata } from "@/i18n/localized";
 import { REGION_ORDER, chapterAlias, countryName } from "@/lib/country-names";
 import { activeChapters } from "@/server/chapters";
 import { ChapterDetails } from "./chapter-details";
 import { ChapterMap } from "./chapter-map";
 
-export const metadata: Metadata = { title: "Map" };
+export const generateMetadata = () => pageMetadata("map");
 
 const first = (value: string | string[] | undefined) =>
   (Array.isArray(value) ? value[0] : value) ?? "";

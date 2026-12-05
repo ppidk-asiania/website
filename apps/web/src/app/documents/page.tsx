@@ -1,12 +1,12 @@
-import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { groupOrgDocuments } from "@website/domain/organizations";
 import { PageHero } from "@/components/page-hero";
 import { ListPage } from "@/components/list-filters";
 import { DICTIONARIES, LANG_COOKIE, languageFrom } from "@/i18n/dictionaries";
 import { publicOrgDocuments } from "@/server/org-documents";
+import { pageMetadata } from "@/i18n/localized";
 
-export const metadata: Metadata = { title: "Dokumen · Documents" };
+export const generateMetadata = () => pageMetadata("documents");
 export const instant = false;
 
 export default async function DocumentsPage() {

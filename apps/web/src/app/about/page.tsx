@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { Suspense, type CSSProperties } from "react";
 import { OrgChart } from "@/components/org-chart";
@@ -8,8 +7,9 @@ import { DICTIONARIES, LANG_COOKIE, languageFrom } from "@/i18n/dictionaries";
 import { activeChapters } from "@/server/chapters";
 import { publicOrgDocuments } from "@/server/org-documents";
 import { logger } from "@/server/session";
+import { pageMetadata } from "@/i18n/localized";
 
-export const metadata: Metadata = { title: "Tentang kami · About us" };
+export const generateMetadata = () => pageMetadata("about");
 
 /** "A—Accelerate Collaboration: text" → the letter, the slogan and the text. */
 function splitMission(item: string) {
@@ -51,7 +51,6 @@ async function AboutContent() {
   // the newest uploaded AD/ART PDF is shown on the page; an https-link document cannot be framed
   const statutes = groupOrgDocuments(documents).get("statutes")?.[0];
   const adArt = typeof statutes?.latest.size === "number" ? statutes.latest : null;
-  const pad = (n: number) => String(n).padStart(2, "0");
   // a chapter without an uploaded logo is left out of the logo column
   const logos = chapters.flatMap(({ slug, name, logo }) => (logo ? [{ slug, name, logo }] : []));
 
@@ -113,17 +112,13 @@ async function AboutContent() {
         ) : null}
 
         <section className="site-about__kolaborasi">
-          <p className="site-about__outline" aria-hidden="true">
-            KOLABORASI
-          </p>
           <h2 className="site-about__kolaborasi-title">
             {/* two halves so AboutStory can open them like a door */}
             <span>{kolaborasiTitle[0]}</span> <span>{kolaborasiTitle.slice(1).join(" ")}</span>
           </h2>
           <div className="site-about__cards">
-            {t.about.kolaborasiParagraphs.map((paragraph, i) => (
+            {t.about.kolaborasiParagraphs.map((paragraph) => (
               <article className="site-about__card" key={paragraph.slice(0, 24)}>
-                <span className="site-about__card-number">{pad(i + 1)}</span>
                 <p>{paragraph}</p>
               </article>
             ))}
@@ -173,7 +168,6 @@ async function AboutContent() {
                   <h3 className="site-about__period-year">{period.year}</h3>
                   {/* eslint-disable-next-line @next/next/no-img-element -- period picture, sized by CSS */}
                   <img src={period.image} alt="" width={1280} height={800} loading="lazy" />
-                  <figcaption>{period.caption}</figcaption>
                 </figure>
               </li>
             ))}
@@ -183,7 +177,7 @@ async function AboutContent() {
         {adArt ? (
           <section className="site-about__ad">
             <h2 className="site-about__heading">
-              <span className="site-about__heading-top">{t.about.statutesHeading}</span>
+              <span className="site-about__heading-top">{t.about.statutesHeading}</span>{" "}
               {t.about.statutesTitle}
             </h2>
             <div className="site-about__doc">

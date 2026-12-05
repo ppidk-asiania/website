@@ -1,4 +1,3 @@
-import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { PageHero } from "@/components/page-hero";
@@ -13,17 +12,13 @@ import {
 } from "@/components/list-filters";
 import { CardsSkeleton } from "@/components/site-skeleton";
 import { DICTIONARIES, LANG_COOKIE, languageFrom } from "@/i18n/dictionaries";
-import { Localized } from "@/i18n/localized";
-import {
-  TIME_RANGES,
-  albumQuery,
-  albumRegionsOf,
-  albumsHref,
-  pageOfAlbums,
-} from "@/lib/event-query";
+import { Localized, pageMetadata } from "@/i18n/localized";
+import { TIME_RANGES, albumQuery, albumsHref, pageOfAlbums } from "@/lib/event-query";
+import { activeChapters } from "@/server/chapters";
+import { publicEvents } from "@/server/events";
 import { publicAlbums } from "@/server/gallery";
 
-export const metadata: Metadata = { title: "Gallery" };
+export const generateMetadata = () => pageMetadata("gallery");
 
 export default function GalleryPage({ searchParams }: PageProps<"/gallery">) {
   return (
@@ -42,10 +37,16 @@ export default function GalleryPage({ searchParams }: PageProps<"/gallery">) {
 async function AlbumList({ searchParams }: Pick<PageProps<"/gallery">, "searchParams">) {
   const t = DICTIONARIES[languageFrom((await cookies()).get(LANG_COOKIE)?.value)];
   const query = albumQuery(await searchParams);
-  const albums = await publicAlbums();
-  const { items, page, pages } = pageOfAlbums(albums, query);
+  const [albums, events, chapters] = await Promise.all([
+    publicAlbums(),
+    publicEvents(),
+    activeChapters(),
+  ]);
+  // Read from the event, not the album, so an album follows its event's PPI when it changes.
+  const chapterOf = new Map(events.map((e) => [e.id, e.chapterId]));
+  const { items, page, pages } = pageOfAlbums(albums, query, chapterOf);
   const filtered =
-    query.category !== null || query.q !== null || query.region !== null || query.time !== null;
+    query.category !== null || query.q !== null || query.ppi !== null || query.time !== null;
   return (
     <>
       <FilterBar
@@ -68,11 +69,12 @@ async function AlbumList({ searchParams }: Pick<PageProps<"/gallery">, "searchPa
         />
         <FilterChoice
           icon="region"
-          label={t.events.region}
-          name="region"
-          value={query.region ?? ""}
-          all={t.events.allRegions}
-          options={albumRegionsOf(albums)}
+          label={t.events.ppi}
+          name="ppi"
+          value={query.ppi ?? ""}
+          all={t.events.allPpis}
+          options={chapters.map((c) => c.id)}
+          labelOf={(id) => chapters.find((c) => c.id === id)?.name ?? id}
         />
         <FilterSearch
           label={t.events.search}

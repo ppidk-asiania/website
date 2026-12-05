@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { safeText } from "@website/security/validation";
+import { safeId, safeText } from "@website/security/validation";
 import { FeaturedImageSchema, type FeaturedImage } from "../content";
 import { TimezoneSchema } from "../members/profile";
 import { isValidSlug, type EntityMeta } from "../shared";
@@ -82,6 +82,21 @@ export function sortedSponsors(sponsors: readonly Sponsor[]): Sponsor[] {
   return [...sponsors].sort((a, b) => a.order - b.order);
 }
 
+/** An event read from a national PPI's own feed by the scheduled import (`eventFeeds`). */
+export interface ImportedEvent {
+  /** Stable within its feed: the calendar UID (plus the start, for one occurrence of a series). */
+  readonly id: string;
+  readonly title: string;
+  readonly type: EventType;
+  readonly startsAt: Date;
+  readonly endsAt: Date | null;
+  readonly timezone: string;
+  readonly location: string | null;
+  readonly description: string;
+  /** The event's page on the PPI's site (or the PPI's website); null when there is none. */
+  readonly url: string | null;
+}
+
 export interface PublicEvent {
   readonly id: string;
   readonly slug: string;
@@ -157,6 +172,8 @@ export const EventInputSchema = z
     timezone: TimezoneSchema,
     registrationClosesAt: z.coerce.date().nullable(),
     location: safeText(300).pipe(z.string().min(2, "Enter the location.")),
+    /** The national PPI (chapter) the event belongs to; null for a PPIDK Asiania event. */
+    chapterId: safeId.nullable().default(null),
     description: safeText(5000, { multiline: true }),
     bannerImage: FeaturedImageSchema.nullable().refine((v) => v !== null, "Upload a banner."),
     registrationUrl: linkSchema,

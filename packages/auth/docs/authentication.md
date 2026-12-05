@@ -11,7 +11,7 @@ prove a Google account (Sign in with Google, Google Identity Services).
 | Method           | Sign up                                                                              | Sign in                                                         | Where                                |
 | ---------------- | ------------------------------------------------------------------------------------ | --------------------------------------------------------------- | ------------------------------------ |
 | Google           | `/signup` or `/login` → "Continue with Google" (same action)                         | same                                                            | Google Identity Services, our server |
-| Email + password | `/signup` (8+ characters, confirmation; verification email sent)                     | `/login`                                                        | Our server (scrypt hash)             |
+| Email + password | `/signup` (8+ characters, confirmation; verification email sent, no session yet)     | `/login`                                                        | Our server (scrypt hash)             |
 | Passkey          | Added from `/settings/account` after signing in (needs a sign-in in the last 15 min) | `/login` → "Continue with passkey"                              | Our server (WebAuthn)                |
 | Forgot password  | —                                                                                    | `/forgot-password` → e-mail link → `/reset-password` (signs in) | Our server                           |
 
@@ -24,10 +24,13 @@ prove a Google account (Sign in with Google, Google Identity Services).
 - Pages live in `apps/web/src/app/{login,signup,forgot-password,reset-password,verify-email,settings}`;
   browser logic in `apps/web/src/lib/auth-client.ts`. The browser keeps no token: every sign-in
   ends in the HttpOnly session cookie.
-- Error messages never reveal whether an email has an account (`apps/web/src/lib/auth-errors.ts`);
+- Error messages never reveal whether an email has an account (`apps/web/src/lib/auth-errors.ts`, which returns dictionary keys; the words are in both languages);
   a wrong e-mail and a wrong password get the same `401`, and the reset form always shows the same
-  confirmation. Sign-up of an address that already has an account answers `409` ("sign in or
-  reset your password"), as before.
+  confirmation. Sign-up answers the same `204` without a session for a new and a taken address;
+  the owner of a taken address gets a reset link instead of a verification link.
+- Per e-mail address and day (`withinLimit`, kept in `rateLimits` under a keyed hash), on top of
+  the per-IP limit: 30 password sign-ins, and separately 10 sign-up or reset e-mails, so used-up
+  password guesses never block a reset link and a forged client IP cannot speed up either.
 
 ## Google (Google Identity Services)
 
@@ -84,6 +87,10 @@ sign in: POST /api/passkeys/login-options → browser signs → POST /api/passke
 - The signature counter is updated atomically and must increase (0 → 0 allowed for synced
   passkeys); a lower value is treated as a cloned authenticator and refused.
 - Failures always return the same `401` — the response never says why.
+- An account whose e-mail is not proven yet cannot add a passkey (`403`): anyone can sign up
+  with an address, and their passkey would still work after the real owner claims it. Passkeys
+  an account already has are removed when its address gets proven (Google, reset link or
+  verification link), for passkeys added before this rule.
 - Names and removal (`/settings/account`): `register-verify` also takes an optional `name`
   (≤ 32 characters, `safeText`) and stores the browser/system from the User-Agent
   (`deviceLabel`, e.g. "Chrome · macOS"). `POST /api/passkeys/rename` `{id, name}` needs a session;
@@ -93,13 +100,22 @@ sign in: POST /api/passkeys/login-options → browser signs → POST /api/passke
 
 ## Own account settings (web `/settings/account`)
 
-`apps/web/src/server/own-account.ts`; every change needs a sign-in in the last 15 minutes.
+`apps/web/src/server/own-account.ts`; moving the sign-in e-mail (asking for the code), disconnecting
+Google and closing the account need a sign-in in the last 15 minutes; the backup e-mail, WhatsApp
+number and confirming a code need only a sign-in. The "Sign in again" link goes to
+`/login?reauth=1&next=…`: without `reauth=1`, `/login`, `/signup` and `/forgot-password` send a
+signed-in person to the home page.
 
-- **E-mail codes**: a 4-digit code, sent through the messenger, valid 15 minutes, 5 tries
+- **E-mail codes**: a 6-digit code, sent through the messenger, valid 15 minutes, 5 tries;
+  at most 5 codes a day per address, whichever account asks (`limit`)
   (`accountEmails/{uid}`, hashed). A _backup_ address is saved at once and marked verified by its
   code (it is not used for recovery or notices yet). A new _primary_ address is set on the
   sign-in account only after its code is right (`changeEmail` also ends every session, so the person signs in
   again). An unverified primary address proves itself with the same code.
+- **WhatsApp number**: the same code flow with `kind: "whatsapp"` (the code is sent to the number
+  through the WhatsApp channel; needs a saved member profile). The right code saves the number on
+  the profile as verified (`verifyWhatsapp`, audited); a number verified on another account is
+  refused (`whatsapp_taken`). One code waits at a time, e-mail or WhatsApp.
 - **Disconnect Google**: removes the Google link (`unlinkProvider`), refused when Google is the
   only way in.
 - **Delete account** (anonymise, decided 27 Nov 2026): typed "DELETE ACCOUNT"; refused while the
@@ -172,7 +188,8 @@ every request, every app: cookie → signature + expiry → authAccounts/{uid} (
   `{ method: "password", email, password }`, `{ method: "signup", email, password }`,
   `{ method: "reset-request", email }` (always `204`, no cookie) or
   `{ method: "reset", token, password }` → `204` + cookie; invalid body `400`; wrong credentials
-  or an expired link `401` (reason not disclosed); sign-up of a taken address `409`.
+  or an expired link `401` (reason not disclosed); sign-up always `204` without a cookie; over
+  the daily limit of the address `429`.
   `DELETE /api/session` (web, admin, store) → ends all sessions of the user and clears the cookie
   (same Domain). Admin and store have no `POST`: sign-in happens on the web app. Implemented once
   in `packages/auth/src/session-routes.ts`; each app's `src/app/api/session/route.ts` wires it.

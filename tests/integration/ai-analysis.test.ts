@@ -81,7 +81,12 @@ const profile = {
   gender: "female",
   dateOfBirth: "2001-02-03",
   whatsappNumber: "+819012345678",
-  addressAbroad: { line1: "1-2-3 Secret Street", city: "Tokyo", countryCode: "JP" },
+  addressAbroad: {
+    line1: "1-2-3 Secret Street",
+    city: "Tokyo",
+    stateOrProvince: "Tokyo",
+    countryCode: "JP",
+  },
   addressIndonesia: { line1: "Jalan Rahasia 9", city: "Bandung", province: "Jawa Barat" },
   emergencyContact: { phone: "+6281200000000" },
   email: "siti@example.org",

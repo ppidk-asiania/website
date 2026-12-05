@@ -45,6 +45,11 @@
 
   --color-frame: var(--color-brand-950);
 
+  /* Modals and dialogs (every app): a black card a step lighter than the page, a clear hairline, a dark backdrop. */
+  --color-modal: color-mix(in srgb, var(--color-white) 7%, var(--color-black));
+  --color-modal-line: color-mix(in srgb, var(--color-white) 22%, transparent);
+  --color-backdrop: color-mix(in srgb, var(--color-black) 72%, transparent);
+
   --font-sans: var(--font-poppins), system-ui, sans-serif;
   --font-light: 300;
   --font-regular: 400;
@@ -97,6 +102,7 @@
 
   --size-touch: 2.75rem;
   --size-control: 2.5rem;
+  --size-button: 3rem; /* the least height of any button on mobile */
   --size-control-sm: 1.75rem;
   --size-avatar: 2.5rem;
   --size-icon: 1.125rem;
@@ -122,6 +128,9 @@
 *::before,
 *::after {
   box-sizing: border-box;
+  /* G2 (curvature-continuous) corners on every rounded box. Circles and pills set `corner-shape: round`
+     next to their `--radius-full`. Browsers without corner-shape keep plain round corners. */
+  corner-shape: squircle;
 }
 
 body {
@@ -166,6 +175,17 @@ a {
   outline-offset: var(--focus-ring-offset);
 }
 
+/* Fields show focus by their border colour only: no ring, so a focused field never looks larger. */
+:is(
+  input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="color"]),
+  select,
+  textarea,
+  .ui-combo__trigger
+):focus-visible {
+  outline: none;
+  border-color: var(--color-focus);
+}
+
 .ui-progress {
   position: fixed;
   inset: 0 0 auto;
@@ -196,51 +216,6 @@ a {
     transition-duration: 0ms !important;
     animation-duration: 0ms !important;
   }
-}
-
-.text-2xs {
-  font-size: var(--text-2xs);
-  line-height: var(--leading-2xs);
-}
-.text-xs {
-  font-size: var(--text-xs);
-  line-height: var(--leading-xs);
-}
-.text-sm {
-  font-size: var(--text-sm);
-  line-height: var(--leading-sm);
-}
-.text-base {
-  font-size: var(--text-base);
-  line-height: var(--leading-base);
-}
-.text-lg {
-  font-size: var(--text-lg);
-  line-height: var(--leading-lg);
-}
-.text-xl {
-  font-size: var(--text-xl);
-  line-height: var(--leading-xl);
-}
-.text-2xl {
-  font-size: var(--text-2xl);
-  line-height: var(--leading-2xl);
-}
-.text-3xl {
-  font-size: var(--text-3xl);
-  line-height: var(--leading-3xl);
-}
-.text-4xl {
-  font-size: var(--text-4xl);
-  line-height: var(--leading-4xl);
-}
-.text-5xl {
-  font-size: var(--text-5xl);
-  line-height: var(--leading-5xl);
-}
-.text-6xl {
-  font-size: var(--text-6xl);
-  line-height: var(--leading-6xl);
 }
 
 .ui-shell {
@@ -286,6 +261,107 @@ a {
   font: inherit;
 }
 
+/* Select (select.tsx): a searchable dropdown in place of the native <select>. The trigger takes the field's
+   class (e.g. ui-input); the panel follows the page's surface, text and hover colours. */
+.ui-combo {
+  position: relative;
+  min-width: 0;
+}
+
+.ui-combo__native {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ui-combo__trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  max-width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+
+.ui-combo__trigger:disabled {
+  cursor: not-allowed;
+}
+
+.ui-combo__trigger > svg:last-child {
+  flex: none;
+  transition: rotate var(--duration-base) var(--ease-out);
+}
+
+.ui-combo__trigger[aria-expanded="true"] > svg:last-child {
+  rotate: 180deg;
+}
+
+.ui-combo__value {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ui-combo__panel {
+  position: fixed;
+  z-index: 1100;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 12rem;
+  max-width: 90vw;
+  padding: var(--space-1);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  color: var(--color-text);
+  box-shadow: var(--shadow-popover);
+}
+
+.ui-combo__search {
+  box-sizing: border-box;
+  width: 100%;
+}
+
+.ui-combo__list {
+  max-height: 16rem;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.ui-combo__option {
+  padding: var(--space-2) var(--space-2-5);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+  cursor: pointer;
+}
+
+.ui-combo__option--active {
+  background: var(--color-hover);
+}
+
+.ui-combo__option--selected {
+  font-weight: var(--font-semibold);
+}
+
+.ui-combo__option[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.ui-combo__empty {
+  padding: var(--space-2) var(--space-2-5);
+  color: var(--color-text-muted);
+  font-size: var(--text-sm);
+}
+
 .ui-button {
   min-height: var(--size-control);
   padding: 0 var(--space-4);
@@ -296,6 +372,12 @@ a {
   font: inherit;
   font-weight: var(--font-medium);
   cursor: pointer;
+}
+
+@media (max-width: 767px) {
+  .ui-button {
+    min-height: var(--size-button);
+  }
 }
 
 .ui-button:disabled {
@@ -415,6 +497,7 @@ a {
   min-height: var(--size-touch);
   padding: 0 var(--space-5);
   border-radius: var(--radius-full);
+  corner-shape: round;
   transition:
     background-color var(--duration-fast) var(--ease-out),
     translate var(--duration-fast) var(--ease-out);
@@ -567,7 +650,7 @@ a.ui-button {
   width: 100%;
   height: auto;
   aspect-ratio: 1000 / 900;
-  background: var(--color-brand-200);
+  background: var(--color-brand-950);
   cursor: grab;
   touch-action: none;
   user-select: none;
@@ -588,8 +671,8 @@ a.ui-button {
 }
 
 .ui-map__country {
-  fill: color-mix(in srgb, var(--color-brand-950) 40%, var(--color-brand-200));
-  stroke: var(--color-brand-200);
+  fill: var(--color-brand-800);
+  stroke: var(--color-brand-950);
   stroke-width: 0.75;
   vector-effect: non-scaling-stroke;
   cursor: pointer;
@@ -600,12 +683,12 @@ a.ui-button {
 }
 
 .ui-map__country--marked {
-  fill: var(--color-brand-950);
+  fill: var(--color-brand-200);
 }
 
 .ui-map__country[data-hover],
 .ui-map__country:focus-visible {
-  fill: color-mix(in srgb, var(--color-brand-600) 60%, var(--color-brand-950));
+  fill: color-mix(in srgb, var(--color-brand-600) 45%, var(--color-brand-200));
 }
 
 .ui-map__country[aria-pressed="true"] {
@@ -649,8 +732,8 @@ a.ui-button {
   height: var(--space-8);
   padding: 0;
   border: 0;
-  background: var(--color-brand-950);
-  color: var(--color-brand-50);
+  background: var(--color-panel);
+  color: var(--color-on-panel);
   font-size: var(--text-base);
   font-weight: var(--font-bold);
   cursor: pointer;
@@ -678,6 +761,7 @@ a.ui-button {
   height: var(--space-1-5);
   border: 0;
   border-radius: var(--radius-full);
+  corner-shape: round;
   background: color-mix(in srgb, currentColor 20%, transparent);
   overflow: hidden;
   appearance: none;
@@ -775,6 +859,7 @@ html[data-page-scrollbar]::-webkit-scrollbar {
   width: 0.75rem;
   border: 3px solid transparent;
   border-radius: var(--radius-full);
+  corner-shape: round;
   background: var(--scrollbar-thumb);
   background-clip: padding-box;
   /* a light rim keeps the handle visible where it floats over a dark header or footer */

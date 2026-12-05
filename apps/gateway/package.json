@@ -21,6 +21,7 @@
     "@website/observability": "workspace:*",
     "@website/security": "workspace:*",
     "hono": "4.13.23",
+    "mysql2": "3.24.6",
     "zod": "4.6.7"
   },
   "devDependencies": {

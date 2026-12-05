@@ -1,6 +1,8 @@
 import "server-only";
+import { PUBLIC_NAME } from "@website/domain/shared";
 import { randomBytes, randomUUID } from "node:crypto";
 import { createAccountCreator, hasTwoSignInMethods } from "@website/auth";
+import { keyEnvironmentFor } from "@website/apikeys";
 import { lazyEnv } from "@website/config/env";
 import {
   createSqlAuthAccountStore,
@@ -34,6 +36,7 @@ import { createCronRoute, CRON_JOBS } from "./cron";
 import { createChapterRecords } from "./chapter-records";
 import { createDashboard } from "./dashboard";
 import { createEventActions } from "./events";
+import { createEventFeedImport } from "./event-feeds";
 import { createEventRegistrationActions } from "./event-registration";
 import { createFinanceActions } from "./finance";
 import { createFormActions } from "./forms";
@@ -95,6 +98,7 @@ import { createSponsorActions } from "./sponsors";
 import { createRecruitmentActions } from "./recruitment";
 import { createRoleActions } from "./roles";
 import { createUniversityActions } from "./universities";
+import { createApiKeyActions } from "./api-keys";
 import { adminDb, adminStores, imageStorage } from "./stores";
 import { createOkrActions } from "./okr";
 import { createProgramActions } from "./programs";
@@ -142,7 +146,7 @@ function inviteMessage(to: string, roleName: string, webUrl: string): Message {
   return {
     channel: "email",
     to,
-    subject: "Undangan admin PPIDK Asia dan Oseania / PPIDK Asia dan Oseania admin invitation",
+    subject: `Undangan admin ${PUBLIC_NAME.short} / ${PUBLIC_NAME.short} admin invitation`,
     text: `${body}\n\n${login}\n\n${staff}`,
     html: `<p>${body}</p><p><a href="${login}">Masuk / Sign in</a></p><p>${staff}</p>`,
   };
@@ -214,6 +218,7 @@ export const checkInActions = lazyEnv(() =>
 export const eventActions = lazyEnv(() =>
   createEventActions({
     events: adminStores().events,
+    chapterExists: async (id) => (await adminStores().chapters.get(id)) !== null,
     releaseReservations: (id, now) => adminStores().flows.releaseForEvent(id, now),
     notify: {
       approvalAsked: (event) => notices().eventApprovalAsked(event),
@@ -692,6 +697,15 @@ export const universityActions = lazyEnv(() =>
   createUniversityActions({ universities: adminStores().universities, now: () => new Date() }),
 );
 
+export const apiKeyActions = lazyEnv(() =>
+  createApiKeyActions({
+    keys: adminStores().apiKeys,
+    pepper: getAdminEnv().API_KEY_PEPPER,
+    environment: keyEnvironmentFor(getAdminEnv().APP_ENV),
+    now: () => new Date(),
+  }),
+);
+
 export const appointmentActions = lazyEnv(() => {
   const stores = adminStores();
   return createAppointmentActions({
@@ -720,6 +734,15 @@ export const auditLogActions = lazyEnv(() =>
   }),
 );
 
+const eventFeedImport = lazyEnv(() =>
+  createEventFeedImport({
+    chapters: () => adminStores().chapters.listForAdmin(),
+    feeds: adminStores().eventFeeds,
+    fetchImpl: fetch,
+    now: () => new Date(),
+  }),
+);
+
 export const cronRoute = lazyEnv(() =>
   createCronRoute({
     secret: getAdminEnv().CRON_SECRET,
@@ -738,6 +761,7 @@ export const cronRoute = lazyEnv(() =>
       "zoom-rooms": () => zoomActions().retryRooms(),
       "recording-archive": () => recordingArchive()(),
       "deadline-reminders": () => deadlineReminders()(),
+      "event-feeds": () => eventFeedImport()(),
       "ai-jobs": () => analysisActions().runNext(),
       jobs: () => jobRunner()(),
     },
@@ -1303,18 +1327,14 @@ export const deadlineReminders = lazyEnv(() =>
       const period = await activePeriod();
       return period ? adminStores().lpj.listForPeriod(period.id) : [];
     },
-    overdueLoans: async (today) => {
-      const late = await adminStores().loans.overdue(today);
-      return Promise.all(
-        late.map(async (l) => ({
-          id: l.id,
-          to: l.to,
-          itemName: (await adminStores().inventory.get(l.itemId))?.name ?? "",
-          userId: l.borrower.kind === "member" ? l.borrower.userId : null,
-          email: l.borrower.kind === "outsider" ? l.borrower.email : null,
-        })),
-      );
-    },
+    overdueLoans: async (today) =>
+      (await adminStores().loans.overdue(today)).map((l) => ({
+        id: l.id,
+        to: l.to,
+        itemName: l.itemName,
+        userId: l.borrower.kind === "member" ? l.borrower.userId : null,
+        email: l.borrower.kind === "outsider" ? l.borrower.email : null,
+      })),
     contacts: (uids) => adminStores().contacts.contacts(uids),
     send: (message, key) => messenger().send(message, key),
     adminUrl: getAppUrls().ADMIN_URL ?? "",
@@ -1370,6 +1390,8 @@ export const calendar = lazyEnv(() =>
 );
 
 export const adminReads = {
+  listApiKeys: () => adminStores().apiKeys.list(),
+  apiKeysEnabled: () => Boolean(getAdminEnv().API_KEY_PEPPER),
   listRoleHolders: (roleIds: readonly string[], chapterIds?: readonly string[]) =>
     adminStores().accounts.listRoleHolders(roleIds, chapterIds),
   listInvites: () => adminStores().accounts.listInvites(),
@@ -1464,6 +1486,7 @@ export const adminReads = {
   seats: (uid: string) => adminStores().appointments.activeSeats(uid),
   listUnitDocuments: (periodId: string) => adminStores().unitDocuments.listForPeriod(periodId),
   listChapters: () => adminStores().chapters.listForAdmin(),
+  listEventFeeds: () => adminStores().eventFeeds.list(),
   getChapter: (id: string) => adminStores().chapters.get(id),
   chapterOfficers: (id: string) => adminStores().chapterRecords.officers(id),
   chapterReports: (id: string) => adminStores().chapterRecords.reportsOf(id),

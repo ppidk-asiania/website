@@ -14,6 +14,14 @@ export {
 } from "./store";
 export { createSqlRateLimitStore } from "./rate-limit";
 export {
+  createSqlEventFeedReader,
+  createSqlEventFeedStore,
+  type EventFeedState,
+  type SqlEventFeedReader,
+  type SqlEventFeedStore,
+} from "./event-feeds";
+export { createSqlApiKeyStore, type ApiKeyRow, type SqlApiKeyStore } from "./api-keys";
+export {
   createSqlAuditStore,
   createSqlAuditWriter,
   type AuditListQuery,
@@ -24,7 +32,7 @@ export {
 } from "./audit";
 export { getDocumentsByIds } from "./batch";
 export { deleteExpired, EXPIRING_COLLECTIONS } from "./expiry";
-export { setQueryTrace, type QueryTrace } from "./store";
+export { setFileOrigin, setQueryTrace, type QueryTrace } from "./store";
 export {
   createSqlJobStore,
   JOB_BACKOFF_MS,
@@ -191,6 +199,7 @@ export {
 } from "./gallery";
 export {
   createSqlEventReader,
+  createSqlGatewayEventReader,
   createSqlEventStore,
   createSqlRegistrationStore,
   eventSnapshot,
