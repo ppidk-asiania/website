@@ -3,17 +3,20 @@
 import Link from "next/link";
 import {
   useEffect,
-  useRef,
   useState,
   useSyncExternalStore,
   type CSSProperties,
   type FormEvent,
   type ReactNode,
 } from "react";
-import { EDUCATION_LEVELS, GENDERS, INDONESIA_PROVINCES } from "@website/domain/members";
-import { CountryMap, type CountryMapHandle } from "@website/ui";
+import {
+  EDUCATION_LEVELS,
+  GENDERS,
+  INDONESIA_PROVINCES,
+  PhoneE164Schema,
+} from "@website/domain/members";
 import { SignUpForm } from "@/app/signup/signup-form";
-import { AuthTextContext } from "@/components/auth-form";
+import { AuthArt, AuthTextContext } from "@/components/auth-form";
 import { CampusPicker } from "@/app/settings/profile/campus-picker";
 import { fromValues, type Flat } from "@/app/settings/profile/profile-flat";
 import {
@@ -34,7 +37,7 @@ const STEPS = 6; // the stepper: You … Emergency. Finish and Join are not step
 const FINISH = STEPS;
 const JOIN = STEPS + 1;
 const SCENES = STEPS + 2;
-const FINISH_MS = 2400; // the "Hooray" animation plays this long, then the sign-up follows
+const FINISH_MS = 2400; // the finish screen plays (and fades out: globals.css), then the sign-up follows
 const THIS_YEAR = new Date().getFullYear();
 // 20 years each: the entry year looks back from this year, the graduation year ahead
 const ENTRY_YEARS = Array.from({ length: 20 }, (_, i) => String(THIS_YEAR - i)).map(
@@ -122,7 +125,6 @@ function Scenes(props: StoryProps & { draft: Draft | null }) {
   const [scene, setScene] = useState(0);
   const [run, setRun] = useState(0); // bumped by Reset: the scene starts afresh
   const [dir, setDir] = useState<1 | -1>(1);
-  const abroadMap = useRef<CountryMapHandle>(null);
   const [island, setIsland] = useState<Island | "">("");
 
   // The finish scene plays, then the sign-up follows by itself.
@@ -159,6 +161,8 @@ function Scenes(props: StoryProps & { draft: Draft | null }) {
     return () => clearTimeout(id);
   }, [form, agreed, props.policyVersion]);
 
+  const phoneOk = PhoneE164Schema.safeParse(v("emergency.phone")).success;
+  const phoneBad = v("emergency.phone").trim() !== "" && !phoneOk;
   const ok = [
     v("fullName").trim() !== "" && v("gender") !== "" && v("dateOfBirth") !== "",
     v("ppiCountry") !== "",
@@ -172,7 +176,7 @@ function Scenes(props: StoryProps & { draft: Draft | null }) {
       (k) => v(k).trim() !== "",
     ),
     ["id.province", "id.city", "id.line1"].every((k) => v(k).trim() !== ""),
-    v("emergency.phone").trim() !== "",
+    phoneOk,
     true,
     agreed,
   ];
@@ -219,7 +223,6 @@ function Scenes(props: StoryProps & { draft: Draft | null }) {
       "abroad.stateOrProvince": "",
       "abroad.city": "",
     }));
-    abroadMap.current?.fitTo(code);
   };
   const isle: Island | "" = island || islandOf(v("id.province"));
   const provinceOptions = INDONESIA_PROVINCES.filter((p) => !isle || islandOf(p.name) === isle).map(
@@ -373,19 +376,6 @@ function Scenes(props: StoryProps & { draft: Draft | null }) {
     </>,
     <>
       <h2 className="story-section">{s.sections.abroad}</h2>
-      <div className="story-map">
-        <div className="story-map__frame">
-          <CountryMap
-            ref={abroadMap}
-            locale={language}
-            labels={{ ...s.map, map: s.world.map }}
-            marked={countries ?? []}
-            selected={abroadCountry || null}
-            onSelect={(code) => countries?.includes(code) && pickAbroadCountry(code)}
-          />
-        </div>
-        <p className="story-map__hint">{s.world.hint}</p>
-      </div>
       <Ask id="s-a-country" label={t.countryCode} tip={s.tips.country} done={abroadCountry !== ""}>
         <Pick
           id="s-a-country"
@@ -491,20 +481,25 @@ function Scenes(props: StoryProps & { draft: Draft | null }) {
       >
         {text("s-e-name", "emergency.name", "off")}
       </Ask>
-      <Ask
-        id="s-e-phone"
-        label={t.emergencyPhone}
-        tip={s.tips.emergencyPhone}
-        done={v("emergency.phone").trim() !== ""}
-      >
+      <Ask id="s-e-phone" label={t.emergencyPhone} tip={s.tips.emergencyPhone} done={phoneOk}>
         <input
           id="s-e-phone"
           className="ui-input"
           type="tel"
-          autoComplete="off"
+          inputMode="tel"
+          autoComplete="tel"
+          placeholder="+62 812 3456 7890"
+          maxLength={20}
+          aria-invalid={phoneBad || undefined}
+          aria-describedby={phoneBad ? "s-e-phone-error" : undefined}
           value={v("emergency.phone")}
           onChange={(e) => set("emergency.phone", e.target.value)}
         />
+        {phoneBad ? (
+          <p id="s-e-phone-error" className="ui-message" role="alert">
+            {t.emergencyPhoneInvalid}
+          </p>
+        ) : null}
       </Ask>
       <Ask
         id="s-e-rel"
@@ -594,6 +589,15 @@ function Scenes(props: StoryProps & { draft: Draft | null }) {
       </button>
     </div>
   );
+
+  // the sign-up is the sign-in page itself: the globe and the same card, no top bar or steps
+  if (scene === JOIN)
+    return (
+      <div className="auth-page">
+        <AuthArt />
+        {scenes[JOIN]}
+      </div>
+    );
 
   return (
     <div className="story" data-center={scene >= FINISH || undefined}>

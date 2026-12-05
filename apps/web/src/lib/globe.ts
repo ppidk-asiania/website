@@ -52,11 +52,6 @@ export function handoff(s: number, last: number): number {
   return f * f * (3 - 2 * f);
 }
 
-/** 0 until the globe reaches the end of the regions (the overview), then the whole universe fades in over half the last step. */
-export function orbitFade(s: number, last: number): number {
-  return Math.min(1, Math.max(0, (s - (last - 1)) * 2));
-}
-
 /** Where the camera looks (degrees), how close it is, and how far down the screen the centre sits. */
 export interface View {
   lon: number;
@@ -64,6 +59,11 @@ export interface View {
   zoom: number;
   rise: number;
 }
+
+/** The home hero: rise above 1 puts the centre below the bottom edge, so well under half the globe shows. */
+export const HERO: View = { lon: 112, lat: 4, zoom: 1.5, rise: 1.25 };
+/** The whole region: Home's last step (where the globe flies into the sky) and the sign-in globe at rest. */
+export const OVERVIEW: View = { lon: 110, lat: 12, zoom: 1, rise: 0.56 };
 
 // The country map (@website/ui map-countries) is Mercator: x = SCALE·lon + X0, y = Y0 − SCALE·merc(lat).
 const SCALE = 7.3352;
@@ -102,7 +102,8 @@ export function sphere(n: number): [number, number][] {
   });
 }
 
-function vector(lon: number, lat: number): [number, number, number] {
+/** A point on the unit sphere (x towards 0°/0°, z north); also the sign-in sky's camera (night-sky.tsx). */
+export function vector(lon: number, lat: number): [number, number, number] {
   return [
     Math.cos(lat * RAD) * Math.cos(lon * RAD),
     Math.cos(lat * RAD) * Math.sin(lon * RAD),

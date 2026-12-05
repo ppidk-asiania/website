@@ -194,20 +194,23 @@ function Surface(props: Props & { data: Data; geo: Geo }) {
                     data-dim={(province && name !== province) || undefined}
                   >
                     {name === province ? (
-                      items.map(([item, d]) => (
-                        <path
-                          key={item}
-                          d={d}
-                          fillRule="evenodd"
-                          className="ui-map__country"
-                          data-on={item === regency || undefined}
-                          data-hover={
-                            (hover?.province === name && hover.item === item) || undefined
-                          }
-                          onPointerEnter={() => setHover({ island: k, item, province: name })}
-                          onClick={() => !dragged() && props.onRegency(name, item)}
-                        />
-                      ))
+                      // the chosen city is drawn last so its border is not hidden by its neighbours
+                      [...items]
+                        .sort((a, b) => +(a[0] === regency) - +(b[0] === regency))
+                        .map(([item, d]) => (
+                          <path
+                            key={item}
+                            d={d}
+                            fillRule="evenodd"
+                            className="ui-map__country"
+                            data-on={item === regency || undefined}
+                            data-hover={
+                              (hover?.province === name && hover.item === item) || undefined
+                            }
+                            onPointerEnter={() => setHover({ island: k, item, province: name })}
+                            onClick={() => !dragged() && props.onRegency(name, item)}
+                          />
+                        ))
                     ) : (
                       // the light version: one line around the province
                       <path

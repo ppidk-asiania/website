@@ -1145,6 +1145,7 @@ const id = {
     regency: "Kabupaten/kota",
     choose: "Pilih…",
     emergencyPhone: "Nomor",
+    emergencyPhoneInvalid: "Gunakan format internasional, misalnya +6281234567890.",
     emergencyName: "Nama",
     emergencyRelationship: "Hubungan",
     timezone: "Zona waktu",
@@ -1220,7 +1221,6 @@ const id = {
         loading: "Memuat peta…",
         whole: "Kembali ke seluruh pulau",
       },
-      world: { map: "Peta negara", hint: "Ketuk negara tempatmu tinggal" },
       islandLabel: "Rumahmu",
       islands: {
         sumatra: "Sumatera",
@@ -2755,6 +2755,7 @@ const en: Dictionary = {
     regency: "Regency/city",
     choose: "Choose…",
     emergencyPhone: "Number",
+    emergencyPhoneInvalid: "Use international format, for example +6281234567890.",
     emergencyName: "Name",
     emergencyRelationship: "Relationship",
     timezone: "Time zone",
@@ -2831,7 +2832,6 @@ const en: Dictionary = {
         loading: "Loading the map…",
         whole: "Back to the whole island",
       },
-      world: { map: "Map of countries", hint: "Tap the country you live in" },
       islandLabel: "Your home",
       islands: {
         sumatra: "Sumatra",

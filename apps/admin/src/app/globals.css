@@ -723,7 +723,7 @@ a.admin-stat-card:hover {
   align-items: center;
   justify-content: center;
   gap: var(--space-1-5);
-  min-height: var(--size-button);
+  min-height: var(--admin-control-height);
   padding: 0 var(--space-3-5);
   border: 0;
   border-radius: var(--radius-md);
@@ -738,6 +738,12 @@ a.admin-stat-card:hover {
     border-color var(--duration-fast) var(--ease-out),
     color var(--duration-fast) var(--ease-out),
     scale 0.6s var(--admin-ease-spring);
+}
+
+@media (max-width: 767px) {
+  .admin-btn {
+    min-height: var(--size-button);
+  }
 }
 
 .admin-btn:focus-visible {

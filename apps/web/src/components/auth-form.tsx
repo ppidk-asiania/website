@@ -1,6 +1,5 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import {
   createContext,
@@ -22,10 +21,13 @@ import {
   rememberSignInMethod,
   type SignInMethod,
 } from "@/lib/remembered-account";
+import { Globe } from "@/components/globe";
 import { COUNTRIES } from "@/lib/ppi-countries";
 import { loadDraft } from "@/lib/signup-draft";
 
 export const formClass = "ui-form";
+
+const PPI_CODES = COUNTRIES.map((country) => country.code); // one array for good: the globe redraws when it changes
 
 type AuthText = Dictionary["auth"];
 /** `AuthCard` provides it; Get Started has its own page and provides it around the sign-up form. */
@@ -38,6 +40,18 @@ export function useAuthText(): AuthText {
   return text;
 }
 
+/**
+ * The globe of every sign-in screen (and Get started's sign-up): flights from Jakarta to every PPI country
+ * under the night sky; click or tap a country to fly to it. A section because the globe looks for one around it.
+ */
+export function AuthArt() {
+  return (
+    <section className="auth-art" aria-hidden="true">
+      <Globe codes={PPI_CODES} />
+    </section>
+  );
+}
+
 /** The page of every sign-in screen: logo, content and legal links, no site header or footer (globals.css). */
 export function AuthCard(props: {
   text: AuthText;
@@ -45,28 +59,9 @@ export function AuthCard(props: {
   subtitle?: string;
   children: ReactNode;
 }) {
-  const [shown, setShown] = useState(0);
-  useEffect(() => {
-    const id = setInterval(() => setShown((i) => (i + 1) % COUNTRIES.length), 5000);
-    return () => clearInterval(id);
-  }, []);
   return (
     <main className="auth-page">
-      {/* Phones only: the home page's country photos, fading from one to the next every 5 s. */}
-      <div className="auth-art" aria-hidden="true">
-        {COUNTRIES.map((country, i) => (
-          <Image
-            key={country.mapNo}
-            className="auth-art__photo"
-            data-shown={i === shown || undefined}
-            src={`/home/${country.mapNo}.png`}
-            alt=""
-            width={800}
-            height={600}
-            sizes="100vw"
-          />
-        ))}
-      </div>
+      <AuthArt />
       <div className="auth-card">
         <a href="/" className="auth-logo">
           {/* eslint-disable-next-line @next/next/no-img-element -- same static file as the site header logo */}

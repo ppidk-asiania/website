@@ -17,7 +17,7 @@ import {
   useAuthText,
 } from "@/components/auth-form";
 
-/** `locked` greys out and disables the buttons; `children` sit under them (Get started: the Privacy Policy tick, and no sign-in link). */
+/** `locked` greys out and disables the buttons; `children` sit under them (Get started: the Privacy Policy tick). */
 export function SignUpForm(props: { locked?: boolean; children?: ReactNode }) {
   const t = useAuthText();
   const { busy, error, run } = useAuthAction(null, "email");
@@ -62,11 +62,9 @@ export function SignUpForm(props: { locked?: boolean; children?: ReactNode }) {
         </EmailOption>
       </div>
       {props.children}
-      {props.locked === undefined && (
-        <p className="auth-footer">
-          {t.haveAccount} <Link href="/login">{t.signIn}</Link>
-        </p>
-      )}
+      <p className="auth-footer">
+        {t.haveAccount} <Link href="/login">{t.signIn}</Link>
+      </p>
     </>
   );
 }

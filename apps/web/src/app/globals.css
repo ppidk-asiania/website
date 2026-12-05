@@ -4123,27 +4123,47 @@ body:has(:is(.auth-page, .story-page)) :is(.site-header, .site-footer) {
   color: var(--color-brand-400);
 }
 
-/* Country photos fade one into the next: top half on phones (logo and buttons at the bottom),
+/* A shooting star every 14 s behind the globe's canvas (its night sky is drawn in it: night-sky.tsx). */
+.auth-art::before {
+  content: "";
+  position: absolute;
+  top: 9%;
+  left: 6%;
+  width: calc(2 * var(--space-16));
+  height: 1px;
+  background: linear-gradient(to right, transparent, var(--color-brand-50));
+  rotate: 18deg;
+  opacity: 0;
+  animation: night-shoot 14s ease-out 4s infinite;
+}
+
+@keyframes night-shoot {
+  2% {
+    opacity: 1;
+  }
+
+  7%,
+  100% {
+    opacity: 0;
+    translate: 40vmin 13vmin;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .auth-art::before {
+    animation: none;
+  }
+}
+
+/* The globe (components/globe.tsx): top half on phones (logo and buttons at the bottom),
    left half on wider screens with the sign-in box on the right. */
 .auth-art {
   position: relative;
 }
 
-.auth-art__photo {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  /* The old photo stays until the new one, on top, has fully faded in: no dark dip. */
-  transition: opacity 0s 1.5s;
-}
-
-.auth-art__photo[data-shown] {
-  z-index: 1;
-  opacity: 1;
-  transition: opacity 1.5s ease-in-out;
+/* Nothing to scroll here, so a finger turns the globe both ways (Home keeps pan-y). */
+.auth-art .globe {
+  touch-action: none;
 }
 
 @media (max-width: 40rem) {
@@ -4153,11 +4173,12 @@ body:has(:is(.auth-page, .story-page)) :is(.site-header, .site-footer) {
   }
 
   .auth-art {
+    --globe-half: 1; /* only the top half, sitting on the logo */
     flex: 1 1 0;
     min-height: 0;
     width: calc(100% + 2 * var(--space-4));
     margin-inline: calc(-1 * var(--space-4));
-    mask-image: linear-gradient(to bottom, var(--color-black) 60%, transparent);
+    mask-image: linear-gradient(to bottom, var(--color-black) 80%, transparent);
   }
 }
 
@@ -4170,25 +4191,35 @@ body:has(:is(.auth-page, .story-page)) :is(.site-header, .site-footer) {
     padding: 0;
   }
 
+  /* the globe under the whole page (no edge to its glow), still centred on the left half */
   .auth-art {
+    --globe-x: 0.25;
+    grid-row: 1;
+    grid-column: 1 / -1;
     align-self: stretch;
     justify-self: stretch;
+  }
+
+  .auth-page .auth-card {
+    grid-row: 1;
+    grid-column: 2;
+    z-index: 1; /* above the globe's canvas */
   }
 
   .auth-card {
     width: calc(100% - 2 * var(--space-8));
     max-width: calc(var(--measure) + 2 * var(--space-8));
     padding: var(--space-8);
-    border: 1px solid var(--color-border);
+    border: 1px solid var(--color-brand-50);
     border-radius: var(--radius-xl);
-    background: var(--color-brand-800);
+    background: var(--color-black);
     box-shadow: var(--shadow-popover);
-    /* fields on the dark red card: a light veil over it */
-    --color-surface: color-mix(in srgb, var(--color-white) 8%, var(--color-brand-800));
   }
 }
 
 .auth-card {
+  /* fields on the black card (and the black phone page): a light veil over black */
+  --color-surface: color-mix(in srgb, var(--color-white) 8%, var(--color-black));
   display: grid;
   gap: var(--space-5);
   width: 100%;
@@ -4258,6 +4289,7 @@ body:has(:is(.auth-page, .story-page)) :is(.site-header, .site-footer) {
 }
 
 .auth-field__control .ui-input {
+  width: 100%; /* not the input's own width (20 characters), which is wider than a phone's card */
   min-height: var(--size-touch);
 }
 
@@ -4286,8 +4318,9 @@ body:has(:is(.auth-page, .story-page)) :is(.site-header, .site-footer) {
 
 .auth-badge {
   position: absolute;
-  top: calc(-1 * var(--space-2));
-  right: var(--space-4);
+  top: 0;
+  right: 0;
+  translate: 0 -50%; /* on the button's top right corner, clear of the label */
   padding: var(--space-0-5) var(--space-2);
   border-radius: var(--radius-full);
   corner-shape: round;
@@ -4529,7 +4562,7 @@ body:has(.site-settings) .site-footer {
   align-items: center;
   justify-content: center;
   gap: var(--space-1-5);
-  min-height: var(--size-button);
+  min-height: calc(var(--size-control-sm) + var(--space-1-5));
   padding: 0 var(--space-3-5);
   border: 1px solid var(--color-brand-50);
   border-radius: var(--radius-md);
@@ -4545,6 +4578,18 @@ body:has(.site-settings) .site-footer {
     background-color var(--duration-fast) var(--ease-out),
     border-color var(--duration-fast) var(--ease-out),
     scale var(--duration-base) var(--ease-out);
+}
+
+.auth-card .ui-button {
+  min-height: var(--size-control);
+}
+
+@media (max-width: 767px) {
+  .site-settings .ui-button,
+  .auth-card .ui-button,
+  .site-settings-button {
+    min-height: var(--size-button);
+  }
 }
 
 .site-settings .ui-button::before,
@@ -5225,7 +5270,7 @@ html {
   }
 }
 
-/* Sign-in pages: black page, dark red card. */
+/* Sign-in pages: black page, black card with a white border. */
 .auth-page {
   background: var(--color-black);
 }
@@ -5367,7 +5412,6 @@ html {
   color: var(--color-text-muted);
   font: inherit;
   font-size: var(--text-sm);
-  text-decoration: underline;
   cursor: pointer;
 }
 
@@ -5400,19 +5444,44 @@ html {
   align-content: center;
 }
 
+/* the sign-up is the sign-in page (story.tsx renders .auth-page there): it fills the screen on its own */
+.story-page:has(> .auth-page) {
+  padding: 0;
+}
+
+/* Finish → sign-up happens on black: the finish screen shrinks a little and fades out in its last 500 ms
+   (FINISH_MS in story.tsx is 2400), then the globe fades in and the sign-up card rises after it */
+.story:has(.story-finish) {
+  animation: story-out 500ms ease-in-out 1900ms forwards;
+}
+
+@keyframes story-out {
+  to {
+    opacity: 0;
+    scale: 0.95;
+  }
+}
+
+.story-page .auth-art {
+  animation: site-sheet-in 1200ms var(--ease-out) backwards;
+}
+
+.story-join {
+  animation: auth-card-in 600ms var(--ease-out) 300ms backwards;
+}
+
 .story-scene {
   display: grid;
   gap: var(--space-5);
 }
 
-/* every block of a scene (title, questions, maps, the finish and join cards) slides in, one after the other */
+/* every block of a scene (title, questions, maps, the finish title) slides in, one after the other */
 .story-form > *,
-.story-finish h1,
-.story-join {
+.story-finish h1 {
   animation: story-in-next 180ms var(--ease-out) backwards;
 }
 
-.story-scene[data-dir="-1"] :is(.story-form > *, .story-finish h1, .story-join) {
+.story-scene[data-dir="-1"] :is(.story-form > *, .story-finish h1) {
   animation-name: story-in-back;
 }
 
@@ -5752,27 +5821,6 @@ html {
   margin-top: var(--space-4);
 }
 
-/* the sign-up step: the sign-in card's layout and logo, no container around it; its buttons are narrower than
-   the column, in the middle */
-.story-join {
-  width: 100%;
-  max-width: none; /* the whole story column */
-  margin-inline: auto;
-  /* undo the card that .auth-card wears on wide screens (it is kept for its layout and button look) */
-  padding: 0;
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  --color-surface: color-mix(in srgb, var(--color-white) 8%, var(--color-black));
-}
-
-.story-join :is(.ui-button, .auth-google, .site-profile-consent) {
-  width: 100%;
-  max-width: 20rem;
-  margin-inline: auto;
-}
-
 .story-signup {
   transition:
     opacity var(--duration-base) var(--ease-out),
@@ -5788,6 +5836,8 @@ html {
   .story-form > *,
   .story-finish h1,
   .story-join,
+  .story:has(.story-finish),
+  .story-page .auth-art,
   .story-finish__badge circle,
   .story-finish__badge path {
     animation: none;
@@ -6028,7 +6078,8 @@ html {
 
 .story-regions .ui-map__svg[data-level] .story-province .ui-map__country[data-on] {
   fill: var(--color-white);
-  stroke: var(--color-white);
+  stroke: var(--color-gold);
+  stroke-width: 3px;
 }
 
 .story-isle__name {

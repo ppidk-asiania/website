@@ -14,10 +14,10 @@ sign-in, sign-up and password-reset pages are the exception: one centred column,
 `src/components/auth-form.tsx`: PPIDK logo linking home, an optional title (only the password reset
 uses one), the pill buttons — passkey, Google, and "Continue with email", which reveals the email
 form; the method this browser last signed in with gets a gold "Last used" badge, kept in
-`localStorage` by `src/lib/remembered-account.ts` — then Privacy and Terms links) on a dark theme (brand tokens redefined on `.auth-page`); the home page's country photos
-(`COUNTRIES` in `src/lib/ppi-countries.ts`) fade one into the next — on phones at the top with the logo and buttons
-at the bottom, on wider screens in the left half with the sign-in box on the right — with no header or
-footer — `globals.css` hides both when the page contains `.auth-page` (or `.story-page`). The sign-in pages are a black page with a dark red (`--color-brand-800`) card; Get started keeps its dark red stage.
+`localStorage` by `src/lib/remembered-account.ts` — then Privacy and Terms links) on a dark theme (brand tokens redefined on `.auth-page`); the home page's globe (see Globe stage) with flights from
+Jakarta to every PPI country (`COUNTRIES` in `src/lib/ppi-countries.ts`) — on phones its top half sits on the logo, with the
+buttons below; on wider screens it lies under the whole page, centred on the left half, with the sign-in box on the right — with no header or
+footer — `globals.css` hides both when the page contains `.auth-page` (or `.story-page`). The sign-in pages are a black page with a black card with a white (`--color-brand-50`) border, and fields with an 8% white veil over black (`--color-surface` on `.auth-card`); the "Last used" badge sits on the button's top right corner; Get started keeps its dark red stage.
 **Get started** (`/get-started`, noindex; the login page links to it): the profile as a storyboard of six steps
 (You, PPI, Education, Abroad, Home, Emergency), then a Finish and a Join scene, before any account exists. Scenes: `src/app/get-started/story.tsx`
 (state, the segmented progress bar with "Step N of 6 · about 60 seconds", Continue/Back, per-scene validity), `story-parts.tsx` (`Ask` = label + "?" tooltip + animated check, `Flag`, `Pick`, `Place`).
@@ -27,7 +27,9 @@ The time zone is not asked: `src/lib/city-zone.ts` (`zoneOf`) takes it from the 
 several answers are picture choices: gender and relationship as `Cards`, the degree as text-only `Cards` pills (`chips`; a chosen card or pill keeps its fill and shows a gold border and a small check in the corner); the abroad country on a `CountryMap`; the Indonesian
 home on one real-boundary map of the country (`regency-map.tsx`; `src/lib/indonesia-islands.ts` maps each province to an island: tap an island and the map zooms to it, tap a province to zoom again, tap a regency or city; drag, wheel and pinch move and zoom it freely, and every choice (also from the dropdowns) glides the camera there; it is drawn with the country map's `.ui-map*` classes and the shared `useMapView` camera of `@website/ui`; every map of the story (the two country pickers and this one) wears the same frosted-land look, set once in `globals.css` under `.story .ui-map*` (province tones only on this map); the map is the primary way to choose, and an "Advanced: choose manually" `<details>` under it holds the Province and City dropdowns (kept in sync; the only way to pick the regencies the map does not draw); it writes the exact province/city names of `INDONESIA_PROVINCES`; data `src/lib/indonesia-regencies.json`, ~280 KB, lazy-loaded, built from the GADM-4 Indonesia cities geojson; 482 of 514 regencies are drawn, the newest ones stay dropdown-only; GADM licence: non-commercial use unless cleared with GADM); the date of birth is the native `<input type="date">` (typeable); the entry and graduation years are two `Pick` dropdowns side by side (`.story-pair`), 20 years each: the last 20 for entry, the next 20 for graduation; a graduation year before the entry year shows a warning under them. Slide animations use fill-mode `backwards` on purpose: a finished transform animation that is still
 held makes the scene a containing block and drops `position: fixed` dropdown panels in the wrong place. Answers are autosaved in this browser (`localStorage`
-key `ppidk.signup-draft`, `src/lib/signup-draft.ts`: 7 days, "Start over" clears it, nothing goes to the server). The stepper's brand fill is a `::after` layer over each segment's track: the current segment fills from the left going forward; going back, the segment just left (`data-leaving`) empties right to left first, then the previous one fills from the right (`data-dir` on `.story-progress`). Every block of a scene (the direct children of `.story-form`, the Finish title and the Join card) slides in 180 ms after the one before, 35 ms apart (the scene itself does not animate, so nothing slides twice). The Finish and Join scenes sit in the vertical middle of the free height (`.story-stage[data-center]`). The last scene wears the sign-in card (`.story-join` on an `.auth-card`); the Privacy
+key `ppidk.signup-draft`, `src/lib/signup-draft.ts`: 7 days, "Start over" clears it, nothing goes to the server). The stepper's brand fill is a `::after` layer over each segment's track: the current segment fills from the left going forward; going back, the segment just left (`data-leaving`) empties right to left first, then the previous one fills from the right (`data-dir` on `.story-progress`). Every block of a scene (the direct children of `.story-form` and the Finish title) slides in 180 ms after the one before, 35 ms apart (the scene itself does not animate, so nothing slides twice). Finish → sign-up happens on black: the Finish screen fades out and shrinks a little in its last 500 ms (`.story:has(.story-finish)`, timed to `FINISH_MS` = 2400 in `story.tsx`; keep the two in step), then the sign-up's globe fades in (1.2 s) and its card rises 300 ms later; reduced motion makes it a plain cut. The Finish and Join scenes sit in the vertical middle of the free height (`.story-stage[data-center]`). The last scene is the sign-in page itself: `story.tsx` renders `.auth-page` with `AuthArt` (the globe and its
+sky) and the sign-in card (`.story-join` on an `.auth-card`, with the logo, and "Have an account? Sign in" under it as on
+/signup), with no top bar or steps (`.story-page:has(> .auth-page)` drops the page padding); the Privacy
 Policy tick (stored in the draft as `accepted`) sits under "Continue with email" (the `children` of `SignUpForm`), and the sign-up buttons stay locked (`locked`) until it is ticked. After the first sign-in `auth-form.tsx` sends a visitor
 with a draft to `/settings/profile`; `ProfileForm` loads the draft once (only when the member has no profile yet), saves it with the consent and
 clears it. A member whose e-mail is not verified yet sees the verify step first; the draft waits. The country/province/city
@@ -484,10 +486,12 @@ the page.
 ## Universe theme (Home)
 
 Home renders `src/components/universe.tsx` as the first child of `<main class="universe">`. About has no universe: it is a plain page (no star canvas, no dark theme).
-It draws a slowly turning spiral galaxy, a perspective grid floor and two orbit rings on a sticky
-`<canvas>` behind the content (maths in `src/lib/universe.ts`). Colours come from the brand tokens at run time, never hardcoded.
-The camera follows the mouse and flies in as the page scrolls; the pointer pushes stars aside and
-a click sends a shock ring. Elements with class `holo` are glass panels: the same component sets
+It draws the sign-in page's night sky (`src/components/night-sky.tsx`: Bima Sakti past the PPIDK ASIANIA constellation, stars at
+three depths) on a sticky `<canvas>` behind the content, turning with the home globe's camera (`satellite.view`, written by
+`globe.tsx` every frame; the hero view before it reports), with the principal point at the middle of the screen and the
+globe's `rise`. The constellation is placed in the top right of the overview, the step where the globe flies up to it (seeded
+generator in `src/lib/universe.ts`). Colours come from the brand tokens at run time, never hardcoded.
+Elements with class `holo` are glass panels: the same component sets
 `--holo-rx/--holo-ry/--holo-mx/--holo-my` on the one under the mouse (tilt and glare), and CSS
 scroll-driven animations (`animation-timeline: view()`) let them rise in where supported. Inside `.universe` the shared tokens
 are redefined for a dark background, as `.auth-page` does. With `prefers-reduced-motion: reduce`
@@ -508,6 +512,19 @@ active chapters: Home passes `activeChapters()` (the map page's list) to `<Globe
 `flightFor` / `stepsFor` (`src/lib/globe.ts`) group them by
 region, so a new PPI appears on the globe by itself. The mouse can drag the globe round; it eases back when let go.
 
+- **Sign-in pages** (`AuthCard` in `components/auth-form.tsx`, `<Globe codes>` without `flight`): until the first click or
+  tap the camera flies and zooms to one country after another every 5 s (the same close-up as Home's country step) and names
+  it in gold-lit dots and a label; then a click or tap on a pin flies there, and one on empty sea back out to the overview.
+  The mouse alone only names a pin, so it does not slide away from the pointer. Dragging (mouse or finger, `touch-action: none`)
+  turns it and it stays turned until the next country. CSS sets the layout: `--globe-x: 0.25` on wide screens (the canvas
+  covers the page, the globe keeps the left half's centre and size), `--globe-half: 1` on phones (only the top half shows;
+  the chosen country turns to the middle of it, 30° above the centre, with no zoom). With reduced motion there is no tour and
+  the camera jumps instead of gliding. Behind the globe, in the same canvas and frame, `components/night-sky.tsx` draws a 3D
+  night sky: Bima Sakti (the Milky Way, a great circle of tiny stars and stamped glows) running past a constellation that spells PPIDK over ASIANIA (gold lines between stars, `LETTERS` in `night-sky.tsx`; it moves in from the screen edge if it would cross it),
+  placed where the resting view sees the top right, and ~1,160 field stars at three depths. A perspective camera orbits with
+  the globe's view, so the sky turns against the globe's face, near stars faster than far ones, and zooming flies it in
+  (about 3,000 points a frame; glows are pre-drawn sprites). A CSS shooting star (`.auth-art::before`) crosses every 14 s.
+
 - **Home** (`.home-flight`): the stage is sticky and the section is three quarters of a screen
   per step of `STEPS` (`--flight-steps`): the hero, then each region that has a chapter (South East,
   East, South and Central Asia, Oceania, then "Others" for any other country) followed by each of its countries, then all of them. One
@@ -520,14 +537,12 @@ region, so a new PPI appears on the globe by itself. The mouse can drag the glob
   `--flight-hero` / `--flight-list` and `data-chapter` (`hero`, `route`, `overview`) on the section
   and `--card-t` / `--card-o` on each `.home-flight__cards[data-step]`. The hero text keeps the
   `home-hero` class for the site-wide button look. The title is `home.heroTitleTop` over `heroTitleBottom` (the long short-name, same in both languages); `organisation-name.test.ts` allows the old name spelling only on the `heroTitleTop` dictionary line. A "Skip" chip (white border, transparent, an arrow at its right that loops downward; static with reduced motion; `.home-flight__skip`, `t.home.skip`) sits at the stage's bottom right, slides in from the right at the first country and back out at the last (hand-off) step (`skipRange` in `src/lib/globe.ts`; `data-skip` on the section, set by `globe.tsx`; always shown with reduced motion) and smooth-scrolls to the welcome message (`#sambutan`; `components/skip-link.tsx`, a plain jump with reduced motion). The welcome's photo, name and text come from the admin Public Page (`server/welcome.ts`, `cacheTag("welcome")`, minutes); it loads on its own (`HomeWelcome` in a `Suspense` with `WelcomeSkeleton`), so the globe and the rest of the page do not wait for it. There is no built-in text or photo: while no text is saved (or the read fails, logged as `home_welcome_failed`) the section is not drawn, and a missing photo or name is simply left out. The skip chip then has no target. The welcome (`.home-welcome`) is pulled up 40svh (`--welcome-lift`) under the end of the stage (motion allowed only), so its `.holo` rise-in starts as the globe becomes the dot; `5 × --space-16` of space below it separates it from the events band. The stage has no frame or fill: the globe floats in the
-  universe behind it. A last `orbit` step (after the overview) shrinks the globe onto the galaxy's core (the
-  white dots at the middle of the universe) and fades it into it: `universe.tsx` writes the core's screen
+  night sky behind it, which turns with the globe from the first frame. A last `orbit` step (after the overview) shrinks
+  the globe onto the constellation's brightest star (the foot of the first P) and fades it into it: `universe.tsx` writes that star's screen
   position to `src/lib/satellite.ts` every frame, `globe.tsx` flies to it (`handoff` in `src/lib/globe.ts`) and
-  writes back how far it got, so the universe then draws a small white dot there.
-  The whole universe (galaxy, grid, rings) is hidden from the first frame, so only the globe shows through the hero
-  and every region; it fades in (`orbitFade`, written to `satellite.universe`, applied as the universe canvas's
-  opacity) only once the overview is reached, over half of the last step. The hero globe sits low (`HERO.rise` 1.25, well under half
-  shows) and the hero title is centred in the stage. With reduced motion there is no hand-off and the universe stays visible.
+  writes back how far it got, so the sky then draws a small white dot there. The hero globe sits low (`HERO.rise` 1.25,
+  well under half shows; `HERO` and `OVERVIEW` live in `src/lib/globe.ts`) and the hero title is centred in the stage.
+  With reduced motion there is no hand-off.
   Events and news below are unchanged.
 - **About**: no globe; it opens on its own dark hero (see About Us).
 

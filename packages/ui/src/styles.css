@@ -102,7 +102,7 @@
 
   --size-touch: 2.75rem;
   --size-control: 2.5rem;
-  --size-button: 3rem; /* the least height of any button, web and admin */
+  --size-button: 3rem; /* the least height of any button on mobile */
   --size-control-sm: 1.75rem;
   --size-avatar: 2.5rem;
   --size-icon: 1.125rem;
@@ -363,7 +363,7 @@ a {
 }
 
 .ui-button {
-  min-height: var(--size-button);
+  min-height: var(--size-control);
   padding: 0 var(--space-4);
   border: 0;
   border-radius: var(--radius-md);
@@ -372,6 +372,12 @@ a {
   font: inherit;
   font-weight: var(--font-medium);
   cursor: pointer;
+}
+
+@media (max-width: 767px) {
+  .ui-button {
+    min-height: var(--size-button);
+  }
 }
 
 .ui-button:disabled {
