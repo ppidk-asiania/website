@@ -490,7 +490,10 @@ It draws the sign-in page's night sky (`src/components/night-sky.tsx`: Bima Sakt
 three depths) on a sticky `<canvas>` behind the content, turning with the home globe's camera (`satellite.view`, written by
 `globe.tsx` every frame; the hero view before it reports), with the principal point at the middle of the screen and the
 globe's `rise`. The constellation is placed in the top right of the overview, the step where the globe flies up to it (seeded
-generator in `src/lib/universe.ts`). Colours come from the brand tokens at run time, never hardcoded.
+generator in `src/lib/universe.ts`). As the welcome (kata sambutan, `#sambutan`) scrolls past, the camera eases 10° west and 14° south, towards the
+constellation, and flies in (zoom × 2.2), so the stars sweep by in perspective, near ones faster, and the constellation
+drifts from the corner to the middle; it stays there for the rest of the page (motion allowed only; the card itself
+does not move). Colours come from the brand tokens at run time, never hardcoded.
 Elements with class `holo` are glass panels: the same component sets
 `--holo-rx/--holo-ry/--holo-mx/--holo-my` on the one under the mouse (tilt and glare), and CSS
 scroll-driven animations (`animation-timeline: view()`) let them rise in where supported. Inside `.universe` the shared tokens

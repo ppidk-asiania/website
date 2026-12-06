@@ -20,7 +20,7 @@ const id = {
   siteName: "PPIDK Asiania",
   meta: {
     home: {
-      title: "PPIDK Asiania | PPI Dunia Kawasan Asia dan Oseania",
+      title: "PPIDK Asiania",
       description:
         "Wadah pelajar Indonesia di Asia dan Oseania: kegiatan, berita, galeri, peta komunitas PPI negara, dan peluang untuk anggota.",
     },
@@ -1633,7 +1633,7 @@ const en: Dictionary = {
   siteName: "PPIDK Asiania",
   meta: {
     home: {
-      title: "PPIDK Asiania | PPI Dunia Kawasan Asia dan Oseania",
+      title: "PPIDK Asiania",
       description:
         "A community of Indonesian students in Asia and Oceania: events, news, gallery, a map of the country associations (PPI), and opportunities for members.",
     },

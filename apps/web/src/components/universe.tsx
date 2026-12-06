@@ -8,8 +8,11 @@ import { satellite } from "@/lib/satellite";
 /**
  * The night sky behind Home (night-sky.tsx, as behind the sign-in globe): it turns with the home globe's
  * camera (`satellite.view`), and at the end of the story the globe shrinks onto the brightest star of the
- * PPIDK ASIANIA constellation, which then keeps a small white dot. Cards with class `holo` tilt toward the mouse.
- * With reduced motion it draws one still frame and nothing moves (styles: globals.css).
+ * PPIDK ASIANIA constellation, which then keeps a small white dot. As the welcome (kata sambutan, #sambutan)
+ * scrolls past, the camera turns towards that constellation and flies in, so the stars sweep by in perspective
+ * (near ones faster) and the constellation drifts in from the corner towards the middle.
+ * Cards with class `holo` tilt toward the mouse. With reduced motion it draws one still frame and nothing moves
+ * (styles: globals.css).
  */
 export function Universe() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -36,7 +39,22 @@ export function Universe() {
     function draw(now: number) {
       if (!ctx) return;
       // the globe's camera; before it reports, the view it opens with
-      const view = satellite.view ?? (still.matches ? OVERVIEW : HERO);
+      const base = satellite.view ?? (still.matches ? OVERVIEW : HERO);
+      // looked up each frame: the welcome streams in after the page (Suspense)
+      const welcome = still.matches
+        ? null
+        : document.getElementById("sambutan")?.getBoundingClientRect();
+      // 0 as its top enters at the bottom of the screen, 1 as its bottom leaves at the top; eased
+      const t = welcome
+        ? Math.min(1, Math.max(0, (innerHeight - welcome.top) / (innerHeight + welcome.height)))
+        : 0;
+      const pass = t * t * (3 - 2 * t);
+      const view = {
+        ...base,
+        lon: base.lon - pass * 10, // towards the PPIDK ASIANIA constellation
+        lat: base.lat - pass * 14,
+        zoom: base.zoom * (1 + pass * 1.2),
+      };
       ctx.clearRect(0, 0, width, height);
       const star = sky.draw(view, width / 2, height * view.rise, now, still.matches);
       const box = ctx.canvas.getBoundingClientRect();

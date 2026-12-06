@@ -455,8 +455,15 @@ body > main {
 
 /* Burger mode: the menu opens as a sheet under the header, as wide as the header and filling the
    screen. The tokens are redefined so the panel rules above render it dark. */
+/* The burger goes last, after the account / Get Started chip, which takes the spare space's place on the right. */
 .site-header__menu[data-collapsed] {
   position: static;
+  order: 1;
+  flex: 0 0 auto;
+}
+
+.site-header__menu[data-collapsed] ~ * {
+  margin-left: auto;
 }
 
 .site-header__menu[data-collapsed] .site-header__panel {
@@ -3995,28 +4002,6 @@ img.home-logos__mark {
   text-transform: uppercase;
 }
 
-/* The last card of a rail: an outlined card with a centered button. */
-.rail-more {
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-  border: 1px solid color-mix(in srgb, currentColor 35%, transparent);
-  color: inherit;
-}
-
-.home-events .rail-more {
-  color: var(--color-brand-950);
-}
-
-/* No photo, so no darkening gradient. */
-.rail-more::after {
-  content: none;
-}
-
-.rail-more .past-event__action {
-  margin-top: 0;
-}
-
 .universe .home-welcome {
   padding: 0 var(--space-4) calc(var(--space-16) * 5);
 }
@@ -5120,15 +5105,11 @@ body:has(.site-settings) .site-footer {
   }
 }
 
-/* The site is dark: the body is black (the universe uses the deeper maroon). Scrollbars
+/* The site is dark: the body is black. Scrollbars
    are drawn in @website/ui (same as admin) with the light thumb. The page's handle floats over the
    content (PageScrollbar); without JavaScript the browser's column shows the body. */
 body {
   background: var(--color-black);
-}
-
-body:has(.universe) {
-  background: var(--color-brand-950);
 }
 
 body:has(.story-page) {

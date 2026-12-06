@@ -27,8 +27,9 @@ function useReveal(ref: RefObject<HTMLElement | null>) {
 /** A titled row of cards that scrolls sideways; the arrows move it one card and stop at the ends. */
 export function CardRail(props: {
   title: string;
-  previous: string;
-  next: string;
+  /** Arrow labels; leave both out for a rail without arrows. */
+  previous?: string;
+  next?: string;
   /** Shown beside the arrows, e.g. a link to the full list. */
   action?: ReactNode;
   children: ReactNode;
@@ -75,42 +76,33 @@ export function CardRail(props: {
         <h2>{props.title}</h2>
         <div className="card-rail__tools">
           {props.action}
-          <div className="card-rail__arrows">
-            <button
-              type="button"
-              className="card-rail__arrow"
-              aria-label={props.previous}
-              disabled={atStart}
-              onClick={() => move(-1)}
-            >
-              ←
-            </button>
-            <button
-              type="button"
-              className="card-rail__arrow"
-              aria-label={props.next}
-              disabled={atEnd}
-              onClick={() => move(1)}
-            >
-              →
-            </button>
-          </div>
+          {props.previous && props.next && (
+            <div className="card-rail__arrows">
+              <button
+                type="button"
+                className="card-rail__arrow"
+                aria-label={props.previous}
+                disabled={atStart}
+                onClick={() => move(-1)}
+              >
+                ←
+              </button>
+              <button
+                type="button"
+                className="card-rail__arrow"
+                aria-label={props.next}
+                disabled={atEnd}
+                onClick={() => move(1)}
+              >
+                →
+              </button>
+            </div>
+          )}
         </div>
       </div>
       <ul ref={track} className="card-rail__track">
         {props.children}
       </ul>
     </>
-  );
-}
-
-/** The last card of a rail: a link to the full list. `className` is the rail's card class, so it has the same size. */
-export function RailMoreCard(props: { className: string; href: string; label: string }) {
-  return (
-    <li className={`${props.className} rail-more`}>
-      <a className={`${props.className}__action`} href={props.href}>
-        {props.label} <span aria-hidden="true">→</span>
-      </a>
-    </li>
   );
 }
