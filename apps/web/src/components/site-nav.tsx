@@ -101,15 +101,42 @@ function NavMenu({
     const root = rootRef.current;
     const list = listRef.current;
     if (!root || !list) return;
+    const inner = root.parentElement;
+    if (!inner) return;
+    // The room left for the links is the header's width minus its other items (logo, account), so it does not
+    // depend on this nav's own size, which in burger mode is only the burger.
     const measure = () => {
-      setCollapsed(list.offsetWidth > root.clientWidth);
+      const style = getComputedStyle(inner);
+      const others = Array.from(inner.children).filter((child) => child !== root);
+      const taken = others.reduce((sum, child) => sum + (child as HTMLElement).offsetWidth, 0);
+      const room =
+        inner.clientWidth -
+        parseFloat(style.paddingLeft) -
+        parseFloat(style.paddingRight) -
+        taken -
+        (parseFloat(style.columnGap) || 0) * others.length;
+      setCollapsed(list.offsetWidth > room);
       restLine();
     };
     measure();
     const observer = new ResizeObserver(measure);
-    observer.observe(root);
-    observer.observe(list);
-    return () => observer.disconnect();
+    const watchChildren = () => {
+      observer.disconnect();
+      observer.observe(inner);
+      observer.observe(list);
+      Array.from(inner.children).forEach((child) => observer.observe(child));
+    };
+    watchChildren();
+    // The account swaps from its placeholder to the real one after the session check.
+    const swaps = new MutationObserver(() => {
+      watchChildren();
+      measure();
+    });
+    swaps.observe(inner, { childList: true });
+    return () => {
+      observer.disconnect();
+      swaps.disconnect();
+    };
   }, [restLine]);
 
   useEffect(() => {

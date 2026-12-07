@@ -39,7 +39,7 @@ interface Dot {
  * its countries, then all of them. It sets `--flight-hero` / `--flight-list` (0–1) and
  * `data-chapter` on that section, `is-active` on the `.home-flight__stop` of the region in view,
  * and `--card-t` (scroll position around its step, −1.6…1.6) / `--card-o` (opacity) on each
- * `.home-flight__cards[data-step]` (styles: globals.css). With reduced motion it draws one still overview.
+ * `.home-flight__cards[data-step]` (styles: globals.css). The flight plays on every device, reduced motion too.
  * Without `flight` (the sign-in pages) it turns by mouse or touch. Until the first click or tap it flies and
  * zooms to one country after another every 5 s and names it; then a click or tap on a pin flies there, and
  * one on empty sea back out to the whole region. The mouse alone names a pin without moving the camera.
@@ -84,6 +84,8 @@ export function Globe({
     const steps = stepsFor(stops);
     const [skipFrom, skipTo] = skipRange(steps);
     const still = matchMedia("(prefers-reduced-motion: reduce)");
+    // Home's flight is a scroll animation and plays on every device; only the sign-in globe stays still for reduced motion
+    const calmNow = () => !flight && still.matches;
     let dots: Dot[] = [];
     let pins: { lon: number; lat: number; region: number; code: string }[] = [];
     let arcs: { region: number; code: string; points: ReturnType<typeof arc> }[] = [];
@@ -101,6 +103,7 @@ export function Globe({
     let cam: View = OVERVIEW; // without flight: the camera, gliding towards the chosen country
     let aim: string | undefined; // without flight: the country the camera last set out for
     let gx = 0.5; // --globe-x
+    let lift = 0; // --globe-lift: how far up (a fraction of the height) the globe sits
     let half = false; // --globe-half
     const tap = { x: 0, y: 0 }; // where the pointer went down, to tell a click from a drag
     let spots: { x: number; y: number; code: string }[] = []; // the pins on screen in the last frame
@@ -226,7 +229,7 @@ export function Globe({
 
     function draw(now: number) {
       if (!ctx) return;
-      const calm = still.matches;
+      const calm = calmNow();
       const moving = flight && !calm;
       const p = moving ? progress() : 1;
       const tour = flight || calm ? "" : (pins[Math.floor(now / 5000) % pins.length]?.code ?? "");
@@ -282,7 +285,8 @@ export function Globe({
       const box = el.getBoundingClientRect();
       const r = rest + (SMALL - rest) * go;
       const cx = width * gx + (satellite.x - box.left - width * gx) * go;
-      const cy = height * view.rise + (satellite.y - box.top - height * view.rise) * go;
+      const cy =
+        height * (view.rise - lift) + (satellite.y - box.top - height * (view.rise - lift)) * go;
       const gone = Math.min(1, Math.max(0, (go - 0.8) / 0.2));
       const opacity = String(1 - gone);
       if (el.style.opacity !== opacity) el.style.opacity = opacity;
@@ -428,7 +432,7 @@ export function Globe({
       raf = requestAnimationFrame(frame);
     }
     function start() {
-      if (!raf && visible && !still.matches) raf = requestAnimationFrame(frame);
+      if (!raf && visible && !calmNow()) raf = requestAnimationFrame(frame);
     }
     function stop() {
       cancelAnimationFrame(raf);
@@ -441,9 +445,10 @@ export function Globe({
       height = canvas.clientHeight;
       const layout = getComputedStyle(canvas); // read again: a breakpoint may have changed them
       gx = Number(layout.getPropertyValue("--globe-x")) || 0.5;
+      lift = Number(layout.getPropertyValue("--globe-lift")) || 0;
       half = layout.getPropertyValue("--globe-half").trim() === "1";
       const rest = half ? HALF : OVERVIEW;
-      sky?.layout(rest, width * gx, height * rest.rise, width, height);
+      sky?.layout(rest, width * gx, height * (rest.rise - lift), width, height);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -495,6 +500,7 @@ export function Globe({
       redraw();
     }
     function onMotionChange() {
+      if (flight) return; // the flight ignores the setting
       stop();
       if (still.matches) {
         section?.style.removeProperty("--flight-hero");
@@ -520,7 +526,7 @@ export function Globe({
       else {
         stop();
         // scrolled past the story: the globe is the star's white dot now; above it: not yet
-        const past = flight && !still.matches && section.getBoundingClientRect().top < 0;
+        const past = flight && section.getBoundingClientRect().top < 0;
         satellite.handoff = past ? 1 : 0;
       }
     });

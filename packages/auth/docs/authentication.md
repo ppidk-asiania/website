@@ -103,8 +103,8 @@ sign in: POST /api/passkeys/login-options → browser signs → POST /api/passke
 `apps/web/src/server/own-account.ts`; moving the sign-in e-mail (asking for the code), disconnecting
 Google and closing the account need a sign-in in the last 15 minutes; the backup e-mail, WhatsApp
 number and confirming a code need only a sign-in. The "Sign in again" link goes to
-`/login?reauth=1&next=…`: without `reauth=1`, `/login`, `/signup` and `/forgot-password` send a
-signed-in person to the home page.
+`/login?reauth=1&next=…`: without `reauth=1`, `/login`, `/signup`, `/forgot-password` and
+`/get-started` send a signed-in person to the home page.
 
 - **E-mail codes**: a 6-digit code, sent through the messenger, valid 15 minutes, 5 tries;
   at most 5 codes a day per address, whichever account asks (`limit`)

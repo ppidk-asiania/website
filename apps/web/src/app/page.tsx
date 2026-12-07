@@ -1,7 +1,7 @@
 import { cookies } from "next/headers";
 import { connection } from "next/server";
 import { Suspense, type CSSProperties } from "react";
-import { CardRail, RailMoreCard } from "@/components/card-rail";
+import { CardRail } from "@/components/card-rail";
 import { PastEventCards } from "@/components/event-cards";
 import { NewsRailCards } from "@/components/news-cards";
 import { SlideContent } from "@/components/ppi-slider";
@@ -189,8 +189,7 @@ async function PastEvents() {
             </a>
           }
         >
-          <PastEventCards items={items} t={t} />
-          <RailMoreCard className="event-wide" href="/events" label={t.home.exploreMore} />
+          <PastEventCards items={items.slice(0, 3)} t={t} />
         </CardRail>
       </div>
     </section>
@@ -211,16 +210,13 @@ async function LatestNews() {
       <section className="home-section past-events">
         <CardRail
           title={t.home.newsHeading}
-          previous={t.home.scrollPrevious}
-          next={t.home.scrollNext}
           action={
             <a className="card-rail__all" href="/news">
               {t.home.newsAll}
             </a>
           }
         >
-          <NewsRailCards items={news.slice(0, 5)} t={t} />
-          <RailMoreCard className="past-event" href="/news" label={t.home.exploreMore} />
+          <NewsRailCards items={news.slice(0, 3)} t={t} />
         </CardRail>
       </section>
     </div>

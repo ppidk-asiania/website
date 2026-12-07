@@ -21,6 +21,7 @@ drawer opened from a top bar, closed by the backdrop, Escape, or following a lin
 - Logo: `apps/admin/public/logo.webp` (shield and organisation name in one image, full width of
   the panel; the same file as `apps/web/public/logo.webp`), linking to the public website
   (`WEB_URL`; not a link when it is unset); also the optional QR-code centre logo in Tools
+- Browser tab icon: `src/app/icon.png`, the same file as web's and store's (PPI Dunia shield, 512 × 512)
 - Tests: `tests/unit/admin-navigation.test.ts`
 
 ## How to use it
