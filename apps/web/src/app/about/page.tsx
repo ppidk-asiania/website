@@ -1,5 +1,5 @@
 import { cookies } from "next/headers";
-import { Suspense, type CSSProperties } from "react";
+import { Fragment, Suspense, type CSSProperties } from "react";
 import { OrgChart } from "@/components/org-chart";
 import { AboutStory } from "@/components/scroll-motion";
 import { groupOrgDocuments } from "@website/domain/organizations";
@@ -21,7 +21,7 @@ function splitMission(item: string) {
   };
 }
 
-/** One span per word, so AboutStory can light the words up one by one. */
+/** One span per word, so AboutStory can light VISI's words up one by one. */
 function Words({ text }: { text: string }) {
   return (
     <>
@@ -30,6 +30,28 @@ function Words({ text }: { text: string }) {
           {word}{" "}
         </span>
       ))}
+    </>
+  );
+}
+
+/** The text for screen readers, and for the eye one span per letter (in one unbreakable span per word) for AboutStory's blur reveal. */
+function Letters({ text }: { text: string }) {
+  return (
+    <>
+      <span className="story-sr">{text}</span>
+      <span aria-hidden="true">
+        {text.split(" ").map((word, i) => (
+          <Fragment key={`${word}-${i}`}>
+            <span className="site-about__word">
+              {[...word].map((letter, j) => (
+                <span className="site-about__letter" key={j}>
+                  {letter}
+                </span>
+              ))}
+            </span>{" "}
+          </Fragment>
+        ))}
+      </span>
     </>
   );
 }
@@ -71,7 +93,7 @@ async function AboutContent() {
 
         <section className="site-about__profil">
           <p className="site-about__profil-text">
-            <Words text={t.about.profilParagraphs.join(" ")} />
+            <Letters text={t.about.profilParagraphs.join(" ")} />
           </p>
         </section>
 

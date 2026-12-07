@@ -11,8 +11,8 @@ import { satellite } from "@/lib/satellite";
  * PPIDK ASIANIA constellation, which then keeps a small white dot. As the welcome (kata sambutan, #sambutan)
  * scrolls past, the camera turns towards that constellation and flies in, so the stars sweep by in perspective
  * (near ones faster) and the constellation drifts in from the corner towards the middle.
- * Cards with class `holo` tilt toward the mouse. With reduced motion it draws one still frame and nothing moves
- * (styles: globals.css).
+ * Cards with class `holo` tilt toward the mouse. The scroll motion plays on every device; with reduced motion the
+ * stars do not twinkle and the cards do not tilt (styles: globals.css).
  */
 export function Universe() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -39,11 +39,9 @@ export function Universe() {
     function draw(now: number) {
       if (!ctx) return;
       // the globe's camera; before it reports, the view it opens with
-      const base = satellite.view ?? (still.matches ? OVERVIEW : HERO);
+      const base = satellite.view ?? HERO;
       // looked up each frame: the welcome streams in after the page (Suspense)
-      const welcome = still.matches
-        ? null
-        : document.getElementById("sambutan")?.getBoundingClientRect();
+      const welcome = document.getElementById("sambutan")?.getBoundingClientRect();
       // 0 as its top enters at the bottom of the screen, 1 as its bottom leaves at the top; eased
       const t = welcome
         ? Math.min(1, Math.max(0, (innerHeight - welcome.top) / (innerHeight + welcome.height)))
@@ -78,7 +76,8 @@ export function Universe() {
       raf = requestAnimationFrame(frame);
     }
     function start() {
-      if (!raf && visible && !still.matches) raf = requestAnimationFrame(frame);
+      // on every device: the sky turns and flies with the scroll (reduced motion only stops the twinkle, in draw)
+      if (!raf && visible) raf = requestAnimationFrame(frame);
     }
     function stop() {
       cancelAnimationFrame(raf);
@@ -117,10 +116,7 @@ export function Universe() {
       card.style.setProperty("--holo-my", `${(my * 100).toFixed(1)}%`);
     }
     function onMotionChange() {
-      stop();
       untilt();
-      if (still.matches) draw(performance.now());
-      else start();
     }
     const resizer = new ResizeObserver(resize);
     resizer.observe(canvas);

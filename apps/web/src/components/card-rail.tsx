@@ -6,7 +6,7 @@ import { useEffect, useRef, useState, type ReactNode, type RefObject } from "rea
 function useReveal(ref: RefObject<HTMLElement | null>) {
   useEffect(() => {
     const el = ref.current;
-    if (!el || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!el) return; // on every device, reduced motion too: a short fade and slide (user)
     el.dataset["reveal"] = "hidden";
     const watcher = new IntersectionObserver(
       ([entry]) => {
