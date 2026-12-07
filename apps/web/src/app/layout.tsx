@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Poppins } from "next/font/google";
+import { Lora, Poppins } from "next/font/google";
 import { Suspense, type ReactNode } from "react";
 import { PageScrollbar, RouteProgress, SmoothScroll, WebVitals } from "@website/ui";
 import "@website/ui/styles.css";
@@ -15,6 +15,8 @@ const poppins = Poppins({
   variable: "--font-poppins",
 });
 
+const lora = Lora({ subsets: ["latin"], variable: "--font-lora" });
+
 export async function generateMetadata(): Promise<Metadata> {
   const { description, title } = (await currentDictionary()).t.meta.home;
   return { title: { default: title, template: `%s | ${PUBLIC_NAME.short}` }, description };
@@ -22,7 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={poppins.variable}>
+    <html lang="en" className={`${poppins.variable} ${lora.variable}`}>
       <body>
         <PageViewTracker />
         <Suspense fallback={null}>

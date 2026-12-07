@@ -1269,10 +1269,11 @@ const id = {
       'Nama "Asiania" menegaskan identitas kolektif kawasan, bahwa keunikan dan keragaman bukanlah penghalang untuk berjalan bersama, melainkan justru sumber kekuatan, sepan-jang seluruh elemen terhubung oleh tujuan yang sama.',
       "Kolaborasi Asiania bukan sekadar nama yang dipilih untuk mengisi struktur administratif kepengurusan. Nama ini lahir dari sebuah keyakinan mendasar: bahwa PERHIMPUNAN PELAJAR INDONESIA DUNIA KAWASAN ASIA DAN OSEANIA (PPIDK Asiania) bukanlah forum koordinasi semata, melainkan sebuah ekosistem, tempat gagasan bertemu kesempatan, pengalaman bertemu dengan kolaborasi, dan diaspora Indonesia tumbuh menjadi kekuatan yang memberi dampak.",
     ],
-    visionHeading: "VISI",
+    visionHeading: "Visi",
     visionDefault:
       "Mewujudkan PPIDK Asiania sebagai katalisator inklusif dan progresif yang mempererat sinergi diaspora Indonesia melalui inovasi digital dan kolaborasi strategis yang berdampak nyata.",
-    missionHeading: "Misi Kami",
+    missionHeading: "Misi",
+    missionIntro: "Empat komitmen untuk periode ini.",
     missionDefault: [
       "A—Accelerate Collaboration: Mewujudkan jejaring kolaborasi yang kuat, sistematis, dan berkesinambungan antar-PPI Negara di kawasan Asia-Oseania sebagai ruang pertukaran gagasan, pengalaman, dan potensi sebagai identitas gerakan bersama PPIDK Asiania melalui semangat #kolaborASIANIA.",
       "K—Knit Strategic Partnership: Memperkuat peran PPIDK Asiania sebagai penghubung strategis antara PPI Negara, PPI Dunia, dan diaspora Indonesia di tingkat regional maupun global.",
@@ -1304,7 +1305,6 @@ const id = {
         dirPengabdian: "Direktorat Pergerakan\ndan Pengabdian Masyarakat",
       },
     },
-    // Period 3 is a placeholder: replace year and the picture in public/about with the real archive.
     historyHeading: "Sejarah",
     history: [
       {
@@ -1316,8 +1316,8 @@ const id = {
         image: "/about/2526.webp",
       },
       {
-        year: "20XX/20XX",
-        image: "/about/history-3.svg",
+        year: "2026/2027",
+        image: "/about/2627.webp",
       },
     ],
     statutesHeading: "Anggaran Dasar &",
@@ -2880,10 +2880,11 @@ const en: Dictionary = {
       'The name "Asiania" affirms the region\'s collective identity: that uniqueness and diversity are not obstacles to moving forward together but a source of strength, as long as every part is connected by a shared purpose.',
       "Kolaborasi Asiania is not merely a name chosen to fill the board's administrative structure. The name was born of a fundamental conviction: that PPIDK Asiania is not just a coordination forum but an ecosystem, where ideas meet opportunity, experience meets collaboration, and the Indonesian diaspora grows into a force that makes an impact.",
     ],
-    visionHeading: "VISION",
+    visionHeading: "Vision",
     visionDefault:
       "To make PPIDK Asia-Oceania an inclusive and progressive catalyst that strengthens the synergy of the Indonesian diaspora through digital innovation and strategic collaboration that delivers real impact.",
-    missionHeading: "Our Mission",
+    missionHeading: "Mission",
+    missionIntro: "Four commitments for this period.",
     missionDefault: [
       "A—Accelerate Collaboration: building a strong, systematic and sustainable network of collaboration among the national associations of Asia-Oceania as a space for exchanging ideas, experience and potential, as the shared identity of PPIDK Asia-Oceania's movement under the spirit of #kolaborASIANIA.",
       "K—Knit Strategic Partnership: strengthening PPIDK Asia-Oceania's role as a strategic link between the national associations, the Indonesian Students' Association Worldwide and the Indonesian diaspora at regional and global levels.",
@@ -2915,7 +2916,6 @@ const en: Dictionary = {
         dirPengabdian: "Directorate of Movement\nand Community Service",
       },
     },
-    // Period 3 is a placeholder: replace year and the picture in public/about with the real archive.
     historyHeading: "History",
     history: [
       {
@@ -2927,8 +2927,8 @@ const en: Dictionary = {
         image: "/about/2526.webp",
       },
       {
-        year: "20XX/20XX",
-        image: "/about/history-3.svg",
+        year: "2026/2027",
+        image: "/about/2627.webp",
       },
     ],
     statutesHeading: "Articles of",

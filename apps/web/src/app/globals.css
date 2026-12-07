@@ -2054,7 +2054,7 @@ img.home-logos__mark {
   --story-size-hero: clamp(3.5rem, 13vw, 11rem);
   --story-size-title: clamp(2.25rem, 5vw, 5rem);
   --story-size-count: clamp(9rem, 32vw, 28rem);
-  --story-size-aksi: clamp(5rem, 16vw, 15rem);
+  --story-size-mission: clamp(1rem, 1.2vw, 1.125rem);
   --story-track-tight: -0.04em;
   --story-track-wide: 0.25em;
   --story-track-label: 0.04em;
@@ -2215,15 +2215,16 @@ img.home-logos__mark {
   background: linear-gradient(var(--color-gold), transparent);
 }
 
-/* Tally: the PPI Country count, pinned full screen while it counts up (aboutTally in scroll-motion.tsx).
-   Its title is the one of the PPI Country section below, and travels there. */
+/* Tally: the PPI Country count, pinned full screen while it counts up (aboutTally in scroll-motion.tsx),
+   its title under it and the chapter logos on a wheel at each side. */
 .site-about__tally {
   position: relative;
-  overflow: hidden; /* the huge zero it opens with stays inside the screen-sized section */
+  isolation: isolate; /* the wheels sit behind the number, not behind the page */
+  overflow: hidden; /* the huge zero and the wheels stay inside the screen-sized section */
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto minmax(0, 1fr); /* the number in the middle of the screen, the title hanging below it */
   justify-items: center;
-  height: 100svh; /* exactly one screen: the PPI Country section is pulled up by that much (is-handoff) */
+  height: 100svh; /* exactly one screen */
   padding-inline: var(--story-gutter);
 }
 
@@ -2250,42 +2251,7 @@ img.home-logos__mark {
   font-variant-numeric: tabular-nums;
 }
 
-/* PPI Country: the title stays on the left while the chapter logos scroll past on the right, one
-   per row, alternately toward the left and the right edge of their column */
-.site-about__countries {
-  position: relative;
-  isolation: isolate;
-  display: grid;
-  gap: var(--space-10);
-  max-width: var(--measure-page);
-  margin-inline: auto;
-  padding: calc(var(--space-16) * 4) var(--story-gutter) calc(var(--space-16) * 2);
-}
-
-/* a soft dot texture behind the logos, as wide as the screen and faded out at the top and bottom */
-.site-about__countries::before {
-  content: "";
-  position: absolute;
-  inset: 0 calc(50% - 50vw);
-  z-index: -1;
-  background: radial-gradient(circle, var(--story-line) 1px, transparent 1px) 0 0 / var(--space-6)
-    var(--space-6);
-  mask-image: linear-gradient(
-    transparent,
-    color-mix(in srgb, var(--color-black) 30%, transparent) 15%,
-    var(--color-black) 35%,
-    var(--color-black) 65%,
-    color-mix(in srgb, var(--color-black) 30%, transparent) 85%,
-    transparent
-  );
-  pointer-events: none;
-}
-
-.site-about__countries-side {
-  align-self: start;
-}
-
-/* centred under the number; aboutTally moves each line to its place in the PPI Country section */
+/* centred under the number */
 .site-about__tally-title {
   display: grid;
   justify-items: center;
@@ -2306,35 +2272,47 @@ img.home-logos__mark {
   margin-top: var(--space-6);
 }
 
-/* two columns, close together: odd rows on the left, even rows on the right (raised half a step);
-   both logos of a row share one sideways shift, sin(row), so the columns never squeeze together */
-.site-about__logos {
-  --wave: clamp(var(--space-8), 8vw, calc(var(--space-16) * 2));
-  display: grid;
-  grid-template-columns: repeat(2, max-content);
-  justify-content: center;
-  gap: calc(var(--space-16) * 2) clamp(var(--space-8), 10vw, calc(var(--space-16) * 2.5));
+/* Two wheels of logos, their centres on the left and right edge of the screen, so half of each wheel shows.
+   Each logo sits on the rim at its share of a turn (--i of --n), the first one level with the middle of the
+   screen on the side facing the number; aboutTally turns the wheel (--spin) and
+   each logo turns back by as much, so the logos stay upright. */
+.site-about__wheel {
+  --spin: 0deg;
+  --wheel: min(80svh, 56vw);
+  --logo: clamp(3rem, 6vw, 5.5rem);
+  position: absolute;
+  top: 50%;
+  left: calc(var(--wheel) / -2);
+  z-index: -1; /* behind the number and its title */
+  width: var(--wheel);
+  aspect-ratio: 1;
   margin: 0;
   padding: 0;
+  translate: 0 -50%;
   list-style: none;
 }
 
-.site-about__logos li {
-  --lift: 0;
-  translate: calc(sin(var(--row) * 0.6rad) * var(--wave)) var(--lift);
+.site-about__wheel + .site-about__wheel {
+  --start: 0.5turn; /* its first logo on the left of its rim, facing the number */
+  left: auto;
+  right: calc(var(--wheel) / -2);
 }
 
-.site-about__logos li:nth-child(even) {
-  --lift: calc(var(--space-12) * -1.5);
+.site-about__wheel li {
+  --turn: calc(var(--i) / var(--n) * 1turn + var(--start, 0turn) + var(--spin));
+  position: absolute;
+  top: calc(50% - var(--logo) / 2);
+  left: calc(50% - var(--logo) / 2);
+  transform: rotate(var(--turn)) translateX(calc(var(--wheel) / 2)) rotate(calc(-1 * var(--turn)));
 }
 
-/* quiet by default: round white medallions with a gold hairline and a soft glow; they rise out of
-   the dark as they scroll in. */
-.site-about__logos img {
-  width: clamp(4rem, 8vw, 6.5rem);
+/* round white medallions with a gold hairline and a soft glow */
+.site-about__wheel img {
+  display: block;
+  width: var(--logo);
   height: auto;
   aspect-ratio: 1;
-  padding: clamp(var(--space-3), 1.6vw, var(--space-4));
+  padding: calc(var(--logo) * 0.16);
   border: 1px solid var(--story-gold-line);
   border-radius: var(--radius-full);
   corner-shape: round;
@@ -2343,47 +2321,7 @@ img.home-logos__mark {
   object-fit: contain;
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .site-about__logos img {
-      animation: universe-rise linear both;
-      animation-timeline: view();
-      animation-range: entry 0% entry 10rem;
-    }
-  }
-}
-
-/* aboutTally lays the section over the pinned tally (is-handoff), so the title lands in its place as the logos rise */
-.site-about__countries.is-handoff {
-  margin-top: -100svh;
-}
-
-@media (min-width: 64rem) {
-  .site-about__countries {
-    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
-    gap: var(--space-16);
-  }
-
-  /* the title is already pinned when the section reaches the top, so the gap above the logos moves onto them */
-  .site-about__countries.is-handoff {
-    padding-top: 0;
-  }
-
-  .site-about__countries.is-handoff .site-about__logos {
-    padding-top: calc(var(--space-16) * 4);
-  }
-
-  /* pinned for the whole section, the two lines level with the middle of the screen */
-  .site-about__countries-side {
-    position: sticky;
-    top: 0;
-    display: grid;
-    align-content: center;
-    height: 100svh;
-  }
-}
-
-/* Kolaborasi: the title and a plain list of cards; AboutStory adds `is-stacking` to pin one screen: the title halves part like a door and the cards pile up in the same place */
+/* Kolaborasi: the title and a plain list of cards; AboutStory adds `is-sliding` to pin one screen and slide them sideways as one row */
 .site-about__kolaborasi {
   position: relative;
   display: grid;
@@ -2419,7 +2357,6 @@ img.home-logos__mark {
   padding: clamp(var(--space-8), 4vw, var(--space-16));
   border: 1px solid color-mix(in srgb, var(--story-ink) 14%, transparent);
   border-radius: var(--radius-xl);
-  /* flat and opaque, so a card that stacks on another hides it */
   background: var(--color-brand-950);
   box-shadow: 0 var(--space-6) var(--space-12)
     color-mix(in srgb, var(--color-black) 45%, transparent);
@@ -2433,36 +2370,38 @@ img.home-logos__mark {
   background: var(--color-gold);
 }
 
-/* one cell: the title and the cards sit on top of each other, the cards all one height */
-.site-about__kolaborasi.is-stacking {
+/* one row, one screen tall: the title (Kolaborasi over ASIANIA), then the cards side by side, all one height; the section clips it */
+.site-about__kolaborasi.is-sliding {
   height: 100svh;
   min-height: 0;
-  padding-block: var(--space-8);
-  place-items: center;
+  padding-block: 0;
 }
 
-.is-stacking .site-about__kolaborasi-title,
-.is-stacking .site-about__cards {
-  grid-area: 1 / 1;
-}
-
-/* the halves wrap under each other on a narrow screen and still part sideways */
-.is-stacking .site-about__kolaborasi-title {
-  z-index: 2;
+.is-sliding .site-about__kolaborasi-track {
   display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  column-gap: 0.3em;
-  text-align: center;
+  align-items: center;
+  gap: clamp(var(--space-10), 8vw, var(--space-16));
+  width: max-content;
+  height: 100%;
+  padding-inline: var(--story-gutter);
 }
 
-.is-stacking .site-about__cards {
-  width: min(100%, 44rem);
-  padding: 0 var(--story-gutter);
+.is-sliding .site-about__kolaborasi-title {
+  padding: 0;
 }
 
-.is-stacking .site-about__card {
-  grid-area: 1 / 1;
+.is-sliding .site-about__kolaborasi-title span {
+  display: block;
+}
+
+.is-sliding .site-about__cards {
+  display: flex;
+  gap: var(--space-6);
+  padding: 0;
+}
+
+.is-sliding .site-about__card {
+  width: min(80vw, 34rem);
 }
 
 .site-about__card p {
@@ -2496,67 +2435,59 @@ img.home-logos__mark {
   letter-spacing: var(--story-track-tight);
 }
 
-/* Misi: two halves. AKSI, huge, on the left, the missions on the right. AboutStory pins the section, adds `is-tracking` (the missions are stacked in one place) and, as you scroll, moves `is-active` (mission) and `is-lit` (its letter of AKSI) from one to the next: only the text changes, nothing scrolls. Without it every letter is lit and the missions are a plain list. */
+.site-about__vision {
+  padding-bottom: 12svh; /* the section is a screen tall either way: this lifts the text 6svh above centre */
+}
+
+.site-about__vision-text {
+  font-size: clamp(var(--text-2xl), 2.4vw, var(--text-4xl)); /* as the four mission titles */
+}
+
+@media (min-width: 64rem) {
+  /* a narrow block, set a little in from the left; the title moves with it */
+  .site-about__vision {
+    padding-left: calc(var(--story-gutter) + 16vw);
+  }
+
+  .site-about__vision-text {
+    max-width: 34vw;
+  }
+}
+
+/* Misi: two halves from 64rem: a huge white "Mission" title that stays in the middle of the screen (sticky), and the missions as rows far apart (the slogan, its first letter in gold, then the text) that slide in from the right (missionRows in scroll-motion.tsx) */
 .site-about__mission {
   display: grid;
   align-content: center;
   gap: var(--space-8);
   min-height: 100svh;
   max-width: var(--measure-page);
-  margin: 0 auto calc(var(--space-16) * 4); /* white space before the next chapter */
-  padding: var(--space-16) var(--story-gutter);
+  margin: -32svh auto var(--space-16); /* up into the empty bottom of VISI's screen; white space before the next chapter */
+  padding: 0 var(--story-gutter) var(--space-16); /* no top padding: less white space under VISI */
 }
 
-/* the title and AKSI share one centre line */
-.site-about__mission-side {
-  display: grid;
-  justify-items: center;
-  gap: var(--space-6);
-  text-align: center;
-}
-
-.site-about__mission-side .site-about__eyebrow {
-  color: var(--story-ink); /* gold is only the lit letter of AKSI */
-  font-size: var(--text-3xl);
-  letter-spacing: 0;
-  text-transform: none;
-}
-
-.site-about__aksi {
-  display: flex;
-  justify-content: center;
+.site-about__vision-title,
+.site-about__mission-title {
   margin: 0;
   color: var(--color-gold);
-  font-size: var(--story-size-aksi);
+  font-size: var(--story-size-mission);
   font-weight: var(--font-bold);
   line-height: 1;
   letter-spacing: var(--story-track-tight);
+  text-align: left;
 }
 
-.site-about__aksi span {
-  transition:
-    color var(--duration-base),
-    scale var(--duration-base),
-    opacity var(--duration-base),
-    -webkit-text-stroke-color var(--duration-base);
-}
-
-/* unlit letters sit further back: a pale outline, a little smaller; the lit one steps forward, solid gold */
-.site-about__mission.is-tracking .site-about__aksi span {
-  color: transparent;
-  -webkit-text-stroke: 2px color-mix(in srgb, var(--story-ink) 34%, transparent);
-  scale: 0.94;
-}
-
-.site-about__mission.is-tracking .site-about__aksi span.is-lit {
-  color: var(--color-gold);
-  scale: 1.1;
-  -webkit-text-stroke-color: var(--color-gold);
+.site-about__mission-intro {
+  max-width: 44rem;
+  margin: var(--space-4) 0 0;
+  color: var(--story-ink);
+  font-size: clamp(var(--text-4xl), 4.6vw, 4.25rem);
+  font-weight: var(--font-regular);
+  line-height: var(--leading-4xl);
+  text-align: left;
 }
 
 .site-about__missions {
   display: grid;
-  gap: var(--space-10);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -2564,58 +2495,71 @@ img.home-logos__mark {
 
 .site-about__missions li {
   display: grid;
-  align-content: center;
-  gap: var(--space-6);
+  gap: var(--space-2);
+  padding-block: clamp(var(--space-12), 10svh, calc(var(--space-16) * 1.5));
+  border-bottom: 1px solid var(--story-line);
+}
+
+.site-about__mission-wave {
+  position: absolute;
+  width: 0;
+  height: 0;
+}
+
+.site-about__mission-letter {
+  color: var(--color-gold);
 }
 
 .site-about__missions strong {
   color: var(--story-ink);
-  font-size: clamp(var(--text-3xl), 4.4vw, var(--text-6xl));
+  font-size: clamp(var(--text-2xl), 2.4vw, var(--text-4xl));
   font-weight: var(--font-semibold);
-  line-height: var(--leading-4xl);
+  line-height: var(--leading-3xl);
+}
+
+/* the section titles and the four mission titles on the About page (not the hero) are set in Lora, at its thinnest (regular). After the title rules, so its weight wins */
+.site-about__heading,
+.site-about__eyebrow,
+.site-about__countries-title,
+.site-about__kolaborasi-title,
+.site-about__vision-title,
+.site-about__vision-text,
+.site-about__mission-title,
+.site-about__mission-intro,
+.site-about__missions strong {
+  font-family: var(--font-lora), Georgia, serif;
+  font-weight: var(--font-regular);
 }
 
 .site-about__mission-body {
   color: color-mix(in srgb, var(--story-ink) 80%, transparent);
-  font-size: var(--text-xl);
+  font-size: var(--text-lg);
   line-height: var(--story-leading-prose);
-}
-
-/* pinned: the missions share one place; the slogan and then the text rise in */
-.site-about__mission.is-tracking .site-about__missions li {
-  grid-area: 1 / 1;
-  pointer-events: none;
-}
-
-.site-about__mission.is-tracking .site-about__missions li > * {
-  opacity: 0;
-  translate: 0 var(--space-8);
-  filter: blur(var(--space-2)); /* out of focus until it is the one on screen */
-  transition:
-    opacity var(--duration-base),
-    translate var(--duration-base),
-    filter var(--duration-base);
-}
-
-.site-about__mission.is-tracking .site-about__missions li.is-active {
-  pointer-events: auto;
-}
-
-.site-about__mission.is-tracking .site-about__missions li.is-active > * {
-  opacity: 1;
-  translate: none;
-  filter: none;
-}
-
-.site-about__mission.is-tracking .site-about__missions li.is-active > .site-about__mission-body {
-  transition-delay: 0.15s;
 }
 
 @media (min-width: 64rem) {
   .site-about__mission {
     grid-template-columns: 1.15fr 1fr;
-    align-items: center;
+    align-items: start; /* the title's column runs the whole height, so it can stay put */
     column-gap: var(--space-12);
+  }
+
+  .site-about__mission-head {
+    position: sticky;
+    top: 0;
+    display: grid;
+    padding-top: 22svh;
+  }
+
+  /* the first mission starts level with the title */
+  .site-about__missions li:first-child {
+    padding-top: 22svh;
+  }
+
+  /* the head is only as tall as its text and lets go when the list ends, so the last row's last line meets the head's last line */
+  .site-about__missions li:last-child {
+    padding-bottom: 0;
+    border-bottom: 0;
   }
 }
 
@@ -2821,7 +2765,7 @@ img.home-logos__mark {
   }
 }
 
-/* Sejarah: periods in a list, the year is the title above its picture; AboutStory adds `is-stepping` to turn the section into a pinned fly-through: "History" stays in one line at the top middle, the pictures grow out of the distance on both sides of the middle and zoom past the screen edges */
+/* Sejarah: periods in a list, the year is the title above its picture; AboutStory adds `is-stepping` to turn the section into a pinned perspective tunnel: "History" stays in one line at the top middle, the pictures fly out of the distance around the middle and past the camera */
 .site-about__history {
   position: relative;
   display: grid;
@@ -2844,6 +2788,32 @@ img.home-logos__mark {
   text-align: center;
   text-transform: none;
   white-space: nowrap;
+}
+
+/* fly-through: "History" is a large title in the middle of the screen, behind the pictures */
+.site-about__history:has(.is-stepping) .site-about__eyebrow {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  z-index: 0;
+  margin: 0;
+  translate: -50% -50%;
+  font-size: var(--story-size-hero);
+  line-height: 0.9;
+  letter-spacing: var(--story-track-tight);
+  background: linear-gradient(
+    to bottom,
+    var(--story-ink),
+    var(--story-ink),
+    color-mix(in srgb, var(--story-ink) 40%, transparent)
+  );
+  background-clip: text;
+  color: transparent; /* the text shows the gradient: solid at the top, fading toward the bottom */
+  pointer-events: none;
+}
+
+.site-about__history:has(.is-stepping) .site-about__periods {
+  z-index: 1;
 }
 
 .site-about__periods {
@@ -2887,17 +2857,18 @@ img.home-logos__mark {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  isolation: isolate; /* the pictures' negative z-index stays behind the heading, not behind the page */
+  isolation: isolate; /* the pictures stay behind the heading, not behind the page */
+  transform-style: preserve-3d; /* the pictures sit at different depths; GSAP sets the perspective */
 }
 
 .is-stepping .site-about__period {
   display: contents;
 }
 
-/* fly-through: the year is a tab above the picture's inner top corner (right on the left pictures, left on the right ones) */
+/* fly-through: the year is a tab above the picture's top-left corner */
 .is-stepping .site-about__period-year {
   position: absolute;
-  right: 0;
+  left: 0;
   bottom: 100%;
   font-size: var(--text-3xl);
   line-height: var(--leading-3xl);
@@ -2905,17 +2876,11 @@ img.home-logos__mark {
   white-space: nowrap;
 }
 
-.is-stepping .site-about__period:nth-child(even) .site-about__period-year {
-  right: auto;
-  left: 0;
-}
-
 .is-stepping .site-about__period-shot {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: min(40vw, 40rem);
-  margin: 0;
+  margin: 0; /* the width is set by GSAP */
 }
 
 /* The AD/ART PDF in a window (title bar with three dots and the file name), read in place and tilted by documentScroll in scroll-motion.tsx. */
@@ -3526,7 +3491,7 @@ img.home-logos__mark {
   background: var(--color-black);
 }
 
-/* Right after the events band, the news overlaps its bottom padding so white shows behind the rounded corners. */
+/* Right after the events band, the news overlaps its bottom padding so the events colour shows behind the rounded corners. */
 .home-events + .home-news {
   margin-top: calc(-1 * var(--news-radius));
 }
@@ -3819,10 +3784,11 @@ img.home-logos__mark {
   text-transform: uppercase;
 }
 
-/* Home events: a light band with wide photo cards; the row runs on to the screen edge to show there is more. */
+/* Home events: a dark maroon band (near-black fading to deep maroon, the lighter end behind the news band's rounded
+   corners) with wide photo cards; the row runs on to the screen edge to show there is more. */
 .home-events {
-  background: var(--color-white);
-  color: var(--color-brand-950);
+  background: linear-gradient(180deg, var(--color-brand-950), var(--color-brand-800));
+  color: var(--color-white);
 }
 
 .home-events__inner {
@@ -3878,7 +3844,7 @@ img.home-logos__mark {
   position: relative;
   isolation: isolate;
   display: flex;
-  flex: 0 0 min(63rem, 85%);
+  flex: 0 0 min(54rem, 75%);
   flex-wrap: wrap;
   align-items: flex-end;
   justify-content: space-between;
@@ -3934,18 +3900,46 @@ img.home-logos__mark {
   }
 }
 
-/* The photo zooms in slowly while its card is hovered or focused (the card clips it). */
+/* The photos are enlarged so they can slide inside their card, which clips them: with the page scroll (--par, set by
+   scroll-motion.tsx) and, in the home events row, sideways as the row scrolls, so the photo moves slower than its card.
+   Only a news photo zooms in while its card is hovered or focused; the event cards do nothing on hover. */
 @media (prefers-reduced-motion: no-preference) {
   .past-event__image,
   .event-wide__image {
-    scale: 1.2; /* room for the parallax slide (--par, set on scroll by scroll-motion.tsx) */
+    scale: 1.2;
     translate: 0 var(--par, 0%);
+  }
+
+  .past-event__image {
     transition: transform 0.5s var(--ease-out);
   }
 
-  .past-event:is(:hover, :focus-within) .past-event__image,
-  .event-wide:is(:hover, :focus-within) .event-wide__image {
+  .past-event:is(:hover, :focus-within) .past-event__image {
     transform: scale(1.08);
+  }
+
+  /* the card's way across the row, from the right edge to the left (named on the card: its overflow: hidden makes the
+     card itself the photo's nearest scroller, so a plain view() on the photo would never move) */
+  @supports (animation-timeline: view()) {
+    .event-wide {
+      view-timeline: --event-card inline;
+    }
+
+    .event-wide__image {
+      animation: event-wide-lag linear both;
+      animation-timeline: --event-card;
+    }
+  }
+}
+
+/* 8% of the photo, scaled 1.2: just inside the 10% the scale leaves on each side */
+@keyframes event-wide-lag {
+  from {
+    transform: translateX(-8%);
+  }
+
+  to {
+    transform: translateX(8%);
   }
 }
 
