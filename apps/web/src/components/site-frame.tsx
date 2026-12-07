@@ -124,7 +124,7 @@ export function SiteFooter({ t }: { t: Dictionary }) {
     ["/news", t.nav.news],
     ["/map", t.nav.map],
     ["/universities", t.footer.universities],
-    ["/opportunities", t.footer.opportunities],
+    ["/documents", t.footer.documents],
   ] as const;
   const storeUrl = getAppUrls().STORE_URL;
   return (
@@ -165,6 +165,9 @@ export function SiteFooter({ t }: { t: Dictionary }) {
             <li>
               <a href="/inventory">{t.footer.inventory}</a>
             </li>
+            <li>
+              <a href="/opportunities">{t.footer.opportunities}</a>
+            </li>
           </ul>
         </nav>
         <nav aria-label={t.footer.community}>
@@ -181,7 +184,6 @@ export function SiteFooter({ t }: { t: Dictionary }) {
           {t.footer.rights} © <CopyrightYear /> | {PUBLIC_NAME.full}
         </span>
         <nav className="site-footer__legal">
-          <a href="/documents">{t.footer.documents}</a>
           <a href="/terms">{t.footer.terms}</a>
           <a href="/privacy">{t.footer.privacy}</a>
         </nav>
