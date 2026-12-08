@@ -28,20 +28,18 @@ describe("stamping the author's PDF (upload path)", () => {
 
   it("keeps the file byte for byte when there is nothing to stamp", async () => {
     const bytes = await textPdf("x");
-    expect(await stampPdf(bytes, { signatures: [], qr: null })).toBe(bytes);
+    expect(await stampPdf(bytes, { stamps: [], qr: null })).toBe(bytes);
   });
 
-  it("stamps signatures and the QR (past the last page = the last page); skips a broken image", async () => {
+  it("stamps the stamp and the QR (past the last page = the last page); skips a broken image", async () => {
     const bytes = await textPdf("x", 2);
-    const image = { bytes: await qrPng("sig", 120), type: "png" as const };
+    const image = { bytes: await qrPng("stamp", 120), type: "png" as const };
     const stamped = await stampPdf(bytes, {
-      signatures: [
-        { spot: { page: 1, xMm: 120, yMm: 220 }, image, widthMm: 40, rotation: -5 },
+      stamps: [
+        { spot: { page: 1, xMm: 120, yMm: 220 }, stamp: image },
         {
           spot: { page: 9, xMm: 20, yMm: 220 },
-          image: { bytes: new Uint8Array([1, 2]), type: "png" },
-          widthMm: 40,
-          rotation: 0,
+          stamp: { bytes: new Uint8Array([1, 2]), type: "png" },
         },
       ],
       qr: {
@@ -58,10 +56,10 @@ describe("stamping the author's PDF (upload path)", () => {
     expect(await pdfText(stamped)).toContain("8F3KM-QRTVW");
   });
 
-  it("stamps signatures alone, without a QR", async () => {
-    const image = { bytes: await qrPng("sig", 120), type: "png" as const };
+  it("stamps alone, without a QR", async () => {
+    const image = { bytes: await qrPng("stamp", 120), type: "png" as const };
     const stamped = await stampPdf(await textPdf("x"), {
-      signatures: [{ spot: { page: 1, xMm: 200, yMm: 20 }, image, widthMm: 80, rotation: 0 }],
+      stamps: [{ spot: { page: 1, xMm: 200, yMm: 20 }, stamp: image }],
       qr: null,
     });
     expect(await images(stamped)).toBe(1);
@@ -79,7 +77,7 @@ describe("stamping the author's PDF (upload path)", () => {
       "without a password",
     );
     const empty = await (await PDFDocument.create()).save({ addDefaultPage: false });
-    await expect(stampPdf(empty, { signatures: [], qr: null })).rejects.toBeInstanceOf(
+    await expect(stampPdf(empty, { stamps: [], qr: null })).rejects.toBeInstanceOf(
       UnreadablePdfError,
     );
   });
@@ -140,9 +138,7 @@ describe("boxes on the page (14.2)", () => {
     const bytes = await doc.save({ useObjectStreams: false });
     const stamp = { bytes: await qrPng("stamp", 120), type: "png" as const };
     const stamped = await stampPdf(bytes, {
-      signatures: [
-        { spot: { page: 2, xMm: 120, yMm: 220 }, image: null, widthMm: 40, rotation: 0, stamp },
-      ],
+      stamps: [{ spot: { page: 2, xMm: 120, yMm: 220 }, stamp }],
       qr: null,
       numbers: [
         {
@@ -160,29 +156,5 @@ describe("boxes on the page (14.2)", () => {
     expect(await images(stamped)).toBe(1);
     const reopened = await PDFDocument.load(stamped);
     expect(reopened.getPage(1).getRotation().angle).toBe(90);
-  });
-
-  it("a signature with a stamp but no personal signature image still prints the stamp", async () => {
-    const stamp = { bytes: await qrPng("stamp", 120), type: "png" as const };
-    const none = await stampPdf(await textPdf("x"), {
-      signatures: [
-        { spot: { page: 1, xMm: 120, yMm: 220 }, image: null, widthMm: 40, rotation: 0 },
-      ],
-      qr: null,
-    });
-    expect(await images(none)).toBe(0);
-    const both = await stampPdf(await textPdf("x"), {
-      signatures: [
-        {
-          spot: { page: 1, xMm: 120, yMm: 220 },
-          image: { bytes: await qrPng("sig", 120), type: "png" },
-          widthMm: 40,
-          rotation: 0,
-          stamp,
-        },
-      ],
-      qr: null,
-    });
-    expect(await images(both)).toBe(2);
   });
 });

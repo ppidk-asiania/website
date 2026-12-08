@@ -191,7 +191,7 @@ describe("PPI Tiongkok events page (site reader)", () => {
       now,
     );
     expect(items.map((e) => [e.id, e.type, e.location, e.description, e.url])).toEqual([
-      ["abc123", "meeting", null, "", "https://ppi.example/events/abc123"],
+      ["abc123", "general", null, "", "https://ppi.example/events/abc123"],
       ["other", "general", "Nanjing", "Wear batik on Pancasila Day.", expect.any(String)],
     ]);
   });

@@ -186,6 +186,45 @@ export function SearchBox({
   );
 }
 
+/** What a tab bar that is replaced during a swap hands to its successor. */
+const swap = { pending: false, x: "", w: "" };
+
+const finishSwap = () => {
+  swap.pending = false;
+};
+
+/**
+ * Runs a change of the page content as the view transition of type "admin-tab" (see the admin main
+ * area): only table rows fade out, pause and fade in. Used by every tab switch, and by the other
+ * controls that swap a table's rows (the period menu, the country select). `anchor` is any element
+ * inside the main area.
+ */
+export function swapTransition(run: () => void, anchor: Element | null) {
+  const main = anchor?.closest("main");
+  const tables = [...(main?.querySelectorAll<HTMLElement>(".admin-table-wrap") ?? [])];
+  // Hold each table's height until its new rows have faded in (the indicator slides for the
+  // whole swap, so its duration is the swap's; 0s with reduced motion), so nothing below jumps.
+  const indicator = main?.querySelector(".admin-tabs__indicator");
+  const swapMs = indicator
+    ? parseFloat(getComputedStyle(indicator).transitionDuration) * 1000
+    : matchMedia("(prefers-reduced-motion: reduce)").matches
+      ? 0
+      : 380;
+  for (const table of tables) table.style.minHeight = `${table.offsetHeight}px`;
+  setTimeout(() => tables.forEach((table) => (table.style.minHeight = "")), swapMs);
+  // A page that remounts its tab bar (another component or route) still slides the indicator.
+  const list = main?.querySelector<HTMLElement>(".admin-tabs__list");
+  swap.x = list?.style.getPropertyValue("--tab-x") ?? "";
+  swap.w = list?.style.getPropertyValue("--tab-w") ?? "";
+  swap.pending = true;
+  // a navigation that never arrives must not leave the next mount sliding
+  setTimeout(() => (swap.pending = false), 3000);
+  startTransition(() => {
+    addTransitionType("admin-tab");
+    run();
+  });
+}
+
 export function Tabs<K extends string>({
   label,
   tabs,
@@ -200,31 +239,13 @@ export function Tabs<K extends string>({
   const wrapRef = useRef<HTMLDivElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; left: number; moved: boolean } | null>(null);
-  const swapped = useRef(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const current = tabs.find((tab) => tab.key === active) ?? tabs[0];
   const layoutKey = tabs.map((tab) => `${tab.key}:${tab.count ?? ""}`).join();
 
-  // The rows swap runs as a view transition of type "admin-tab" (see the admin main area).
   const select = (key: K) => {
     if (key === active) return;
-    const wrap = wrapRef.current;
-    const tables = [
-      ...(wrap?.closest("main")?.querySelectorAll<HTMLElement>(".admin-table-wrap") ?? []),
-    ];
-    // Hold each table's height until its new rows have faded in (the indicator slides for the
-    // whole swap, so its duration is the swap's; 0s with reduced motion), so nothing below jumps.
-    const indicator = wrap?.querySelector(".admin-tabs__indicator");
-    const swapMs = indicator
-      ? parseFloat(getComputedStyle(indicator).transitionDuration) * 1000
-      : 0;
-    for (const table of tables) table.style.minHeight = `${table.offsetHeight}px`;
-    setTimeout(() => tables.forEach((table) => (table.style.minHeight = "")), swapMs);
-    swapped.current = true;
-    startTransition(() => {
-      addTransitionType("admin-tab");
-      onSelect(key);
-    });
+    swapTransition(() => onSelect(key), wrapRef.current);
   };
 
   // Indicator position and edge fades are written to the DOM, not state: scrolling never re-renders.
@@ -241,9 +262,16 @@ export function Tabs<K extends string>({
       wrap.dataset["start"] = String(list.scrollLeft > 1);
       wrap.dataset["end"] = String(list.scrollWidth - list.clientWidth - list.scrollLeft > 1);
     };
+    if (list.dataset["ready"] === undefined && swap.pending && swap.x) {
+      // A new tab bar starts where the old one's indicator was, then slides to the active tab.
+      list.style.setProperty("--tab-x", swap.x);
+      list.style.setProperty("--tab-w", swap.w);
+      void list.offsetWidth;
+      list.dataset["ready"] = "";
+    }
     update();
-    if (swapped.current) {
-      swapped.current = false;
+    if (swap.pending) {
+      finishSwap();
       // On a tab switch the fade is the rows' entrance: skip their own staggered one.
       for (const row of wrap.closest("main")?.querySelectorAll(".admin-table tbody tr") ?? []) {
         for (const animation of row.getAnimations()) animation.finish();

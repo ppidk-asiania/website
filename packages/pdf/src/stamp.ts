@@ -8,7 +8,7 @@ import {
 } from "pdf-lib";
 import { extractText } from "unpdf";
 import { INK, MM, MUTED, printable } from "./flow";
-import { drawTurned, tryEmbed, type PdfImage } from "./letter";
+import { tryEmbed, type PdfImage } from "./letter";
 import { qrPng } from "./qr";
 
 export interface PageSpot {
@@ -23,15 +23,8 @@ export interface PageBox extends PageSpot {
 }
 
 export interface StampInput {
-  readonly signatures: readonly {
-    readonly spot: PageSpot;
-    /** The signer's own signature; null when they have none (the stamp is still printed). */
-    readonly image: PdfImage | null;
-    readonly widthMm: number;
-    readonly rotation: number;
-    /** The organisation stamp, printed beside the signature. */
-    readonly stamp?: PdfImage | null;
-  }[];
+  /** The organisation stamp, printed at its spot. */
+  readonly stamps: readonly { readonly spot: PageSpot; readonly stamp: PdfImage }[];
   /** The letter's number, printed in every box (shrunk to fit its width). */
   readonly numbers?: readonly { readonly box: PageBox; readonly text: string }[];
   readonly qr: {
@@ -84,7 +77,7 @@ export function frameOf(page: PDFPage) {
 export async function stampPdf(bytes: Uint8Array, input: StampInput): Promise<Uint8Array> {
   const doc = await openPdf(bytes);
   const numbers = input.numbers ?? [];
-  if (input.signatures.length === 0 && !input.qr && numbers.length === 0) return bytes;
+  if (input.stamps.length === 0 && !input.qr && numbers.length === 0) return bytes;
   const pages = doc.getPages();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   type Placed = { page: PDFPage; width: number; x: number; top: number };
@@ -119,30 +112,18 @@ export async function stampPdf(bytes: Uint8Array, input: StampInput): Promise<Ui
       page.drawText(line, { x, y: top - height * 0.75, size, font, color: INK });
     });
   }
-  for (const signature of input.signatures) {
-    const image = signature.image ? await tryEmbed(doc, signature.image) : null;
-    const stamp = signature.stamp ? await tryEmbed(doc, signature.stamp) : null;
-    if (!image && !stamp) continue;
-    await framed(signature.spot, ({ page, width, x, top }) => {
-      if (stamp) {
-        const stampWidth = 28 * MM;
-        page.drawImage(stamp, {
-          x: Math.max(x - 10 * MM, 0),
-          y: top - (stampWidth * stamp.height) / stamp.width,
-          width: stampWidth,
-          height: (stampWidth * stamp.height) / stamp.width,
-          opacity: 0.85,
-        });
-      }
-      if (image) {
-        drawTurned(page, image, {
-          x,
-          top,
-          width: signature.widthMm * MM,
-          max: Math.max(width - x, 10 * MM),
-          rotation: signature.rotation,
-        });
-      }
+  for (const { spot, stamp: art } of input.stamps) {
+    const stamp = await tryEmbed(doc, art);
+    if (!stamp) continue;
+    await framed(spot, ({ page, x, top }) => {
+      const stampWidth = 28 * MM;
+      page.drawImage(stamp, {
+        x: Math.max(x - 10 * MM, 0),
+        y: top - (stampWidth * stamp.height) / stamp.width,
+        width: stampWidth,
+        height: (stampWidth * stamp.height) / stamp.width,
+        opacity: 0.85,
+      });
     });
   }
   if (input.qr) {

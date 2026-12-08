@@ -256,8 +256,6 @@ file (they live in the cPanel app screens and the password manager).
       report card and the cash balance with PPIDK before switching it off.
 - [ ] Before the first letter is issued: add `verif.ppiasiania.id` as an extra domain of the web
       app (cPanel → Domains + AutoSSL, DNS record), set `VERIFICATION_HOST` to it on web AND admin.
-- [ ] Personal signatures: set `FIELD_ENCRYPTION_KEY` (generated, see `docs/environment.md`) to the SAME
-      value on web AND admin in cPanel; keep a copy offline (losing it loses every stored signature).
 - [ ] Universities imported once the PPI chapters are active
       (`infrastructure/scripts/import-ror-universities.mjs`, dry run first; see
       `packages/domain/docs/members.md` → Universities). Run again when chapters are added.

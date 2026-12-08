@@ -1,4 +1,4 @@
-import { degrees, PDFDocument, rgb, type PDFImage, type PDFPage } from "pdf-lib";
+import { PDFDocument, rgb, type PDFImage, type PDFPage } from "pdf-lib";
 import { htmlToBlocks } from "./html";
 import { A4, embedTimes, Flow, INK, MM, MUTED, plain } from "./flow";
 import { qrPng } from "./qr";
@@ -25,11 +25,6 @@ export interface LetterDesk {
   readonly label: string;
   readonly name: string | null;
   readonly signedOn: string | null;
-  readonly signature: {
-    readonly image: PdfImage;
-    readonly widthMm: number;
-    readonly rotation: number;
-  } | null;
 }
 
 export interface LetterPdfInput {
@@ -63,44 +58,6 @@ const embed = (doc: PDFDocument, image: PdfImage | null) =>
 
 export const tryEmbed = (doc: PDFDocument, image: PdfImage): Promise<PDFImage | null> =>
   embedImage(doc, image).catch(() => null);
-
-/** Height of the box a turned image takes when drawn by drawTurned. */
-export function turnedHeight(
-  image: Pick<PDFImage, "width" | "height">,
-  at: { width: number; max: number; rotation: number },
-): number {
-  const a = (-at.rotation * Math.PI) / 180;
-  const cos = Math.abs(Math.cos(a));
-  const sin = Math.abs(Math.sin(a));
-  const ratio = image.height / image.width;
-  const w = Math.min(at.width, at.max / (cos + ratio * sin));
-  return w * sin + w * ratio * cos;
-}
-
-export function drawTurned(
-  page: Pick<PDFPage, "drawImage">,
-  image: PDFImage,
-  at: { x: number; top: number; width: number; max: number; rotation: number },
-): number {
-  const a = (-at.rotation * Math.PI) / 180;
-  const cos = Math.abs(Math.cos(a));
-  const sin = Math.abs(Math.sin(a));
-  const ratio = image.height / image.width;
-  const w = Math.min(at.width, at.max / (cos + ratio * sin));
-  const h = w * ratio;
-  const boxW = w * cos + h * sin;
-  const boxH = w * sin + h * cos;
-  const cx = at.x + boxW / 2;
-  const cy = at.top - boxH / 2;
-  page.drawImage(image, {
-    x: cx - (w / 2) * Math.cos(a) + (h / 2) * Math.sin(a),
-    y: cy - (w / 2) * Math.sin(a) - (h / 2) * Math.cos(a),
-    width: w,
-    height: h,
-    rotate: degrees(-at.rotation),
-  });
-  return boxH;
-}
 
 const fullWidthHeight = (image: PDFImage | null) =>
   image ? (A4.width * image.height) / image.width : 0;
@@ -265,27 +222,9 @@ export async function renderLetterPdf(input: LetterPdfInput): Promise<Uint8Array
 
   flow.gap(26);
   const column = flow.width * 0.46;
-  const images = await Promise.all(
-    input.desks.map((desk) =>
-      desk.signedOn && desk.signature ? tryEmbed(doc, desk.signature.image) : Promise.resolve(null),
-    ),
-  );
   // The whole block must fit on one page: the desks share one top, so a break inside one desk
   // would put the next desk on the wrong page.
-  const tallest = Math.max(
-    0,
-    ...input.desks.map((desk, i) => {
-      const image = images[i];
-      return image && desk.signature
-        ? turnedHeight(image, {
-            width: desk.signature.widthMm * MM,
-            max: column,
-            rotation: desk.signature.rotation,
-          }) + 13
-        : 36;
-    }),
-  );
-  flow.ensure(Math.max(120, tallest + 90));
+  flow.ensure(126);
   const columns =
     input.desks.length > 1 ? [SIDE, A4.width - SIDE - column] : [A4.width - SIDE - column];
   const deskTop = flow.y;
@@ -295,61 +234,42 @@ export async function renderLetterPdf(input: LetterPdfInput): Promise<Uint8Array
     const x = columns[i] as number;
     flow.text(plain(desk.label), { x, width: column });
     flow.gap(5);
-    const image = images[i] ?? null;
-    if (desk.signedOn && desk.signature && image) {
-      const h = drawTurned(flow.page, image, {
-        x,
-        top: flow.y,
-        width: desk.signature.widthMm * MM,
-        max: column,
-        rotation: desk.signature.rotation,
-      });
-      flow.gap(h + 3);
+    const signed = desk.signedOn !== null;
+    const height = signed ? 30 : 20;
+    flow.page.drawRectangle({
+      x,
+      y: flow.y - height,
+      width: column,
+      height,
+      borderColor: signed ? rgb(0.65, 0.76, 0.73) : rgb(0.81, 0.78, 0.72),
+      borderWidth: 1,
+      ...(signed ? {} : { borderDashArray: [3, 2] }),
+      color: signed ? rgb(0.95, 0.97, 0.96) : rgb(0.98, 0.98, 0.96),
+    });
+    const y = flow.y;
+    flow.gap(5);
+    flow.text(
+      plain(signed ? "Ditandatangani secara elektronik" : "Menunggu tanda tangan elektronik", {
+        bold: signed,
+        italic: !signed,
+      }),
+      {
+        x: x + 7,
+        width: column - 14,
+        size: 8,
+        lineHeight: 10,
+        color: signed ? rgb(0.14, 0.35, 0.31) : rgb(0.54, 0.51, 0.46),
+      },
+    );
+    if (signed)
       flow.text(plain(desk.signedOn), {
-        x,
-        width: column,
+        x: x + 7,
+        width: column - 14,
         size: 7.8,
         lineHeight: 10,
-        color: MUTED,
+        color: rgb(0.36, 0.49, 0.46),
       });
-    } else {
-      const signed = desk.signedOn !== null;
-      const height = signed ? 30 : 20;
-      flow.page.drawRectangle({
-        x,
-        y: flow.y - height,
-        width: column,
-        height,
-        borderColor: signed ? rgb(0.65, 0.76, 0.73) : rgb(0.81, 0.78, 0.72),
-        borderWidth: 1,
-        ...(signed ? {} : { borderDashArray: [3, 2] }),
-        color: signed ? rgb(0.95, 0.97, 0.96) : rgb(0.98, 0.98, 0.96),
-      });
-      const y = flow.y;
-      flow.gap(5);
-      flow.text(
-        plain(signed ? "Ditandatangani secara elektronik" : "Menunggu tanda tangan elektronik", {
-          bold: signed,
-          italic: !signed,
-        }),
-        {
-          x: x + 7,
-          width: column - 14,
-          size: 8,
-          lineHeight: 10,
-          color: signed ? rgb(0.14, 0.35, 0.31) : rgb(0.54, 0.51, 0.46),
-        },
-      );
-      if (signed)
-        flow.text(plain(desk.signedOn), {
-          x: x + 7,
-          width: column - 14,
-          size: 7.8,
-          lineHeight: 10,
-          color: rgb(0.36, 0.49, 0.46),
-        });
-      flow.y = y - height - 6;
-    }
+    flow.y = y - height - 6;
     flow.text(
       plain(desk.name ?? ".....................", { bold: true, underline: desk.name !== null }),
       { x, width: column },

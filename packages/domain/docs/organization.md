@@ -44,9 +44,12 @@ the years (1 January of the first, 31 December of the last). Vision, mission and
 are still stored (from the import; new periods get empty notes and 30 days). A new period is a
 draft; **Set as Active** makes it the active period and archives the one that was active;
 **Delete Period** deletes any period but the active one. **Manage Structure** opens the period's
-units (`/organizations/periods/[id]`, feature A5) with how many people each shows. **Add New Unit**
-and Edit open the unit page (`…/units/new`, `…/units/[unitId]`): name, code, type, the core members
-and the divisions with their members (name, role, Head/Member, photo; drag the handle to reorder).
+units (`/organizations/periods/[id]`, feature A5) as a tree: each unit is indented under the unit it
+**reports to**, with its type and how many people it has. **Add New Unit**
+and Edit open the unit page (`…/units/new`, `…/units/[unitId]`): type and **Reports to** (first row), code and the name (second row; the name only for a directorate or bureau, a core unit is named by its type)
+(any other unit of the period except itself and the units below it, or none for a top unit; changing it
+Moves the unit with everything below it, and the About chart follows), the core members
+and the divisions with their members (name, role, photo; drag the handle to reorder). Every member can be linked to an **account** by e-mail (`lookupUnitAccountAction`, `UnitMember.userId`): the name and the **PPI Country** (the account's chapter) then come from the account (the editor has no PPI Country field; the public unit page shows the account's), and the server re-reads both from the account on every save (a vanished account refuses the save); a member without an account keeps a typed name and no country; name, role, photo and PPI Country are public on the About unit pages. A team member's role is a dropdown: Kepala, Wakil Kepala, Sekretaris or Bendahara, and in a division also Staff; the server refuses any other role, and Kepala is the head (`normalizeOrgUnit`). Core Members and Divisions show only for a Directorate or a Bureau. A core unit (Sekjen, Wakil, Sekretaris Eksekutif, Wakil, Bendahara, Wakil) is one photo and one name; the server enforces it (`OrgUnitInputSchema` refuses a second person or any division; `normalizeOrgUnit` names the unit by its type and gives the person the type as role, as head).
 These members are display data for the cabinet page only — not accounts and not RBAC roles.
 
 ## Where it lives
@@ -65,7 +68,7 @@ These members are display data for the cabinet page only — not accounts and no
   (`periods/{id}`, `settings/activePeriod`); admin `apps/admin/src/server/periods.ts`, the Period
   tab in `organizations-page.tsx`, rows in `periods-model.ts`
 - Structure: `OrgUnit`, `OrgUnitInputSchema`, `UnitMemberSchema`, `UnitDivisionSchema`,
-  `unitPeopleCount`, `placeOrgUnit`, `assertNoCycle`, `movedPath`, `orgUnitPath`, `inTreeOrder` in
+  `unitPeopleCount`, `placeOrgUnit`, `assertNoCycle`, `movedPath`, `orgUnitPath`, `inTreeOrder` (siblings by type rank, then sort, then name) in
   the same domain file; database
   `packages/db/src/sql/org-units.ts` (`orgUnits/{id}`, code index
   `orgUnitCodes/{periodId}_{code}`); admin `apps/admin/src/server/org-units.ts`,

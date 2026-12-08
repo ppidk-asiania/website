@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import { can } from "@website/permissions";
 import { AccessMessage } from "@/components/access-message";
 import { OrgUnitEditor } from "@/components/org-unit-editor";
 import { toOrgUnitItem } from "@/components/org-units-model";
@@ -19,13 +18,12 @@ export default async function EditUnitRoute({
     "structure.edit",
   );
   if (typeof viewer === "string") return <AccessMessage reason={viewer} />;
-  const unit = await adminReads.getOrgUnit(unitId);
+  const [unit, units] = await Promise.all([
+    adminReads.getOrgUnit(unitId),
+    adminReads.listOrgUnits(id),
+  ]);
   if (!unit || unit.deletedAt || unit.periodId !== id) notFound();
   return (
-    <OrgUnitEditor
-      periodId={id}
-      unit={toOrgUnitItem(unit)}
-      showOfficers={can(viewer.principal, "appointments.read")}
-    />
+    <OrgUnitEditor periodId={id} unit={toOrgUnitItem(unit)} units={units.map(toOrgUnitItem)} />
   );
 }

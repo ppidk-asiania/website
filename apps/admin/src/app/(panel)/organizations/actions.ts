@@ -54,6 +54,10 @@ export async function saveOrgUnitAction(input: unknown) {
   return result;
 }
 
+export async function lookupUnitAccountAction(input: unknown) {
+  return orgUnitActions().lookup(getPrincipal, getAuditContext)(input);
+}
+
 export async function moveOrgUnitAction(input: unknown) {
   const result = await orgUnitActions().move(getPrincipal, getAuditContext)(input);
   if (result.ok) revalidatePath("/organizations", "layout");
@@ -66,26 +70,8 @@ export async function deleteOrgUnitAction(input: unknown) {
   return result;
 }
 
-export async function appointAction(input: unknown) {
-  const result = await appointmentActions().appoint(getPrincipal, getAuditContext)(input);
-  if (result.ok) revalidatePath("/organizations", "layout");
-  return result;
-}
-
-export async function endAppointmentAction(input: unknown) {
-  const result = await appointmentActions().end(getPrincipal, getAuditContext)(input);
-  if (result.ok) revalidatePath("/organizations", "layout");
-  return result;
-}
-
 export async function saveAppointmentRolesAction(input: unknown) {
   const result = await appointmentActions().saveRoleMap(getPrincipal, getAuditContext)(input);
-  if (result.ok) revalidatePath("/organizations", "layout");
-  return result;
-}
-
-export async function saveUnitRoleMapAction(input: unknown) {
-  const result = await appointmentActions().saveUnitRoleMap(getPrincipal, getAuditContext)(input);
   if (result.ok) revalidatePath("/organizations", "layout");
   return result;
 }

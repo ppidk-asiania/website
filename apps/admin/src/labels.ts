@@ -71,14 +71,10 @@ export const EVENT_TYPE_LABELS = {
   general: { id: "Umum", en: "General" },
   seminar: { id: "Seminar", en: "Seminar" },
   webinar: { id: "Webinar", en: "Webinar" },
-  discussion: { id: "Diskusi", en: "Discussion" },
   workshop: { id: "Lokakarya", en: "Workshop" },
-  launch: { id: "Peluncuran", en: "Launch" },
-  event: { id: "Acara", en: "Event" },
   festival: { id: "Festival", en: "Festival" },
   conference: { id: "Konferensi", en: "Conference" },
   exhibition: { id: "Pameran", en: "Exhibition" },
-  meeting: { id: "Rapat", en: "Meeting" },
 } as const satisfies Record<EventType, Label>;
 
 export const ORG_UNIT_TYPE_LABELS = {

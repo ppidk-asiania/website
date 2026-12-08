@@ -373,7 +373,11 @@ export const periodActions = lazyEnv(() =>
 );
 
 export const orgUnitActions = lazyEnv(() =>
-  createOrgUnitActions({ units: adminStores().orgUnits, now: () => new Date() }),
+  createOrgUnitActions({
+    units: adminStores().orgUnits,
+    accounts: adminStores().accounts,
+    now: () => new Date(),
+  }),
 );
 
 export const formActions = lazyEnv(() =>
@@ -409,8 +413,6 @@ export const letterPdf = lazyEnv(() => {
     toPng: async (bytes) => new Uint8Array(await sharp(bytes).png().toBuffer()),
     verification: { host: env.VERIFICATION_HOST ?? null, webUrl: env.WEB_URL ?? null },
     uuid: randomUUID,
-    signatures: adminStores().signatures,
-    signatureKey: () => env.FIELD_ENCRYPTION_KEY ?? null,
   });
 });
 

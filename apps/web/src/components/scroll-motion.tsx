@@ -146,9 +146,10 @@ function logoPath(
  * The PPI Country count is pinned from the moment it fills the screen, one screen of scroll per step: the number
  * opens as a zero so large that it fills the screen and shrinks to size; it counts up; then the full count holds.
  * All the while the logos travel one after another along a path on each side (`is-orbiting`, `logoPath`): on the
- * left in from the top-left corner, down beside the number, once round the number and its title, and out at the
- * bottom-left corner; on the right the same turned half round, in from the bottom-right corner, up beside the
- * number, once round it and out at the top-right corner.
+ * left in from the top-left corner, down beside the number, once round the number in the middle of the screen, and
+ * out at the bottom-left corner; on the right the same turned half round, in from the bottom-right corner, up beside
+ * the number, once round it and out at the top-right corner. Once they have all gone, the title rises in under the
+ * number.
  * Once all are on the loop the logos of both sides are evenly spaced round it and never meet (see `measure`).
  */
 function aboutTally(gsap: typeof Gsap, calm: boolean) {
@@ -165,20 +166,20 @@ function aboutTally(gsap: typeof Gsap, calm: boolean) {
   let offset = 0; // px the right side runs behind the left one
   let scale = 1;
   let paths: { path: Path; arrive: number }[] = [];
+  const total = count.textContent ?? "";
   // layout sizes (offset*), so the number's scale does not change the paths; again on every refresh (resize, fonts)
   const measure = () => {
+    const shown = count.textContent;
+    count.textContent = total; // the loop fits the full count, whatever the count shows now
     const width = section.offsetWidth;
     const height = section.offsetHeight;
     const m = sides[0]?.[0]?.offsetWidth ?? 0; // one logo: the corners are this far off the screen
     const block = number ?? count;
     const top = block.offsetTop;
-    const bottom = title.offsetTop + title.offsetHeight;
+    const bottom = top + block.offsetHeight; // the number only: its title comes in after the logos have gone
     const centre: Point = [width / 2, (top + bottom) / 2];
     // an ellipse √2 times the box's half-size goes round the whole box, corners included; kept on the screen
-    const rx = Math.min(
-      (Math.max(block.offsetWidth, title.offsetWidth) / 2) * Math.SQRT2 + m / 2,
-      width / 2 - m * 0.6,
-    );
+    const rx = Math.min((block.offsetWidth / 2) * Math.SQRT2 + m / 2, width / 2 - m * 0.6);
     const ry = Math.min(((bottom - top) / 2) * Math.SQRT2 + m / 2, height / 2 - m * 0.6);
     // the loop has two places per logo of the larger side, half a gap apart: a side's logos take every other place
     // and the right side (which joins half a loop further on) runs `offset` behind the left one, so it takes the
@@ -193,6 +194,7 @@ function aboutTally(gsap: typeof Gsap, calm: boolean) {
       logoPath([-m, -m], [-m, height + m], centre, rx, ry, 1),
       logoPath([width + m, height + m], [width + m, -m], centre, rx, ry, -1),
     ].map((path) => ({ path, arrive: path.lengths[STEPS]! }));
+    count.textContent = shown;
   };
   const place = () => {
     // a logo's place on the loop (px past where its side joins it): one gap per logo, the right side `offset` behind
@@ -211,7 +213,6 @@ function aboutTally(gsap: typeof Gsap, calm: boolean) {
   };
   measure();
   place();
-  const total = count.textContent ?? "";
   const tally = { value: 0 };
   const middle = () => `50% ${section.offsetHeight / 2 - (number?.offsetTop ?? 0)}px`;
   count.textContent = "0";
@@ -220,7 +221,7 @@ function aboutTally(gsap: typeof Gsap, calm: boolean) {
     scrollTrigger: {
       trigger: section,
       start: "top top",
-      end: () => `+=${section.offsetHeight * 3}`, // one screen of scroll per unit of the timeline
+      end: () => `+=${section.offsetHeight * 4}`, // one screen of scroll per unit of the timeline
       pin: true,
       scrub: 0.5,
       anticipatePin: 1,
@@ -240,7 +241,6 @@ function aboutTally(gsap: typeof Gsap, calm: boolean) {
       0,
     )
     .fromTo(".site-about__count", { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.15 }, 0)
-    .fromTo(title, { autoAlpha: 0 }, { autoAlpha: 1, duration: 0.3 }, 0.7)
     .to(orbit, { progress: 1, duration: 2.7, onUpdate: place }, 0.3)
     // 1-2: the count
     .to(
@@ -251,7 +251,15 @@ function aboutTally(gsap: typeof Gsap, calm: boolean) {
         onUpdate: () => void (count.textContent = String(Math.round(tally.value))),
       },
       1,
-    );
+    )
+    // 3-3.5: the logos have all gone; the title rises in under the number, then holds
+    .fromTo(
+      title,
+      { autoAlpha: 0, y: calm ? 0 : 40 },
+      { autoAlpha: 1, y: 0, duration: 0.5, ease: "power2.out" },
+      3,
+    )
+    .set({}, {}, 4);
   return () => {
     count.textContent = total;
     wheels.forEach((wheel) => wheel.classList.remove("is-orbiting"));
@@ -259,48 +267,72 @@ function aboutTally(gsap: typeof Gsap, calm: boolean) {
 }
 
 /**
- * Kolaborasi is pinned while its row (the title, then the cards) slides sideways, right to left, one pixel per pixel of scroll. The
- * scrub smooths the scroll into a glide, and each card grows to full size and light as it comes fully onto the screen.
+ * Kolaborasi is a slider, as in the reference the user picked: the section is pinned while each card holds still for
+ * half a screen of scroll (the user's "delay" before the snap), then one screen brings the next card to the front.
+ * The row glides one card along, the card leaving fades back to 25% and the one arriving lights up, and its photo
+ * crossfades in behind as it crosses the middle, settling from a little enlarged to its size as the card arrives (the
+ * first photo as the section scrolls in). The section name stays still above the card in front. The scroll settles
+ * on a card when you stop.
  */
-function aboutKolaborasi(gsap: typeof Gsap) {
+const KOLABORASI_HOLD = 0.5; // screens of scroll each card stays still before the next one moves in
+
+function aboutKolaborasi(gsap: typeof Gsap, calm: boolean) {
   const section = document.querySelector<HTMLElement>(".site-about__kolaborasi");
   const track = section?.querySelector<HTMLElement>(".site-about__kolaborasi-track");
   const cards = section ? gsap.utils.toArray<HTMLElement>(".site-about__card", section) : [];
-  if (!section || !track || cards.length === 0) return;
+  const photos = section
+    ? gsap.utils.toArray<HTMLElement>(".site-about__kolaborasi-photos img", section)
+    : [];
+  if (!section || !track || cards.length < 2) return;
   section.classList.add("is-sliding");
-  const distance = () => track.scrollWidth - section.clientWidth;
-  const slide = gsap.to(track, {
-    x: () => -distance(),
-    ease: "none", // a containerAnimation must be linear
+  gsap.set(cards.slice(1), { opacity: 0.25 });
+  gsap.set(photos.slice(1), { opacity: 0 });
+  gsap.set(photos.slice(0, 1), { opacity: 1 });
+  const step = () => (cards[1]?.offsetLeft ?? 0) - (cards[0]?.offsetLeft ?? 0); // one card and its gap
+  const hold = KOLABORASI_HOLD;
+  const length = (cards.length - 1) * (1 + hold) + hold; // screens: a hold per card, a move between two
+  // where the scroll settles on each card: the first and last at the ends, the others in the middle of their hold
+  const rests = cards.map((_, i) =>
+    i === 0 ? 0 : i === cards.length - 1 ? 1 : (i * (1 + hold) + hold / 2) / length,
+  );
+  if (!calm && photos[0])
+    gsap.fromTo(
+      photos[0],
+      { scale: 1.1 },
+      {
+        scale: 1,
+        ease: "none",
+        scrollTrigger: { trigger: section, start: "top bottom", end: "top top", scrub: 1 },
+      },
+    );
+  const slide = gsap.timeline({
+    defaults: { ease: "none" },
     scrollTrigger: {
       trigger: section,
       start: "top top",
-      end: () => `+=${distance()}`,
+      end: () => `+=${length * window.innerHeight}`,
       pin: true,
       scrub: 1,
-      anticipatePin: 1,
+      snap: {
+        snapTo: rests,
+        duration: { min: 0.2, max: 0.6 },
+        ease: "power2.inOut",
+      },
       invalidateOnRefresh: true,
     },
   });
-  cards.forEach((card) => {
-    gsap.fromTo(
-      card,
-      { scale: 0.85, opacity: 0.3 },
-      {
-        scale: 1,
-        opacity: 1,
-        ease: "none",
-        // the same scrub as the row, so the card grows in step with its glide
-        scrollTrigger: {
-          trigger: card,
-          containerAnimation: slide,
-          start: "left right",
-          end: "right right",
-          scrub: 1,
-        },
-      },
-    );
+  cards.slice(1).forEach((card, at) => {
+    const leaving = cards[at];
+    const [was, now] = [photos[at], photos[at + 1]];
+    const t = hold + at * (1 + hold); // the move starts once the card in front has held
+    slide.to(track, { x: () => -step() * (at + 1), duration: 1 }, t);
+    if (leaving) slide.to(leaving, { opacity: 0.25, duration: 1 }, t);
+    slide.to(card, { opacity: 1, duration: 1 }, t);
+    if (was) slide.to(was, { opacity: 0, duration: 0.4 }, t + 0.3);
+    if (now) slide.to(now, { opacity: 1, duration: 0.4 }, t + 0.3);
+    if (now && !calm) slide.fromTo(now, { scale: 1.1 }, { scale: 1, duration: 1 }, t);
   });
+  slide.set({}, {}, length); // the last card's hold
   return () => section.classList.remove("is-sliding");
 }
 
@@ -339,11 +371,26 @@ function blurLetters(gsap: typeof Gsap, selector: string, calm: boolean) {
   });
 }
 
-/** VISI is pinned while its words light up one by one. */
-function lightWords(gsap: typeof Gsap, selector: string) {
+/**
+ * VISI comes up the screen in two layers: the title lags behind the page more than the text, so both show early and
+ * close up as the section reaches the top. Then it is pinned for under a screen while its words light up one by one.
+ */
+function lightWords(gsap: typeof Gsap, selector: string, calm: boolean) {
   const section = document.querySelector<HTMLElement>(selector);
   const words = section ? gsap.utils.toArray<HTMLElement>(".site-about__vision-word", section) : [];
   if (!section || words.length === 0) return;
+  if (!calm)
+    gsap.from(section.children, {
+      y: (i: number) => -(i === 0 ? 0.25 : 0.12) * window.innerHeight, // the title, then the text
+      ease: "none",
+      scrollTrigger: {
+        trigger: section,
+        start: "top bottom",
+        end: "top top",
+        scrub: true,
+        invalidateOnRefresh: true,
+      },
+    });
   gsap.fromTo(
     words,
     { opacity: 0.15 },
@@ -351,7 +398,7 @@ function lightWords(gsap: typeof Gsap, selector: string) {
       opacity: 1,
       stagger: 1,
       ease: "none",
-      scrollTrigger: { trigger: section, start: "top top", end: "+=150%", pin: true, scrub: 0.3 },
+      scrollTrigger: { trigger: section, start: "top top", end: "+=75%", pin: true, scrub: 0.3 },
     },
   );
 }
@@ -415,104 +462,6 @@ function aboutOrg(gsap: typeof Gsap, calm: boolean) {
   timeline.set({}, {}, last + 1.4); // the finished chart holds before the section is released
 }
 
-const TUNNEL_SPAN = 0.55; // share of the scroll one picture needs to fly from far to near; the pictures start staggered over the rest
-
-/**
- * History is a pinned perspective tunnel: the pictures hang in real 3D around the middle of the screen (spread by the golden angle, each
- * a little tilted) and the scroll flies the camera through them, one after another, from far away to past the screen. The pointer pans
- * the camera a little. The year is the title of its picture.
- */
-function aboutHistory(gsap: typeof Gsap, calm: boolean) {
-  const list = document.querySelector<HTMLElement>(".site-about__periods");
-  const section = list?.closest<HTMLElement>(".site-about__history");
-  const periods = list ? gsap.utils.toArray<HTMLElement>(list.children) : [];
-  if (!list || !section || periods.length < 2) return;
-
-  list.classList.add("is-stepping");
-  const cards = periods.flatMap((period, i) => {
-    const shot = period.querySelector<HTMLElement>(".site-about__period-shot");
-    const angle = i * 137.5 * (Math.PI / 180);
-    return shot
-      ? [
-          {
-            shot,
-            cos: Math.cos(angle),
-            sin: Math.sin(angle),
-            radiusX: 0.28 + (i % 3) * 0.08,
-            radiusY: 0.26 + (i % 2) * 0.09,
-            tilt: (i % 2 === 0 ? 1 : -1) * (3 + (i % 5) * 2),
-            start: (i / periods.length) * (1 - TUNNEL_SPAN),
-          },
-        ]
-      : [];
-  });
-  gsap.set(
-    cards.map(({ shot }) => shot),
-    { xPercent: -50, yPercent: -50 },
-  );
-
-  const title = section.querySelector<HTMLElement>(".site-about__eyebrow");
-  const camera = { progress: 0 };
-  const pointer = { x: 0, y: 0 }; // -1…1 across the screen
-  const render = () => {
-    const { innerWidth: width, innerHeight: height } = window;
-    const phone = width < 768;
-    gsap.set(list, { perspective: phone ? 900 : 1200 });
-    const p = camera.progress;
-    gsap.set(title, {
-      // small and dim at the start, full in the middle, large and gone at the end
-      scale: calm ? 1 : p < 0.5 ? 0.7 + 0.6 * p : 1 + 0.7 * (p - 0.5),
-      autoAlpha: p < 0.12 ? 0.25 + 6.25 * p : p < 0.85 ? 1 : (1 - p) / 0.15,
-    });
-    cards.forEach(({ shot, cos, sin, radiusX, radiusY, tilt, start }) => {
-      const near = gsap.utils.clamp(0, 1, (camera.progress - start) / TUNNEL_SPAN);
-      const pan = phone ? 20 : 45;
-      gsap.set(shot, {
-        width: gsap.utils.clamp(phone ? 180 : 260, phone ? 260 : 380, width * (phone ? 0.5 : 0.24)),
-        x: cos * width * radiusX - pointer.x * pan,
-        y: sin * height * radiusY - pointer.y * pan,
-        // calm: no fly-through, each picture fades in and out where it hangs
-        z: calm ? 0 : gsap.utils.mapRange(0, 1, phone ? -1200 : -1700, phone ? 350 : 500, near),
-        rotation: tilt,
-        // fades in over the first 18 %, out over the last 16 %
-        autoAlpha: Math.min(1, near / 0.18, Math.max(0, (0.98 - near) / 0.16)),
-      });
-    });
-  };
-
-  const onMove = (event: PointerEvent) =>
-    gsap.to(pointer, {
-      x: (event.clientX / window.innerWidth - 0.5) * 2,
-      y: (event.clientY / window.innerHeight - 0.5) * 2,
-      duration: 1,
-      ease: "power3.out",
-      overwrite: true,
-      onUpdate: render,
-    });
-  if (!calm) window.addEventListener("pointermove", onMove, { passive: true });
-
-  render();
-  gsap.to(camera, {
-    progress: 1,
-    ease: "none",
-    onUpdate: render,
-    scrollTrigger: {
-      trigger: section,
-      start: "top top",
-      end: `+=${periods.length * 80}%`,
-      pin: true,
-      scrub: 0.5,
-      anticipatePin: 1,
-      invalidateOnRefresh: true,
-    },
-  });
-  return () => {
-    window.removeEventListener("pointermove", onMove);
-    gsap.killTweensOf(pointer);
-    list.classList.remove("is-stepping");
-  };
-}
-
 /** The About hero on another page: the pinned title and the pointer parallax, nothing else. */
 export function PageHeroMotion() {
   useScrollMotion(aboutHero);
@@ -526,11 +475,10 @@ function aboutStory(gsap: typeof Gsap, calm: boolean) {
     aboutReveal(gsap),
     blurLetters(gsap, ".site-about__profil", calm),
     aboutTally(gsap, calm),
-    aboutKolaborasi(gsap),
-    lightWords(gsap, ".site-about__vision"),
+    aboutKolaborasi(gsap, calm),
+    lightWords(gsap, ".site-about__vision", calm),
     missionRows(gsap, calm),
     aboutOrg(gsap, calm),
-    aboutHistory(gsap, calm),
     documentScroll(gsap, calm),
   ];
   return () => cleanups.forEach((cleanup) => typeof cleanup === "function" && cleanup());

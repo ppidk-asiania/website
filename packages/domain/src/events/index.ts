@@ -12,14 +12,10 @@ export const EVENT_TYPES = [
   "general",
   "seminar",
   "webinar",
-  "discussion",
   "workshop",
-  "launch",
-  "event",
   "festival",
   "conference",
   "exhibition",
-  "meeting",
 ] as const;
 export type EventType = (typeof EVENT_TYPES)[number];
 

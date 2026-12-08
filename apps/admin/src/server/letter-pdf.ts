@@ -1,5 +1,5 @@
 import "server-only";
-import type { SqlLetterStore, SqlSignatureStore } from "@website/db/sql";
+import type { SqlLetterStore } from "@website/db/sql";
 import {
   certificateCitation,
   deskLabel,
@@ -26,7 +26,7 @@ import {
 } from "@website/pdf";
 import { canAccessAdmin, can, type Principal } from "@website/permissions";
 import { RuleViolationError } from "@website/domain/shared";
-import { decryptField, jsonError, sha256Hex } from "@website/security";
+import { jsonError, sha256Hex } from "@website/security";
 
 export interface LetterPdfDeps {
   readonly storage: {
@@ -41,11 +41,7 @@ export interface LetterPdfDeps {
   readonly toPng: (bytes: Uint8Array) => Promise<Uint8Array>;
   readonly verification: { readonly host: string | null; readonly webUrl: string | null };
   readonly uuid: () => string;
-  readonly signatures: Pick<SqlSignatureStore, "get">;
-  readonly signatureKey: () => string | null;
 }
-
-type PrintedSignature = LetterDesk["signature"];
 
 export interface LetterContext {
   readonly type: LetterType;
@@ -60,11 +56,7 @@ export class ArchiveDamagedError extends Error {
   override readonly name = "ArchiveDamagedError";
 }
 
-export function letterDesks(
-  letter: Letter,
-  context: LetterContext,
-  signatures: ReadonlyMap<string, PrintedSignature> = new Map(),
-): LetterDesk[] {
+export function letterDesks(letter: Letter, context: LetterContext): LetterDesk[] {
   const desks = desksOf(context.type, letter);
   const order = (["coordinator", "secretary"] as const).filter((desk) => desks.includes(desk));
   return order.map((desk) => {
@@ -75,7 +67,6 @@ export function letterDesks(
       label,
       name: frozen?.name ?? (signature ? (context.names.get(signature.uid) ?? null) : null),
       signedOn: signature ? formatLetterDate(signature.at) : null,
-      signature: signature ? (signatures.get(signature.uid) ?? null) : null,
     };
   });
 }
@@ -86,32 +77,6 @@ export function createLetterPdf(deps: LetterPdfDeps) {
     const bytes = await deps.storage.read(art.path);
     return bytes ? { bytes: await deps.toPng(bytes), type: "png" } : null;
   };
-
-  async function signatureOf(uid: string): Promise<PrintedSignature> {
-    const key = deps.signatureKey();
-    const stored = key ? await deps.signatures.get(uid) : null;
-    const file = stored ? await deps.storage.read(stored.path) : null;
-    if (!key || !stored || !file) return null;
-    try {
-      const bytes = decryptField(new TextDecoder().decode(file), key);
-      return {
-        image: { bytes, type: stored.type },
-        widthMm: stored.widthMm,
-        rotation: stored.rotation,
-      };
-    } catch {
-      return null;
-    }
-  }
-
-  async function signaturesOf(letter: Letter) {
-    const uids = [letter.coordinator?.uid, letter.secretary?.uid].filter(
-      (uid): uid is string => uid !== undefined,
-    );
-    return new Map(
-      await Promise.all(uids.map(async (uid) => [uid, await signatureOf(uid)] as const)),
-    );
-  }
 
   async function art(
     letterhead: Letterhead,
@@ -159,7 +124,7 @@ export function createLetterPdf(deps: LetterPdfDeps) {
       typeName: context.type.name,
       recipient: letter.recipient,
       bodyHtml: letter.body,
-      desks: letterDesks(letter, context, await signaturesOf(letter)),
+      desks: letterDesks(letter, context),
       verification,
       cancelledReason: letter.status === "cancelled" ? (letter.cancelReason ?? "") : null,
     });
@@ -195,30 +160,17 @@ export function createLetterPdf(deps: LetterPdfDeps) {
       throw new RuleViolationError("The uploaded PDF is missing or changed: upload it again.");
     }
     const placement = letter.placement;
-    const signed = await signaturesOf(letter);
     const stamp = placement && (placement.secretary?.withStamp || placement.coordinator?.withStamp);
     const stampImage = stamp ? await image(letter.letterhead?.stamp ?? null) : null;
-    const signatures = (["secretary", "coordinator"] as const).flatMap((desk) => {
+    const stamps = (["secretary", "coordinator"] as const).flatMap((desk) => {
       const spot = placement?.[desk];
-      const printed = signed.get(letter[desk]?.uid ?? "") ?? null;
-      const stamped = spot?.withStamp ? stampImage : null;
-      return spot && (printed || stamped)
-        ? [
-            {
-              spot,
-              image: printed?.image ?? null,
-              widthMm: spot.wMm ?? printed?.widthMm ?? 40,
-              rotation: printed?.rotation ?? 0,
-              stamp: stamped,
-            },
-          ]
-        : [];
+      return spot?.withStamp && stampImage ? [{ spot, stamp: stampImage }] : [];
     });
     const qr = placement?.qr ?? null;
     const verification = verificationOf(letter.verificationCode);
     const number = letter.numberFormatted;
     return stampPdf(bytes, {
-      signatures,
+      stamps,
       qr: qr && verification ? { spot: qr, ...qr, ...verification } : null,
       numbers: number && placement ? placement.numbers.map((box) => ({ box, text: number })) : [],
     });
@@ -244,7 +196,7 @@ export function createLetterPdf(deps: LetterPdfDeps) {
       placeAndDate: batch.letterDate
         ? [batch.place, formatLetterDate(batch.letterDate)].filter(Boolean).join(", ")
         : null,
-      desks: letterDesks(batch, context, await signaturesOf(batch)),
+      desks: letterDesks(batch, context),
       verification,
       cancelled: batch.status === "cancelled",
     });

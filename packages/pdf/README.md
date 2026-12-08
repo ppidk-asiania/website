@@ -12,7 +12,7 @@ module), so it runs on the DomaiNesia host. Server-side only (apps call it from 
 - `renderReportPdf(input)` — a plain A4 report: title, headed sections of text (the LPJ, step 6.3).
 - `htmlToBlocks(html)` — the sanitized letter body as printable blocks.
 - `qrPng(text, size)` — a QR PNG with the shared rules of `@website/domain/documents` (qr.ts).
-- `stampPdf(bytes, input)` — signatures and the QR stamped on an uploaded PDF (upload path);
+- `stampPdf(bytes, input)` — the organisation stamp, numbers and the QR stamped on an uploaded PDF (upload path);
   nothing to stamp returns the bytes unchanged. `openPdf` refuses locked/damaged/empty PDFs
   (`UnreadablePdfError`); `pdfText` returns the text layer ("" for scans and unreadable files).
 
