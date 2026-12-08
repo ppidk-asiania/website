@@ -438,11 +438,7 @@ describe("deleting the account", () => {
       proofReview: null,
     }));
     await profiles.issueWhatsappCode("siti", "codehash", now);
-    await createSqlSignatureStore(db()).replace(
-      "siti",
-      { path: "signatures/siti.bin", type: "png", widthMm: 40, rotation: 0 },
-      now,
-    );
+    fake.docs.set("userSignatures/siti", { path: "signatures/siti.bin" });
     await passkeys.add(passkey("key"));
     await account().requestCode(siti, { kind: "backup", email: "b@example.org" });
   };

@@ -121,8 +121,7 @@ export interface SecurityEvent {
     | "account.passkey_removed"
     | "account.email_changed"
     | "account.google_disconnected"
-    | "account.closed"
-    | "account.signature_changed";
+    | "account.closed";
   readonly actorId: string | null;
   readonly details?: Record<string, unknown>;
 }

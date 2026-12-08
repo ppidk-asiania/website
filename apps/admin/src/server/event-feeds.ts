@@ -38,7 +38,6 @@ const clean = (value: unknown, max: number): string =>
 
 function eventType(value: unknown): EventType {
   const name = typeof value === "string" ? value.trim().toLowerCase() : "";
-  if (name === "meetup") return "meeting";
   return EVENT_TYPES.find((t) => t === name) ?? "general";
 }
 

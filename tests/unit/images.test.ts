@@ -39,14 +39,13 @@ describe("image upload rules (flowchart section 2, DEC-12)", () => {
     expect(detectImageType(new Uint8Array([0xff]))).toBeNull();
   });
 
-  it("every preset has a folder, a size limit and a visibility; KTM and signatures are private", () => {
+  it("every preset has a folder, a size limit and a visibility; KTM is private", () => {
     for (const [name, preset] of Object.entries(IMAGE_PRESETS)) {
       expect(preset.folder, name).toMatch(/^[a-z]+(\/[a-z-]+)*$/);
       expect(preset.maxPx, name).toBeGreaterThanOrEqual(480);
       expect(preset.maxPx, name).toBeLessThanOrEqual(2400);
     }
     expect(IMAGE_PRESETS.ktm.visibility).toBe("private");
-    expect(IMAGE_PRESETS.signature.visibility).toBe("private");
     expect(IMAGE_PRESETS.banner.visibility).toBe("public");
   });
 

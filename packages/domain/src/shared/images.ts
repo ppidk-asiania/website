@@ -43,7 +43,6 @@ export const IMAGE_PRESETS = {
   scenery: { folder: "chapters/scenery", maxPx: 2400, visibility: "public" },
   cabinet: { folder: "structure/photos", maxPx: 1024, visibility: "public" },
   ktm: { folder: "members/ktm", maxPx: 2400, visibility: "private" },
-  signature: { folder: "members/signatures", maxPx: 1200, visibility: "private" },
   letterhead: { folder: "letters/letterhead", maxPx: 2400, visibility: "public" },
   welcome: { folder: "home", maxPx: 1600, visibility: "public" },
 } as const satisfies Record<string, ImagePreset>;

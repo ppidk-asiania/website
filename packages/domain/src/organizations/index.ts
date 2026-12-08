@@ -307,6 +307,46 @@ export const CORE_UNIT_TYPES = [
   "wakil_bendahara",
 ] as const satisfies readonly OrgUnitType[];
 export type CoreUnitType = (typeof CORE_UNIT_TYPES)[number];
+/** The roles in a directorate's or a bureau's team; a division also has Staff. Kepala is the head. */
+export const UNIT_ROLES = ["Kepala", "Wakil Kepala", "Sekretaris", "Bendahara"] as const;
+export const DIVISION_ROLES = [...UNIT_ROLES, "Staff"] as const;
+const HEAD_ROLE = UNIT_ROLES[0];
+
+/** The stored (short) roles in English, for the titles on the public unit page. */
+const ENGLISH_ROLES: Record<string, string> = {
+  Kepala: "Head",
+  "Wakil Kepala": "Deputy Head",
+  Sekretaris: "Secretary",
+  Bendahara: "Treasurer",
+  Staff: "Staff",
+};
+
+/**
+ * The full title shown on the public unit page, always in English: "Director of Komunikasi Digital",
+ * "Secretary of Bureau Media", "Staff of Bidang Audit". The stored role stays short (Kepala, Wakil Kepala,
+ * Sekretaris, Bendahara, Staff).
+ */
+export function roleTitle(role: string, unit: { type: OrgUnitType; name: string }): string {
+  const english = ENGLISH_ROLES[role] ?? role;
+  if (unit.type === "direktorat") {
+    if (role === "Kepala") return `Director of ${unit.name}`;
+    if (role === "Wakil Kepala") return `Deputy Director of ${unit.name}`;
+    return `${english} of Directorate ${unit.name}`;
+  }
+  return unit.type === "biro" ? `${english} of Bureau ${unit.name}` : role;
+}
+export const divisionRoleTitle = (role: string, divisionName: string): string =>
+  `${ENGLISH_ROLES[role] ?? role} of Bidang ${divisionName}`;
+
+/** A core unit is named by its type; its person (one photo and name) is what the unit page edits. */
+export const CORE_UNIT_NAMES: Readonly<Record<CoreUnitType, string>> = {
+  sekretaris_jenderal: "Sekretaris Jenderal",
+  wakil_sekretaris_jenderal: "Wakil Sekretaris Jenderal",
+  sekretaris_eksekutif: "Sekretaris Eksekutif",
+  wakil_sekretaris_eksekutif: "Wakil Sekretaris Eksekutif",
+  bendahara: "Bendahara Eksekutif",
+  wakil_bendahara: "Wakil Bendahara Eksekutif",
+};
 /** What a unit can be saved as. Bidang, divisi and staf are legacy: still readable, not selectable. */
 export const ORG_UNIT_INPUT_TYPES = [...CORE_UNIT_TYPES, "direktorat", "biro"] as const;
 
@@ -316,6 +356,10 @@ export const UnitMemberSchema = z
     role: safeText(120).pipe(z.string().min(2, "Enter the member's role.")),
     head: z.boolean(),
     photo: FeaturedImageSchema.nullable(),
+    /** The PPI Country the person comes from (a chapter id), shown on the public unit page. */
+    chapterId: safeId.nullable().default(null),
+    /** The account this person is: name and PPI Country follow it (the server re-reads them on every save). */
+    userId: safeId.nullable().default(null),
   })
   .strict();
 export type UnitMember = z.infer<typeof UnitMemberSchema>;
@@ -344,6 +388,32 @@ export interface OrgUnit extends EntityMeta {
   readonly roleMap?: UnitRoleMap;
 }
 
+/** What the public About chart may show of a unit: where it sits and what it is called, never its people. */
+export interface PublicOrgUnit {
+  readonly id: string;
+  readonly parentId: string | null;
+  readonly name: string;
+  readonly type: OrgUnitType;
+}
+
+/** A person as the public unit page shows them: picture, name, role and PPI Country. */
+export interface PublicUnitMember {
+  readonly name: string;
+  readonly role: string;
+  readonly photo: FeaturedImage | null;
+  readonly chapterId: string | null;
+}
+export interface PublicUnitPage {
+  readonly id: string;
+  readonly name: string;
+  readonly type: OrgUnitType;
+  readonly members: readonly PublicUnitMember[];
+  readonly divisions: readonly {
+    readonly name: string;
+    readonly members: readonly PublicUnitMember[];
+  }[];
+}
+
 export const unitPeopleCount = (unit: Pick<OrgUnit, "members" | "divisions">): number =>
   unit.members.length + unit.divisions.reduce((sum, d) => sum + d.members.length, 0);
 
@@ -364,8 +434,57 @@ export const OrgUnitInputSchema = z
     members: z.array(UnitMemberSchema).max(50, "At most 50 core members.").default([]),
     divisions: z.array(UnitDivisionSchema).max(30, "At most 30 divisions.").default([]),
   })
-  .strict();
+  .strict()
+  .superRefine((unit, ctx) => {
+    if (!isCoreUnit(unit.type)) {
+      const badRole = (roles: readonly string[], role: string) => !roles.includes(role);
+      unit.members.forEach((m, i) => {
+        if (badRole(UNIT_ROLES, m.role)) {
+          ctx.addIssue({ code: "custom", path: ["members", i, "role"], message: "Choose a role." });
+        }
+      });
+      unit.divisions.forEach((d, i) =>
+        d.members.forEach((m, j) => {
+          if (badRole(DIVISION_ROLES, m.role)) {
+            ctx.addIssue({
+              code: "custom",
+              path: ["divisions", i, "members", j, "role"],
+              message: "Choose a role.",
+            });
+          }
+        }),
+      );
+      return;
+    }
+    if (unit.members.length > 1) {
+      ctx.addIssue({ code: "custom", path: ["members"], message: "A core unit has one person." });
+    }
+    if (unit.divisions.length > 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["divisions"],
+        message: "A core unit has no divisions.",
+      });
+    }
+  });
 export type OrgUnitInput = z.infer<typeof OrgUnitInputSchema>;
+
+/**
+ * A core unit is named by its type and its person is its head; in a directorate or a bureau only
+ * Kepala is a head. Whatever the form sent.
+ */
+export function normalizeOrgUnit(unit: OrgUnitInput): OrgUnitInput {
+  if (!isCoreUnit(unit.type)) {
+    const head = (m: UnitMember): UnitMember => ({ ...m, head: m.role === HEAD_ROLE });
+    return {
+      ...unit,
+      members: unit.members.map(head),
+      divisions: unit.divisions.map((d) => ({ ...d, members: d.members.map(head) })),
+    };
+  }
+  const name = CORE_UNIT_NAMES[unit.type];
+  return { ...unit, name, members: unit.members.map((m) => ({ ...m, role: name, head: true })) };
+}
 
 export const ORG_UNIT_MOVE_LIMIT = 400;
 
@@ -403,9 +522,11 @@ export const movedPath = (
   unitPath: readonly string[],
 ): string[] => [...unitPath, unitId, ...path.slice(path.indexOf(unitId) + 1)];
 
-export function inTreeOrder<T extends Pick<OrgUnit, "id" | "parentId" | "sort" | "name">>(
-  units: readonly T[],
-): T[] {
+/** Siblings go by the rank of their type (Sekjen first, then the other core units, directorates, bureaus ...), then `sort`, then name. */
+export function inTreeOrder<
+  T extends Pick<OrgUnit, "id" | "parentId" | "sort" | "name"> & { readonly type?: OrgUnitType },
+>(units: readonly T[]): T[] {
+  const rank = (u: T) => (u.type ? ORG_UNIT_TYPES.indexOf(u.type) : 0);
   const ids = new Set(units.map((u) => u.id));
   const children = new Map<string | null, T[]>();
   for (const unit of units) {
@@ -415,7 +536,7 @@ export function inTreeOrder<T extends Pick<OrgUnit, "id" | "parentId" | "sort" |
   const ordered: T[] = [];
   const visit = (parentId: string | null) => {
     const siblings = [...(children.get(parentId) ?? [])].sort(
-      (a, b) => a.sort - b.sort || a.name.localeCompare(b.name),
+      (a, b) => rank(a) - rank(b) || a.sort - b.sort || a.name.localeCompare(b.name),
     );
     for (const unit of siblings) {
       ordered.push(unit);

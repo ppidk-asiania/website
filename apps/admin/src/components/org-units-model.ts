@@ -23,6 +23,10 @@ export interface OrgUnitItem {
   people: number;
 }
 
+/** The units a unit may report to: not itself and nothing below it (a new unit may report to any). */
+export const parentChoices = (units: readonly OrgUnitItem[], unit: OrgUnitItem | null) =>
+  units.filter((u) => !unit || (u.id !== unit.id && !u.path.includes(unit.id)));
+
 export function toOrgUnitItem(u: OrgUnit): OrgUnitItem {
   return {
     id: u.id,

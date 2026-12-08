@@ -76,8 +76,6 @@ const letterPdf = () =>
     toPng: (bytes) => Promise.resolve(bytes),
     verification: { host: "verif.ppiasiania.id", webUrl: null },
     uuid,
-    signatures: { get: () => Promise.resolve(null) },
-    signatureKey: () => null,
   });
 const actions = () =>
   createLetterActions({

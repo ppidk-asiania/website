@@ -20,7 +20,14 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FieldError } from "@/components/ui/field-error";
 import { Button } from "@/components/ui/button";
 import { DataTable, Pagination, type Column } from "@/components/ui/data-table";
-import { MenuDivider, MenuItem, RowMenu, Tabs, useListTable } from "@/components/ui/list-controls";
+import {
+  MenuDivider,
+  MenuItem,
+  RowMenu,
+  swapTransition,
+  Tabs,
+  useListTable,
+} from "@/components/ui/list-controls";
 import { Modal } from "@/components/ui/modal";
 import { ToastBanner, useToastMessage } from "@/components/ui/toast";
 import { CHAPTER_REGION_LABELS, CHAPTER_RISK_LABELS, label } from "@/labels";
@@ -614,7 +621,10 @@ function OrganizationsList({
               aria-label="Country"
               value={universities.country}
               onChange={(e) =>
-                router.push(`/organizations?view=universities&country=${e.target.value}`)
+                swapTransition(
+                  () => router.push(`/organizations?view=universities&country=${e.target.value}`),
+                  e.target,
+                )
               }
             >
               {universities.countries.map((c) => (

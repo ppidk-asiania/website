@@ -136,7 +136,7 @@ Since 14.2 the PDF and the boxes are part of the draft, so issuing is one action
 
 ```text
 draft (Document: own PDF) + PDF + boxes ─→ review ─→ corrected ─→ desks ─→ approved
-  ─→ "Issue and number": number taken, number/QR/signatures printed ─→ issued
+  ─→ "Issue and number": number taken, number/QR/stamp printed ─→ issued
 ```
 
 - **Write**: choose "Own PDF" when creating (fixed afterwards); no body; an optional draft link.
@@ -162,7 +162,7 @@ draft (Document: own PDF) + PDF + boxes ─→ review ─→ corrected ─→ de
   `awaiting_file`: fix the file or boxes and press **Issue the stamped PDF** (`issueFile`). Letters
   numbered before 14.2 are `awaiting_file` too and finish the same way: type the number into the PDF,
   upload it (the number check applies: a text layer of ≥ 40 characters must contain the number, a scan
-  is "not checked"), place the QR and signatures, issue.
+  is "not checked"), place the QR and stamp, issue.
 - **Preview** (`GET /api/letters/<id>/pdf`) and **Issue the stamped PDF** use the SAME function
   (`stampUpload` in `apps/admin/src/server/letter-pdf.ts`): the stamped bytes are the archive (sha256,
   size) and the letter becomes `issued`. A stored upload whose checksum no longer matches is refused;
@@ -244,28 +244,6 @@ Many sheets from one template, from PPIDK `SertifikatService` (the opposite of t
   `apps/web/src/server/verification.ts` (`createCertificatePickup`),
   `apps/web/src/app/certificates/**`, `apps/admin/src/app/certificates/pickup/route.ts`,
   `apps/admin/src/app/(panel)/letters/[id]/participants/page.tsx`.
-
-## Personal signatures (D4)
-
-From PPIDK `TandaTanganPengguna`: one image per person, printed on the letters they signed.
-
-- **Own only**: `/settings/signature` on the website (any signed-in person; the uid always comes
-  from the session — nobody, not even a superadmin, sees or replaces another person's
-  signature). PNG (best with a transparent background) or JPEG, ≤ 2 MB, magic bytes checked.
-  Printed width 10-80 mm (default 40) and rotation -180..180 degrees clockwise (to straighten a
-  skewed scan) can be changed without a new upload.
-- **Encrypted**: the file is stored with `encryptField` (AES-256-GCM, `FIELD_ENCRYPTION_KEY`, the
-  same key on web and admin) at `members/signatures/<uid>_<random>.enc`; `userSignatures/{uid}`
-  records the path, type, width and rotation. A new upload is stored first, then the old file
-  is removed. No key = signatures are off (upload refused, nothing printed).
-- **On letters** (`apps/admin/src/server/letter-pdf.ts`): only on a desk that person has already
-  signed, at the set width (never wider than the column), turned about its centre. The issued
-  letter's archive freezes it: a later change never alters an issued letter. A missing record,
-  a lost or undecryptable file, or an image pdf-lib cannot read prints the electronic-signature
-  box instead — a signature never blocks a letter.
-- Code: `src/documents/signatures.ts`, `packages/db/src/sql/signatures.ts`,
-  `apps/web/src/server/signature.ts`, `apps/web/src/app/settings/signature/**`,
-  `apps/web/src/app/api/account/signature/route.ts`.
 
 ## Public verification (D7)
 
@@ -382,7 +360,7 @@ folder> [--files <downloaded PPIDK PDFs>] [--apply]` (dry run by default, writes
 - Files: archived letter PDFs (`pdf_path`) and incoming scans, only real PDFs found under `--files`;
   an upload-path PDF whose sha256 differs from PPIDK's `berkas_sha256` is not imported (reported).
   Non-PDF scans (JPG/PNG) are reported, not imported.
-- Not imported: personal signatures (encrypted with PPIDK's key; people upload them again), the
+- Not imported: personal signatures (the feature was removed), the
   certificate pickup e-mail (PPIDK kept none, so imported sheets are not on the pickup page), and
   letter types whose code the platform refuses keep no code pointer (rename them; reported).
 
@@ -394,7 +372,7 @@ folder> [--files <downloaded PPIDK PDFs>] [--apply]` (dry run by default, writes
 `tests/unit/pdf.test.ts`, `tests/integration/letter-pdf.test.ts`, `tests/unit/verification.test.ts`,
 `tests/integration/verification.test.ts`, `tests/unit/incoming.test.ts`,
 `tests/unit/admin-incoming.test.ts`, `tests/integration/incoming.test.ts`,
-`tests/integration/signatures.test.ts`, `tests/unit/pdf-stamp.test.ts`,
+`tests/unit/pdf-stamp.test.ts`,
 `tests/unit/certificates.test.ts`, `tests/unit/certificate-pdf.test.ts`,
 `tests/integration/certificates.test.ts`, `tests/unit/ppidk-documents-import.test.ts`,
 `tests/unit/letter-archive.test.ts`, `tests/integration/letter-archive.test.ts`,

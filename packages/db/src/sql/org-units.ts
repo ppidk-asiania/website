@@ -9,12 +9,17 @@ import {
   type OrgUnit,
   type OrgUnitInput,
   type OrgUnitType,
+  CORE_UNIT_TYPES,
   type PeriodStatus,
+  type PublicOrgUnit,
+  type PublicUnitMember,
+  type PublicUnitPage,
   type UnitDivision,
   type UnitMember,
   type UnitRoleMap,
 } from "@website/domain/organizations";
 import { ConcurrencyConflictError, RuleViolationError } from "@website/domain/shared";
+import { slugify } from "@website/domain/content";
 import { safeId } from "@website/security/validation";
 import { createSqlAuditWriter } from "./audit";
 import { createSluggedStore, toDate } from "./slugged";
@@ -233,6 +238,86 @@ export function createSqlOrgUnitStore(db: Database) {
         log.append(audit(orgUnitSnapshot(current), orgUnitSnapshot(next), current, next));
         return next;
       });
+    },
+  };
+}
+
+/** The About chart: the live units of the active period (the same period the sponsors directory uses). */
+export function createSqlOrgUnitReader(db: Database) {
+  const activeId = async () =>
+    (await db.collection("settings").doc("activePeriod").get()).get("periodId") as
+      string | undefined;
+  /** Drafts and deleted periods are never public. */
+  const publicPeriod = async (id: string) => {
+    const period = await db.collection("periods").doc(id).get();
+    return period.exists && !period.get("deletedAt") && period.get("status") !== "draft"
+      ? period
+      : null;
+  };
+  /** The live units of the given period, or of the active one. */
+  const live = async (selected?: string): Promise<OrgUnit[]> => {
+    const periodId = selected ?? (await activeId());
+    if (!periodId || (selected && !(await publicPeriod(selected)))) return [];
+    const snapshot = await db.collection("orgUnits").where("periodId", "==", periodId).get();
+    return inTreeOrder(
+      snapshot.docs
+        .map((doc) => toOrgUnit(doc.id, doc.data()))
+        .filter((u) => !u.deletedAt && u.active),
+    );
+  };
+  const person = ({ name, role, photo, chapterId }: UnitMember): PublicUnitMember => ({
+    name,
+    role,
+    photo,
+    chapterId: chapterId ?? null,
+  });
+  const toPage = (u: OrgUnit): PublicUnitPage => ({
+    id: u.id,
+    name: u.name,
+    type: u.type,
+    members: u.members.map(person),
+    divisions: u.divisions.map((d) => ({ name: d.name, members: d.members.map(person) })),
+  });
+
+  return {
+    /** The name and cabinet of the given period (default: the active one), the line under a unit page's title. */
+    async activePeriod(
+      selected?: string,
+    ): Promise<{ id: string; name: string; cabinet: string } | null> {
+      const id = selected ?? (await activeId());
+      const period = id ? await publicPeriod(id) : null;
+      return id && period
+        ? {
+            id,
+            name: period.get("name") as string,
+            cabinet: (period.get("cabinet") as string | undefined) ?? "",
+          }
+        : null;
+    },
+
+    /** The periods a visitor can look at: everything but drafts, newest name first. */
+    async periods(): Promise<{ id: string; name: string }[]> {
+      const snapshot = await db.collection("periods").get();
+      return snapshot.docs
+        .filter((d) => !d.get("deletedAt") && d.get("status") !== "draft")
+        .map((d) => ({ id: d.id, name: d.get("name") as string }))
+        .sort((x, y) => y.name.localeCompare(x.name));
+    },
+
+    async activeChart(): Promise<PublicOrgUnit[]> {
+      return (await live()).map(({ id, parentId, name, type }) => ({ id, parentId, name, type }));
+    },
+
+    /** One live unit for its public page, found by the slug of its name; null when it is not live in that period. */
+    async activeUnit(slug: string, selected?: string): Promise<PublicUnitPage | null> {
+      const unit = (await live(selected)).find((u) => slugify(u.name) === slug);
+      return unit ? toPage(unit) : null;
+    },
+
+    /** The six core units with their person, in the order of the board, for the one core page. */
+    async activeCore(selected?: string): Promise<PublicUnitPage[]> {
+      const units = (await live(selected)).filter((u) => CORE_UNIT_TYPES.some((t) => t === u.type));
+      return CORE_UNIT_TYPES.flatMap((type) => units.filter((u) => u.type === type).map(toPage));
     },
   };
 }

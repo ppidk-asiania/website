@@ -10,6 +10,7 @@ import {
   useSyncExternalStore,
   type KeyboardEvent,
 } from "react";
+import { FieldIcon } from "@/components/site-field-icon";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { parseAccount, readAccount, rememberAccount } from "@/lib/remembered-account";
 
@@ -39,10 +40,29 @@ export function AccountFallback(props: { t: Labels }) {
   return account ? <SiteAccount {...account} t={props.t} /> : <LoginChip t={props.t} />;
 }
 
+function Avatar(props: { initials: string; picture: string | null }) {
+  return props.picture ? (
+    // eslint-disable-next-line @next/next/no-img-element -- provider photo, any host
+    <img
+      className="site-account-avatar"
+      src={props.picture}
+      alt=""
+      width={40}
+      height={40}
+      referrerPolicy="no-referrer"
+    />
+  ) : (
+    <span className="site-account-avatar" aria-hidden="true">
+      {props.initials}
+    </span>
+  );
+}
+
 export function SiteAccount(props: {
   name: string;
   initials: string;
   picture: string | null;
+  email?: string | null;
   /** Set only for people who can open the admin app: adds its Dashboard to the menu. */
   adminUrl?: string | null;
   t: Labels;
@@ -54,9 +74,12 @@ export function SiteAccount(props: {
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
-  const { name, initials, picture } = props;
+  const { name, initials, picture, email } = props;
 
-  useEffect(() => rememberAccount({ name, initials, picture }), [name, initials, picture]);
+  useEffect(
+    () => rememberAccount({ name, initials, picture, email: email ?? null }),
+    [name, initials, picture, email],
+  );
 
   useEffect(() => {
     if (!open) return;
@@ -107,21 +130,7 @@ export function SiteAccount(props: {
         aria-label={`${props.t.menu}: ${props.name}`}
         onClick={() => setOpen((value) => !value)}
       >
-        {props.picture ? (
-          // eslint-disable-next-line @next/next/no-img-element -- provider photo, any host
-          <img
-            className="site-account-avatar"
-            src={props.picture}
-            alt=""
-            width={40}
-            height={40}
-            referrerPolicy="no-referrer"
-          />
-        ) : (
-          <span className="site-account-avatar" aria-hidden="true">
-            {props.initials}
-          </span>
-        )}
+        <Avatar initials={initials} picture={picture} />
       </button>
       {open && (
         <div
@@ -132,18 +141,29 @@ export function SiteAccount(props: {
           className="site-account-menu"
           onKeyDown={onMenuKeyDown}
         >
+          <div className="site-account-head">
+            <Avatar initials={initials} picture={picture} />
+            <div>
+              <p className="site-account-name">{name}</p>
+              {email && email !== name ? <p className="site-account-email">{email}</p> : null}
+            </div>
+          </div>
           {props.adminUrl ? (
             <a role="menuitem" href={props.adminUrl}>
+              <FieldIcon name="monitor" />
               {props.t.dashboard}
             </a>
           ) : null}
           <a role="menuitem" href="/settings/profile">
+            <FieldIcon name="user" />
             {props.t.profile}
           </a>
           <a role="menuitem" href="/settings/account">
+            <FieldIcon name="gear" />
             {props.t.account}
           </a>
           <button role="menuitem" type="button" onClick={() => void signOut()}>
+            <FieldIcon name="logout" />
             {props.t.logout}
           </button>
         </div>

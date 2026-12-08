@@ -1,6 +1,6 @@
 import { degrees, PDFDocument, rgb, type PDFFont, type PDFPage } from "pdf-lib";
 import { embedTimes, INK, MM, MUTED, plain, printable, wrapRuns, type Fonts } from "./flow";
-import { drawTurned, tryEmbed, type LetterDesk, type PdfImage } from "./letter";
+import { tryEmbed, type LetterDesk, type PdfImage } from "./letter";
 import { qrPng } from "./qr";
 
 const PAGE = { width: 297 * MM, height: 210 * MM };
@@ -119,17 +119,7 @@ export async function renderCertificatePdf(input: CertificatePdfInput): Promise<
       write(input.placeAndDate, x, top + 3 * MM, 9.5);
     }
     write(desk.label, x, top - 1 * MM, 8.5);
-    const image =
-      desk.signedOn && desk.signature ? await tryEmbed(doc, desk.signature.image) : null;
-    if (image && desk.signature) {
-      drawTurned(page, image, {
-        x,
-        top: top - 3 * MM,
-        width: Math.min(desk.signature.widthMm * MM, (20 * MM * image.width) / image.height),
-        max: column - 4 * MM,
-        rotation: desk.signature.rotation,
-      });
-    } else if (desk.signedOn) {
+    if (desk.signedOn) {
       write(`Ditandatangani secara elektronik, ${desk.signedOn}`, x, top - 12 * MM, 7.5);
     }
     write(desk.name ?? ".....................", x, bottom + 6 * MM, 9.5, fonts.bold);

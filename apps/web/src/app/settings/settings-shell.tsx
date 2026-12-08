@@ -7,14 +7,13 @@ type Dictionary = (typeof DICTIONARIES)[keyof typeof DICTIONARIES];
 /** The settings frame: tabs on the left (one page per tab), the open tab on the right. */
 export function SettingsShell(props: {
   d: Dictionary;
-  tab: "profile" | "account" | "certificates" | "signature";
+  tab: "profile" | "account" | "certificates";
   children: ReactNode;
 }) {
   const tabs = [
     { id: "profile", label: props.d.account.profile, icon: "user" },
     { id: "account", label: props.d.account.account, icon: "gear" },
     { id: "certificates", label: props.d.submissions.certificates, icon: "shield" },
-    { id: "signature", label: props.d.signature.title, icon: "pen" },
   ] as const;
   return (
     <main className="site-settings">

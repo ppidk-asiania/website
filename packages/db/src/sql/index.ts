@@ -67,7 +67,7 @@ export {
   type SqlPageViewStore,
 } from "./page-views";
 export { nextNumbers } from "./counters";
-export { createSqlSignatureStore, type SqlSignatureStore } from "./signatures";
+export { createSqlSignatureStore } from "./signatures";
 export {
   createSqlOrgDocumentReader,
   createSqlOrgDocumentStore,
@@ -176,6 +176,7 @@ export {
   type UniversityDecision,
 } from "./universities";
 export {
+  createSqlOrgUnitReader,
   createSqlOrgUnitStore,
   orgUnitSnapshot,
   type SqlOrgUnitStore,

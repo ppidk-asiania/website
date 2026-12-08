@@ -275,7 +275,7 @@ describe("periods and units (delete rules, cabinet members)", () => {
   };
   const person = (name: string, head = false) => ({
     name,
-    role: "Staff Bidang",
+    role: "Sekretaris",
     head,
     photo: null,
   });
@@ -298,7 +298,7 @@ describe("periods and units (delete rules, cabinet members)", () => {
     for (const bad of [
       { members: [{ ...person("Sari"), name: "" }] },
       { members: [{ ...person("Sari"), role: "" }] },
-      { members: [{ ...person("Sari"), userId: "u1" }] },
+      { members: [{ ...person("Sari"), appointed: "u1" }] },
       { divisions: [{ name: "", members: [] }] },
       { divisions: [{ name: "Bidang", members: Array(51).fill(person("Sari")) }] },
     ]) {

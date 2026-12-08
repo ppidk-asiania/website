@@ -184,7 +184,7 @@ router.push("/things"); router.refresh();
   in which only table rows (`.admin-table tbody`, and the empty message) fade out, pause 80ms and
   fade in (`--tab-out`, `--tab-pause`, `--tab-in`); the header, tabs, counts and pager switch at
   once. Each table keeps its height until the new rows are in, and the rows skip their own
-  staggered entrance. Tabs that navigate with `router.push` keep the default crossfade. Page CSS may change gaps and
+  staggered entrance. Tabs that navigate with `router.push` (Letters, Organizations) run the same swap, and a page that replaces its tab bar during the swap hands the indicator's position on, so it still slides. `swapTransition` (`ui/list-controls.tsx`) is that swap; the Universities country select and the Structure page's period menu use it too. Page CSS may change gaps and
   margins, not the row's overflow.
 - **Scrollbar.** Every scrollbar (page, side panel, popups, menus, tables, code blocks) is a slim
   rounded thumb on a transparent track (`*::-webkit-scrollbar` in `globals.css`); the tab row has none (see Tabs). Only the page reserves its gutter

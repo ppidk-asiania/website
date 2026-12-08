@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  divisionRoleTitle,
+  roleTitle,
+  inTreeOrder,
   activeSeats,
   APPOINTMENT_SEATS,
   CORE_UNIT_TYPES,
@@ -8,6 +11,7 @@ import {
   deskTitle,
   derivedAssignments,
   ORG_UNIT_TYPES,
+  normalizeOrgUnit,
   OrgUnitInputSchema,
   PeriodFormSchema,
   SUGGESTED_APPOINTMENT_ROLES,
@@ -68,6 +72,115 @@ describe("core unit types follow the new statutes", () => {
     for (const type of ["bidang", "divisi", "staf"]) {
       expect(OrgUnitInputSchema.safeParse({ ...unit, type }).success, type).toBe(false);
     }
+  });
+
+  it("only a directorate or a bureau has a team and divisions; a core unit is one person", () => {
+    const base = {
+      periodId: "p1",
+      parentId: null,
+      name: "Media",
+      code: "MED",
+      description: "",
+      sort: 0,
+      active: true,
+    };
+    const person = {
+      name: "Sari",
+      role: "Kepala",
+      head: true,
+      photo: null,
+      chapterId: null,
+      userId: null,
+    };
+    const division = { name: "Bidang Audit", members: [person] };
+    const parse = (type: string, members: unknown[], divisions: unknown[]) =>
+      OrgUnitInputSchema.safeParse({ ...base, type, members, divisions }).success;
+    for (const type of CORE_UNIT_TYPES) {
+      expect(parse(type, [person], []), type).toBe(true);
+      expect(parse(type, [person, person], []), type).toBe(false);
+      expect(parse(type, [], [division]), type).toBe(false);
+    }
+    for (const type of ["direktorat", "biro"]) {
+      expect(parse(type, [person, person], [division]), type).toBe(true);
+    }
+  });
+
+  it("a core unit is named by its type and its person is its head", () => {
+    const base = {
+      periodId: "p1",
+      parentId: null,
+      code: "SEK",
+      description: "",
+      sort: 0,
+      active: true,
+      divisions: [],
+    };
+    const person = {
+      name: "Sari",
+      role: "Kepala",
+      head: false,
+      photo: null,
+      chapterId: null,
+      userId: null,
+    };
+    const core = OrgUnitInputSchema.parse({
+      ...base,
+      name: "Koordinator",
+      type: "sekretaris_jenderal",
+      members: [person],
+    });
+    expect(normalizeOrgUnit(core)).toMatchObject({
+      name: "Sekretaris Jenderal",
+      members: [{ name: "Sari", role: "Sekretaris Jenderal", head: true }],
+    });
+    const directorate = OrgUnitInputSchema.parse({
+      ...base,
+      name: "Direktorat Media",
+      type: "direktorat",
+      members: [person],
+    });
+    // in a directorate or a bureau only Kepala is the head
+    expect(normalizeOrgUnit(directorate)).toMatchObject({
+      members: [{ role: "Kepala", head: true }],
+    });
+    const deputy = { ...person, role: "Wakil Kepala", head: true };
+    expect(normalizeOrgUnit({ ...directorate, members: [deputy] }).members[0]?.head).toBe(false);
+  });
+
+  it("a team member's role is Kepala, Wakil Kepala, Sekretaris or Bendahara; a division adds Staff", () => {
+    const base = {
+      periodId: "p1",
+      parentId: null,
+      name: "Media",
+      code: "MED",
+      type: "direktorat",
+      description: "",
+      sort: 0,
+      active: true,
+    };
+    const person = (role: string) => ({
+      name: "Sari",
+      role,
+      head: false,
+      photo: null,
+      chapterId: null,
+      userId: null,
+    });
+    const team = (role: string) =>
+      OrgUnitInputSchema.safeParse({ ...base, members: [person(role)] }).success;
+    const division = (role: string) =>
+      OrgUnitInputSchema.safeParse({
+        ...base,
+        divisions: [{ name: "Bidang Audit", members: [person(role)] }],
+      }).success;
+    for (const role of ["Kepala", "Wakil Kepala", "Sekretaris", "Bendahara"]) {
+      expect(team(role), role).toBe(true);
+      expect(division(role), role).toBe(true);
+    }
+    expect(team("Staff")).toBe(false);
+    expect(division("Staff")).toBe(true);
+    expect(team("Ketua")).toBe(false);
+    expect(division("Ketua")).toBe(false);
   });
 
   it("the head of a core unit gets the core role, whatever the unit is called", () => {
@@ -192,5 +305,53 @@ describe("seats (step 10.2, DEC-20)", () => {
       { orgUnitId: "media", orgUnitPath: ["dirs", "media"], unitType: "direktorat", seat: "head" },
     ]);
     expect(activeSeats([seat({})], units, undefined)).toEqual([]);
+  });
+});
+
+describe("tree order by unit type", () => {
+  it("puts siblings in the order of their type before name, under their parent", () => {
+    const unit = (id: string, name: string, type: string, parentId: string | null = null) => ({
+      id,
+      name,
+      type: type as never,
+      parentId,
+      sort: 0,
+    });
+    const ordered = inTreeOrder([
+      unit("b", "Biro A", "biro"),
+      unit("d", "Direktorat Z", "direktorat"),
+      unit("w", "Wakil", "wakil_sekretaris_jenderal"),
+      unit("s", "Sekjen", "sekretaris_jenderal"),
+      unit("c", "Direktorat A", "direktorat"),
+    ]);
+    expect(ordered.map((u) => u.id)).toEqual(["s", "w", "c", "d", "b"]);
+  });
+
+  it("ranks a unit without a type first", () => {
+    const base = { name: "n", parentId: null, sort: 0 };
+    const ordered = inTreeOrder([
+      { ...base, id: "b", type: "biro" as const },
+      { ...base, id: "x" },
+    ]);
+    expect(ordered.map((u) => u.id)).toEqual(["x", "b"]);
+  });
+});
+
+describe("role titles on the public unit page", () => {
+  it("spells a team role out in English with its unit, a Bidang role with its Bidang", () => {
+    const media = { type: "direktorat" as const, name: "Komunikasi Digital" };
+    expect(roleTitle("Kepala", media)).toBe("Director of Komunikasi Digital");
+    expect(roleTitle("Wakil Kepala", media)).toBe("Deputy Director of Komunikasi Digital");
+    expect(roleTitle("Sekretaris", media)).toBe("Secretary of Directorate Komunikasi Digital");
+    expect(roleTitle("Bendahara", { type: "biro", name: "Media" })).toBe(
+      "Treasurer of Bureau Media",
+    );
+    expect(roleTitle("Kepala", { type: "biro", name: "Media" })).toBe("Head of Bureau Media");
+    expect(divisionRoleTitle("Staff", "Audit")).toBe("Staff of Bidang Audit");
+    expect(divisionRoleTitle("Wakil Kepala", "Audit")).toBe("Deputy Head of Bidang Audit");
+    // An unlisted role stays as stored; a unit that is not a Directorate or Bureau shows it bare.
+    expect(roleTitle("Anggota", media)).toBe("Anggota of Directorate Komunikasi Digital");
+    expect(roleTitle("Kepala", { type: "bidang", name: "Audit" })).toBe("Kepala");
+    expect(divisionRoleTitle("Anggota", "Audit")).toBe("Anggota of Bidang Audit");
   });
 });

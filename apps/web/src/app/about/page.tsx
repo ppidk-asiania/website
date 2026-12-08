@@ -5,9 +5,17 @@ import { AboutStory } from "@/components/scroll-motion";
 import { groupOrgDocuments } from "@website/domain/organizations";
 import { DICTIONARIES, LANG_COOKIE, languageFrom } from "@/i18n/dictionaries";
 import { activeChapters } from "@/server/chapters";
+import { activePeriodLabel, orgChartUnits, periodYear } from "@/server/org-chart";
 import { publicOrgDocuments } from "@/server/org-documents";
 import { logger } from "@/server/session";
 import { pageMetadata } from "@/i18n/localized";
+
+/** The Kolaborasi backdrops, one per card in order (static files in public/about). */
+const KOLABORASI_PHOTOS = [
+  "/about/kolaborasi-1.webp",
+  "/about/kolaborasi-2.webp",
+  "/about/kolaborasi-3.webp",
+];
 
 export const generateMetadata = () => pageMetadata("about");
 
@@ -58,8 +66,7 @@ function Letters({ text }: { text: string }) {
 
 async function AboutContent() {
   const t = DICTIONARIES[languageFrom((await cookies()).get(LANG_COOKIE)?.value)];
-  const kolaborasiTitle = t.about.kolaborasiHeading.split(" ");
-  const [documents, chapters] = await Promise.all([
+  const [documents, chapters, units, period] = await Promise.all([
     publicOrgDocuments().catch((error: unknown) => {
       logger().error("about_statutes_failed", { error: String(error) });
       return [];
@@ -68,6 +75,11 @@ async function AboutContent() {
       logger().error("about_chapters_failed", { error: String(error) });
       return [];
     }),
+    orgChartUnits().catch((error: unknown) => {
+      logger().error("about_structure_failed", { error: String(error) });
+      return [];
+    }),
+    activePeriodLabel().catch(() => null),
   ]);
   // the newest uploaded AD/ART PDF is shown on the page; an https-link document cannot be framed
   const statutes = groupOrgDocuments(documents).get("statutes")?.[0];
@@ -134,12 +146,16 @@ async function AboutContent() {
         ) : null}
 
         <section className="site-about__kolaborasi">
-          {/* one row that AboutStory slides sideways: the title, then the cards */}
+          {/* one photo per card behind the slider; AboutStory crossfades to the card in front */}
+          <div className="site-about__kolaborasi-photos" aria-hidden="true">
+            {KOLABORASI_PHOTOS.map((src) => (
+              // eslint-disable-next-line @next/next/no-img-element -- full-screen backdrop, sized by CSS
+              <img key={src} src={src} alt="" width={1920} height={1080} loading="lazy" />
+            ))}
+          </div>
+          <h2 className="site-about__kolaborasi-title">{t.about.kolaborasiHeading}</h2>
+          {/* one row that AboutStory slides sideways, one card at a time */}
           <div className="site-about__kolaborasi-track">
-            <h2 className="site-about__kolaborasi-title">
-              {/* two halves: one line each in the sliding row */}
-              <span>{kolaborasiTitle[0]}</span> <span>{kolaborasiTitle.slice(1).join(" ")}</span>
-            </h2>
             <div className="site-about__cards">
               {t.about.kolaborasiParagraphs.map((paragraph) => (
                 <article className="site-about__card" key={paragraph.slice(0, 24)}>
@@ -186,25 +202,12 @@ async function AboutContent() {
           </ul>
         </section>
 
-        <section className="site-about__org">
-          <h2 className="site-about__eyebrow">{t.about.structureHeading}</h2>
-          <OrgChart org={t.about.org} />
-        </section>
-
-        <section className="site-about__history">
-          <h2 className="site-about__eyebrow">{t.about.historyHeading}</h2>
-          <ol className="site-about__periods">
-            {t.about.history.map((period) => (
-              <li className="site-about__period" key={period.image}>
-                <figure className="site-about__period-shot">
-                  <h3 className="site-about__period-year">{period.year}</h3>
-                  {/* eslint-disable-next-line @next/next/no-img-element -- period picture, sized by CSS */}
-                  <img src={period.image} alt="" width={1280} height={800} loading="lazy" />
-                </figure>
-              </li>
-            ))}
-          </ol>
-        </section>
+        {units.length > 0 ? (
+          <section className="site-about__org">
+            <h2 className="site-about__eyebrow">{t.about.structureHeading}</h2>
+            <OrgChart units={units} org={t.about.org} year={periodYear(period?.name ?? "")} />
+          </section>
+        ) : null}
 
         {adArt ? (
           <section className="site-about__ad">
