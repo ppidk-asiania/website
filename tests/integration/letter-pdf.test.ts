@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash } from "node:crypto";
 import { PDFDocument, PDFName, PDFRawStream } from "pdf-lib";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -6,10 +6,8 @@ import {
   type Letter,
   type LetterArchive,
   type LetterType,
-  type UserSignature,
 } from "@website/domain/documents";
 import { normalizePermissions, type Principal, type Scope } from "@website/permissions";
-import { encryptField } from "@website/security";
 import { pdfText, qrPng } from "@website/pdf";
 import {
   ArchiveDamagedError,
@@ -94,9 +92,6 @@ const context: LetterContext = {
 
 let files: Map<string, Uint8Array>;
 let recorded: LetterArchive | null;
-let signatures: Map<string, UserSignature>;
-let signatureKey: string | null;
-const KEY = randomBytes(32).toString("base64");
 let uuids = 0;
 const deps = (
   verification: { host: string | null; webUrl: string | null } = {
@@ -120,16 +115,12 @@ const deps = (
   toPng: (bytes: Uint8Array) => Promise.resolve(bytes),
   verification,
   uuid: () => `abcd${String((uuids += 1)).padStart(4, "0")}-0000`,
-  signatures: { get: (uid: string) => Promise.resolve(signatures.get(uid) ?? null) },
-  signatureKey: () => signatureKey,
 });
 
 beforeEach(() => {
   files = new Map();
   recorded = null;
   uuids = 0;
-  signatures = new Map();
-  signatureKey = KEY;
 });
 
 const imageCount = async (bytes: Uint8Array) =>
@@ -148,13 +139,11 @@ describe("letter desks as printed", () => {
         label: "Sekretaris Jenderal PPIDK Asia dan Oseania",
         name: "Budi K",
         signedOn: "2 November 2026",
-        signature: null,
       },
       {
         label: "Sekretaris Eksekutif PPIDK Asia dan Oseania",
         name: "Rina S",
         signedOn: "2 November 2026",
-        signature: null,
       },
     ]);
     const corrected = { ...letter, status: "corrected" as const, signers: [], coordinator: null };
@@ -163,13 +152,11 @@ describe("letter desks as printed", () => {
         label: "Sekretaris Jenderal PPIDK Asia dan Oseania",
         name: null,
         signedOn: null,
-        signature: null,
       },
       {
         label: "Sekretaris Eksekutif PPIDK Asia dan Oseania",
         name: "Now Renamed",
         signedOn: "2 November 2026",
-        signature: null,
       },
     ]);
     expect(
@@ -179,58 +166,17 @@ describe("letter desks as printed", () => {
         label: "Sekretaris Jenderal PPIDK Asia dan Oseania",
         name: null,
         signedOn: "2 November 2026",
-        signature: null,
       },
     ]);
     const single = { ...context, type: { ...type, requiresCoordinator: false } };
     expect(letterDesks({ ...corrected, secretary: { uid: "unknown", at } }, single)).toEqual([
-      { label: "Sekretariat Jenderal", name: null, signedOn: "2 November 2026", signature: null },
+      { label: "Sekretariat Jenderal", name: null, signedOn: "2 November 2026" },
     ]);
   });
 });
 
-describe("personal signatures on letters (4.6)", () => {
-  const store = async (uid: string, path: string, rotation = 0) => {
-    files.set(path, new TextEncoder().encode(encryptField(await qrPng(uid, 120), KEY)));
-    signatures.set(uid, { uid, path, type: "png", widthMm: 40, rotation, updatedAt: at });
-  };
-
-  it("letterDesks prints a signature only on a signed desk", () => {
-    const image = {
-      image: { bytes: new Uint8Array(), type: "png" as const },
-      widthMm: 30,
-      rotation: 5,
-    };
-    const pending = { ...letter, coordinator: null, signers: [] };
-    const desks = letterDesks(
-      pending,
-      context,
-      new Map([
-        ["sekjen", image],
-        ["koor", image],
-      ]),
-    );
-    expect(desks.map((d) => d.signature)).toEqual([null, image]);
-  });
-
-  it("decrypts the signers' images; a missing key, record or broken file prints none", async () => {
-    const pdf = createLetterPdf(deps());
-    const without = await imageCount(await pdf.render(letter, context, null));
-    await store("sekjen", "members/signatures/sekjen_1.enc", 12);
-    await store("koor", "members/signatures/koor_1.enc");
-    expect(await imageCount(await pdf.render(letter, context, null))).toBe(without + 2);
-    files.set("members/signatures/koor_1.enc", new TextEncoder().encode("v1:broken"));
-    expect(await imageCount(await pdf.render(letter, context, null))).toBe(without + 1);
-    files.delete("members/signatures/sekjen_1.enc");
-    expect(await imageCount(await pdf.render(letter, context, null))).toBe(without);
-    await store("sekjen", "members/signatures/sekjen_2.enc");
-    signatureKey = null;
-    expect(await imageCount(await pdf.render(letter, context, null))).toBe(without);
-  });
-});
-
 describe("upload path stamping (D3)", () => {
-  it("stamps the signed desks' signatures and the QR where placed; refuses a changed file", async () => {
+  it("stamps the QR where placed; refuses a changed file", async () => {
     const doc = await PDFDocument.create();
     doc.addPage();
     const original = await doc.save();
@@ -243,18 +189,6 @@ describe("upload path stamping (D3)", () => {
       uploadedBy: "author",
       uploadedAt: at,
     };
-    files.set(
-      "members/signatures/sekjen_1.enc",
-      new TextEncoder().encode(encryptField(await qrPng("s", 80), KEY)),
-    );
-    signatures.set("sekjen", {
-      uid: "sekjen",
-      path: "members/signatures/sekjen_1.enc",
-      type: "png",
-      widthMm: 40,
-      rotation: 0,
-      updatedAt: at,
-    });
     const waiting: Letter = {
       ...letter,
       source: "upload",
@@ -273,7 +207,7 @@ describe("upload path stamping (D3)", () => {
         coordinator: { page: 1, xMm: 30, yMm: 230, wMm: null, withStamp: false },
       },
     });
-    expect(await imageCount(stamped)).toBe(2);
+    expect(await imageCount(stamped)).toBe(1);
     const numbered = await pdf.stampUpload({
       ...waiting,
       placement: {

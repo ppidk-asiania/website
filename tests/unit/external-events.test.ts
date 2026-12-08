@@ -37,7 +37,7 @@ describe("events imported from national PPI websites, on /events", () => {
   it("are searched, filtered by type and PPI and paged together with our own events", () => {
     const items = [
       toExternalEvent(imported(), "chapter-cn"),
-      toExternalEvent(imported({ id: "e2", title: "Meetup", type: "meeting" }), "chapter-cn"),
+      toExternalEvent(imported({ id: "e2", title: "Meetup", type: "workshop" }), "chapter-cn"),
       toExternalEvent(imported({ id: "e3" }), "chapter-jp"),
     ];
     const now = new Date("2026-12-03T00:00:00Z");

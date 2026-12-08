@@ -300,8 +300,6 @@ describe("certificate sheets as PDF", () => {
       toPng: (bytes) => Promise.resolve(bytes),
       verification: { host: "verif.ppiasiania.id", webUrl: null },
       uuid: () => "u",
-      signatures: { get: () => Promise.resolve(null) },
-      signatureKey: () => null,
     });
   const ctx = (): LetterContext => ({
     type: { ...type, id: "sert", createdAt: clock, updatedAt: clock },

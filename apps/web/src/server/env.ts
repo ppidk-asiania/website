@@ -2,7 +2,6 @@ import "server-only";
 import {
   baseEnv,
   captchaEnv,
-  fieldEncryptionEnv,
   databaseEnv,
   filesEnv,
   googleSignInEnv,
@@ -33,7 +32,6 @@ const webEnvSchema = baseEnv
   )
   .extend(resendEnv.partial().shape)
   .extend(newsletterEnv.partial().shape)
-  .extend(fieldEncryptionEnv.shape)
   .extend(publicUrlsEnv.pick({ WEB_URL: true }).shape);
 
 export const getWebEnv = lazyEnv(() => loadEnv(webEnvSchema, process.env));

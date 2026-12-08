@@ -29,7 +29,18 @@ const as = (principal: Principal) => [() => Promise.resolve(principal), context]
 let fake: ReturnType<typeof fakeDb>;
 let units: ReturnType<typeof createSqlOrgUnitStore>;
 let periodId: string;
-const actions = () => createOrgUnitActions({ units, now: () => now });
+const account = (uid: string) => ({
+  uid,
+  email: `${uid}@example.org`,
+  name: `Name of ${uid}`,
+  chapterId: "jp",
+});
+const accounts = {
+  get: (uid: string) => Promise.resolve(uid === "ghost" ? null : account(uid)),
+  findByEmail: (email: string) =>
+    Promise.resolve(email.startsWith("ghost") ? null : account(email.split("@")[0] as string)),
+} as unknown as Parameters<typeof createOrgUnitActions>[0]["accounts"];
+const actions = () => createOrgUnitActions({ units, accounts, now: () => now });
 const auditEntries = () =>
   [...fake.docs.entries()].filter(([p]) => p.startsWith("auditLogs/")).map(([, d]) => d);
 const unit = (name: string, code: string, parentId: string | null, type = "direktorat") => ({
@@ -193,9 +204,9 @@ describe("organisation structure (org units)", () => {
       head,
       photo: null,
     });
-    const members = [person("Sari", "Kepala Direktorat", true), person("Budi", "Sekretaris")];
+    const members = [person("Sari", "Kepala", true), person("Budi", "Sekretaris")];
     const divisions = [
-      { name: "Bidang Audit", members: [person("Ayu", "Ketua Bidang Audit", true)] },
+      { name: "Bidang Audit", members: [person("Ayu", "Kepala", true)] },
       { name: "Bidang Desain", members: [] },
     ];
     const saved = await actions().save(...as(secretary))({
@@ -213,6 +224,86 @@ describe("organisation structure (org units)", () => {
       divisions: undefined,
     });
     expect(await units.get(id)).toMatchObject({ members: [], divisions: [] });
+  });
+
+  it("saves a core unit as one named person and refuses a team or divisions for it", async () => {
+    const person = { name: "Sari", role: "Kepala", head: false, photo: null };
+    const core = (extra: Record<string, unknown>) =>
+      actions().save(...as(secretary))({
+        ...unit("Koordinator", "SEKJEN", null, "sekretaris_jenderal"),
+        version: null,
+        ...extra,
+      });
+    expect(await core({ divisions: [{ name: "Bidang Audit", members: [] }] })).toMatchObject({
+      ok: false,
+      error: "invalid_input",
+    });
+    expect(await core({ members: [person, person] })).toMatchObject({
+      ok: false,
+      error: "invalid_input",
+    });
+    const saved = await core({ members: [person] });
+    const stored = await units.get(saved.ok ? saved.data.id : "");
+    expect(stored).toMatchObject({
+      name: "Sekretaris Jenderal",
+      members: [{ name: "Sari", role: "Sekretaris Jenderal", head: true }],
+      divisions: [],
+    });
+  });
+
+  it("keeps team roles to the list and makes Kepala the head", async () => {
+    const person = (role: string) => ({ name: "Sari", role, head: false, photo: null });
+    const save = (members: unknown[], divisions: unknown[] = []) =>
+      actions().save(...as(secretary))({
+        ...unit("Direktorat Media", "MED", null),
+        members,
+        divisions,
+        version: null,
+      });
+    expect(await save([person("Staff")])).toMatchObject({ ok: false, error: "invalid_input" });
+    expect(await save([person("Ketua")])).toMatchObject({ ok: false, error: "invalid_input" });
+    const saved = await save(
+      [person("Kepala"), person("Wakil Kepala")],
+      [{ name: "Bidang Audit", members: [person("Staff")] }],
+    );
+    expect(await units.get(saved.ok ? saved.data.id : "")).toMatchObject({
+      members: [{ head: true }, { head: false }],
+      divisions: [{ members: [{ role: "Staff", head: false }] }],
+    });
+  });
+
+  it("takes name and PPI Country from the linked account, not from the form", async () => {
+    const save = (userId: string) =>
+      actions().save(...as(secretary))({
+        ...unit("Direktorat Media", "MED", null),
+        members: [
+          { name: "Typed", role: "Kepala", head: true, photo: null, chapterId: "xx", userId },
+        ],
+        divisions: [],
+        version: null,
+      });
+    const saved = await save("sari");
+    expect(await units.get(saved.ok ? saved.data.id : "")).toMatchObject({
+      members: [{ name: "Name of sari", chapterId: "jp", userId: "sari" }],
+    });
+    expect(await save("ghost")).toMatchObject({ ok: false, error: "refused" });
+  });
+
+  it("looks an account up by e-mail for the editor, for structure editors only", async () => {
+    const lookup = (principal: Principal, email: string) =>
+      actions().lookup(...as(principal))({ email });
+    expect(await lookup(secretary, "Sari@Example.org")).toEqual({
+      ok: true,
+      data: { userId: "sari", name: "Name of sari", chapterId: "jp" },
+    });
+    expect(await lookup(secretary, "ghost@example.org")).toMatchObject({
+      ok: false,
+      error: "refused",
+    });
+    expect(await lookup(staff([]), "sari@example.org")).toMatchObject({
+      ok: false,
+      error: "forbidden",
+    });
   });
 
   it("deletes softly a unit without units below it; the delete can be reverted", async () => {

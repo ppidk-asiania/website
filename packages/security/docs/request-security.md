@@ -84,5 +84,5 @@ e-mails cannot be guessed in bulk (PPIDK `throttle:20,1`).
 - `encryptField(bytes, key)` / `decryptField(text, key)` — AES-256-GCM, random 12-byte IV,
   output `v1:<iv>:<tag>:<data>` (base64url). The key is `FIELD_ENCRYPTION_KEY` (32 bytes,
   base64) of the app that uses it. Used for data only its owner may see even with database or
-  bucket access (personal signatures, step 4.6). Losing the key makes the values unreadable.
+  bucket access (e.g. the Zoom Host Key). Losing the key makes the values unreadable.
 - `sha256Hex(bytes)` — stored with archived files (letters) and re-checked when served.

@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { DataTable, type Column } from "@/components/ui/data-table";
 import { Icon } from "@/components/ui/icon";
+import { swapTransition } from "@/components/ui/list-controls";
 import { ToastBanner, useToastMessage } from "@/components/ui/toast";
 import { label, ORG_UNIT_TYPE_LABELS } from "@/labels";
 import { OrgDeleteDialog, ORG_SUBTITLE } from "./organizations-page";
@@ -44,9 +45,9 @@ export function OrgStructurePage({ period, periods, units, canEdit }: Props) {
     {
       key: "unit",
       header: "Unit",
-      width: "50%",
+      width: "40%",
       render: (u) => (
-        <div>
+        <div style={{ paddingInlineStart: `calc(var(--space-6) * ${u.path.length})` }}>
           <div className="admin-table__title">{u.name}</div>
           <div className="admin-table__sub">{slugify(u.name)}</div>
         </div>
@@ -55,15 +56,25 @@ export function OrgStructurePage({ period, periods, units, canEdit }: Props) {
     {
       key: "type",
       header: "Type",
-      width: "25%",
+      width: "20%",
       render: (u) => (
         <span className="admin-table__title">{label(ORG_UNIT_TYPE_LABELS, u.type, "id")}</span>
       ),
     },
     {
+      key: "parent",
+      header: "Reports to",
+      width: "20%",
+      render: (u) => (
+        <span className="admin-table__title">
+          {units.find((p) => p.id === u.parentId)?.name ?? "-"}
+        </span>
+      ),
+    },
+    {
       key: "people",
       header: "People",
-      width: "15%",
+      width: "10%",
       render: (u) => (
         <span className="admin-table__title">
           {u.people} {u.people === 1 ? "Person" : "People"}
@@ -134,10 +145,12 @@ export function OrgStructurePage({ period, periods, units, canEdit }: Props) {
                     role="menuitem"
                     style={{ "--i": i } as CSSProperties}
                     className="admin-row-menu__item"
-                    onClick={() => {
-                      setPeriodMenu(false);
-                      router.push(`/organizations/periods/${p.id}`);
-                    }}
+                    onClick={(event) =>
+                      swapTransition(() => {
+                        setPeriodMenu(false);
+                        router.push(`/organizations/periods/${p.id}`);
+                      }, event.currentTarget)
+                    }
                   >
                     Period {p.name}
                   </button>

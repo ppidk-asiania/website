@@ -188,26 +188,75 @@ body > main {
   stroke-width: 1.5;
 }
 
+/* Dark panel like the dialogs; the `.site-header` prefix beats `.site-header a:hover` (white text),
+   which made hovered items unreadable on the old light card. */
 .site-account-menu {
   position: absolute;
   top: calc(100% + var(--space-2));
   right: 0;
   z-index: 10;
   display: grid;
-  min-width: 10rem;
-  padding: var(--space-1);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-popover);
+  gap: var(--space-1);
+  min-width: 16rem;
+  max-width: calc(100vw - 2 * var(--space-6));
+  padding: var(--space-2);
+  border: 1px solid var(--color-modal-line);
+  border-radius: var(--radius-xl);
+  background: var(--color-modal);
+  color: var(--color-on-panel);
+  box-shadow:
+    inset 0 1px 0 color-mix(in srgb, var(--color-white) 12%, transparent),
+    var(--shadow-popover);
 }
 
-.site-account-menu a,
-.site-account-menu button {
+.site-account-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin-bottom: var(--space-1);
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  border-bottom: 1px solid var(--color-panel-line);
+}
+
+.site-account-head .site-account-avatar {
+  flex: none;
+  width: var(--size-control);
+  height: var(--size-control);
+  font-size: var(--text-sm);
+}
+
+.site-account-head > div {
+  min-width: 0;
+}
+
+.site-account-name,
+.site-account-email {
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.site-account-name {
+  color: var(--color-white);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+}
+
+.site-account-email {
+  color: var(--color-on-panel-muted);
+  font-size: var(--text-xs);
+}
+
+.site-header .site-account-menu :is(a, button) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
   padding: var(--space-2) var(--space-3);
   border: 0;
+  border-radius: var(--radius-md);
   background: transparent;
-  color: var(--color-text);
+  color: var(--color-on-panel);
   font: inherit;
   font-size: var(--text-sm);
   text-align: left;
@@ -215,9 +264,35 @@ body > main {
   cursor: pointer;
 }
 
-.site-account-menu a:hover,
-.site-account-menu button:hover {
-  background: var(--color-hover);
+.site-account-menu svg {
+  flex: none;
+  width: var(--space-4);
+  height: var(--space-4);
+}
+
+.site-header .site-account-menu :is(a, button):is(:hover, :focus-visible) {
+  background: var(--color-panel-hover);
+  color: var(--color-on-panel);
+  text-decoration: none;
+}
+
+/* Logout floats below the divider (the line is a pseudo-element, so the hover tint never touches it). */
+.site-header .site-account-menu button {
+  position: relative;
+  margin-top: var(--space-3);
+  color: var(--color-danger-bright);
+}
+
+.site-header .site-account-menu button:is(:hover, :focus-visible) {
+  color: var(--color-danger-bright);
+}
+
+.site-account-menu button::before {
+  content: "";
+  position: absolute;
+  inset: calc(-1 * var(--space-2)) 0 auto;
+  height: 1px;
+  background: var(--color-panel-line);
 }
 
 .site-account-error {
@@ -228,8 +303,9 @@ body > main {
   width: max-content;
   margin: 0;
   padding: var(--space-2);
-  background: var(--color-surface);
-  color: var(--color-danger);
+  border-radius: var(--radius-md);
+  background: var(--color-modal);
+  color: var(--color-danger-bright);
   font-size: var(--text-xs);
 }
 
@@ -599,6 +675,15 @@ body > main {
 
   .site-footer__address {
     max-width: none;
+  }
+
+  /* Terms and Privacy above the copyright line */
+  .site-footer__bottom {
+    flex-direction: column;
+  }
+
+  .site-footer__legal {
+    order: -1;
   }
 
   .site-footer__heading {
@@ -1038,6 +1123,177 @@ body > main {
 
 .site-lists--dark .home-logos__item a {
   color: var(--color-brand-950);
+}
+
+/* A unit's public page: the lead on top, the rest as round photos in a grid */
+.site-unit__title,
+.site-unit__period {
+  text-align: center;
+}
+
+.site-unit__period {
+  margin: 0 0 var(--space-8);
+  color: var(--color-on-panel-muted);
+  font-size: var(--text-sm);
+}
+
+.site-unit__tabs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-6);
+}
+
+.site-unit__tabs a {
+  padding: var(--space-2) var(--space-4);
+  border-bottom: 2px solid transparent;
+  color: var(--color-on-panel-muted);
+  font-size: var(--text-sm);
+  text-decoration: none;
+}
+
+.site-unit__tabs a[aria-current="page"] {
+  border-bottom-color: var(--color-gold);
+  color: var(--color-on-panel);
+  font-weight: var(--font-semibold);
+}
+
+.site-unit__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+.site-unit__period-nav {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--color-gold);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+}
+
+.site-unit__period-nav a,
+.site-unit__period-nav span[aria-hidden] {
+  display: inline-flex;
+  min-width: 2.75rem;
+  min-height: 2.75rem;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-gold);
+}
+
+.site-unit__period-nav span[aria-hidden] {
+  opacity: 0.3;
+}
+
+.site-unit__period-nav a:is(:hover, :focus-visible) {
+  color: color-mix(in srgb, var(--color-gold) 70%, var(--color-black));
+}
+
+.site-unit__back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 2.75rem;
+  color: var(--color-gold);
+  font-family: var(--font-sans);
+  font-size: var(--text-sm);
+  font-weight: var(--font-semibold);
+  text-decoration: none;
+  transition: color 150ms;
+}
+
+.site-unit__back:is(:hover, :focus-visible) {
+  color: color-mix(in srgb, var(--color-gold) 70%, var(--color-black));
+}
+
+.site-unit__back:focus-visible {
+  outline: 2px solid var(--color-gold);
+  outline-offset: 2px;
+}
+
+/* the unit page has no footer */
+body:has(.site-unit) .site-footer {
+  display: none;
+}
+
+/* never shorter than two thirds of the screen, so the footer stays put while the page loads or the tab changes */
+.site-unit__box {
+  display: flex;
+  flex-direction: column;
+  min-height: 66.67svh;
+}
+
+.site-unit__panel:not([hidden]) {
+  display: contents;
+}
+
+.site-unit__empty {
+  margin: auto;
+  color: var(--color-on-panel-muted);
+  text-align: center;
+}
+
+.site-unit__lead,
+.site-unit__grid {
+  display: grid;
+  gap: var(--space-8) var(--space-6);
+  margin: var(--space-8) 0;
+  padding: 0;
+  list-style: none;
+}
+
+.site-unit__lead {
+  grid-template-columns: repeat(auto-fit, 12rem);
+  justify-content: center;
+  justify-items: center;
+}
+
+.site-unit__grid {
+  grid-template-columns: repeat(auto-fit, minmax(10rem, 12rem));
+  justify-content: center;
+}
+
+.site-unit__person {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-1);
+  text-align: center;
+}
+
+.site-unit__photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1;
+  margin-bottom: var(--space-3);
+  border-radius: var(--radius-full);
+  background: var(--color-panel-hover);
+  object-fit: cover;
+}
+
+.site-unit__person--lead .site-unit__photo {
+  width: 12rem;
+}
+
+.site-unit__name {
+  color: var(--color-on-panel);
+  font-weight: var(--font-semibold);
+}
+
+.site-unit__person--lead .site-unit__name {
+  color: var(--color-gold);
+}
+
+.site-unit__role,
+.site-unit__country {
+  color: var(--color-on-panel-muted);
+  font-size: var(--text-sm);
 }
 
 .site-article__back {
@@ -2264,16 +2520,16 @@ img.home-logos__mark {
   margin-top: var(--space-6);
 }
 
-/* bold outline only */
+/* bold outline only, in Lora like the About titles (user); proportional digits, as Lora's tabular 1 leaves a wide gap */
 .site-about__count-number {
   display: block;
   color: transparent;
+  font-family: var(--font-lora), Georgia, serif;
   -webkit-text-stroke: 2px var(--story-ink);
   font-size: var(--story-size-count);
   font-weight: var(--font-bold);
   line-height: 0.8; /* the box hugs the digits, so the box is centred on the screen and the title sits close */
   letter-spacing: var(--story-track-tight);
-  font-variant-numeric: tabular-nums;
 }
 
 /* centred under the number */
@@ -2283,10 +2539,12 @@ img.home-logos__mark {
   text-align: center;
 }
 
+/* both lines under the number in bold Lora (user) */
 .site-about__countries-title,
 .site-about__countries-region {
   margin: 0;
   color: var(--story-ink);
+  font-family: var(--font-lora), Georgia, serif;
   font-size: clamp(var(--text-3xl), 3.2vw, var(--text-5xl));
   font-weight: var(--font-bold);
   line-height: var(--leading-5xl);
@@ -2407,38 +2665,109 @@ img.home-logos__mark {
   background: var(--color-gold);
 }
 
-/* one row, one screen tall: the title (Kolaborasi over ASIANIA), then the cards side by side, all one height; the section clips it */
+/* the backdrops show only in the slider */
+.site-about__kolaborasi-photos {
+  display: none;
+}
+
+/* The slider (AboutStory, as in the reference the user picked): one screen; the card in front always rests at
+   --kolaborasi-at, in the middle of the height, its neighbours faded at the screen's edges, one card
+   --kolaborasi-step apart; its photo fills the screen behind a warm dark tint that falls off to black at the edges. */
 .site-about__kolaborasi.is-sliding {
+  --kolaborasi-at: 30vw;
+  --kolaborasi-step: 50vw; /* wide: the neighbours wait out at the edges, clear of the card in front */
+  gap: var(--space-6);
   height: 100svh;
   min-height: 0;
   padding-block: 0;
 }
 
-.is-sliding .site-about__kolaborasi-track {
-  display: flex;
-  align-items: center;
-  gap: clamp(var(--space-10), 8vw, var(--space-16));
-  width: max-content;
-  height: 100%;
-  padding-inline: var(--story-gutter);
+@media (max-width: 48rem) {
+  .site-about__kolaborasi.is-sliding {
+    --kolaborasi-at: var(--story-gutter);
+    --kolaborasi-step: 90vw;
+  }
 }
 
-.is-sliding .site-about__kolaborasi-title {
-  padding: 0;
-}
-
-.is-sliding .site-about__kolaborasi-title span {
+/* the photo (and its tint) fades out at the top and bottom into the story behind, so it joins the
+   sections before and after it with no edge; eased stops, so the fade has no visible start */
+.is-sliding .site-about__kolaborasi-photos {
   display: block;
+  position: absolute;
+  inset: 0;
+  mask-image: linear-gradient(
+    transparent,
+    color-mix(in srgb, var(--color-black) 12%, transparent) 2.5%,
+    color-mix(in srgb, var(--color-black) 45%, transparent) 5.5%,
+    color-mix(in srgb, var(--color-black) 85%, transparent) 9%,
+    var(--color-black) 12%,
+    var(--color-black) 88%,
+    color-mix(in srgb, var(--color-black) 85%, transparent) 91%,
+    color-mix(in srgb, var(--color-black) 45%, transparent) 94.5%,
+    color-mix(in srgb, var(--color-black) 12%, transparent) 97.5%,
+    transparent
+  );
+}
+
+.site-about__kolaborasi-photos img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+}
+
+.is-sliding .site-about__kolaborasi-photos::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(
+    ellipse 75% 70% at 45% 50%,
+    color-mix(in srgb, var(--color-brand-950) 55%, transparent),
+    color-mix(in srgb, var(--color-black) 94%, transparent)
+  );
+}
+
+/* the section name, a large italic title that stays still above the text of the card in front */
+.is-sliding .site-about__kolaborasi-title {
+  padding: 0 0 0 var(--kolaborasi-at);
+  color: color-mix(in srgb, var(--story-ink) 88%, transparent);
+  font-size: clamp(var(--text-3xl), 3.6vw, 3.5rem);
+  font-style: italic;
+  line-height: 1.15;
+  letter-spacing: 0;
+}
+
+.is-sliding .site-about__kolaborasi-track {
+  position: relative;
+  width: max-content;
+  padding-left: var(--kolaborasi-at);
 }
 
 .is-sliding .site-about__cards {
   display: flex;
-  gap: var(--space-6);
   padding: 0;
 }
 
+/* no box: the text stands on the photo */
 .is-sliding .site-about__card {
-  width: min(80vw, 34rem);
+  align-content: start;
+  gap: var(--space-6);
+  width: var(--kolaborasi-step);
+  padding: 0 var(--space-10) 0 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.is-sliding .site-about__card::before {
+  content: none;
+}
+
+.is-sliding .site-about__card p {
+  font-size: var(--text-lg);
 }
 
 .site-about__card p {
@@ -2509,7 +2838,8 @@ img.home-logos__mark {
 }
 
 .site-about__vision-title,
-.site-about__mission-title {
+.site-about__mission-title,
+.site-about__org .site-about__eyebrow {
   margin: 0;
   color: var(--color-gold);
   font-size: var(--story-size-mission);
@@ -2517,6 +2847,7 @@ img.home-logos__mark {
   line-height: 1;
   letter-spacing: var(--story-track-tight);
   text-align: left;
+  text-transform: none; /* Our Team is an eyebrow, uppercase by default */
 }
 
 .site-about__mission-intro {
@@ -2563,8 +2894,8 @@ img.home-logos__mark {
 /* the section titles, the profile and VISI statements and the four mission titles on the About page (not the hero) are set in Lora, at its thinnest (regular). After the title rules, so its weight wins */
 .site-about__heading,
 .site-about__eyebrow,
-.site-about__countries-title,
 .site-about__kolaborasi-title,
+.site-about__card p,
 .site-about__vision-title,
 .site-about__vision-text,
 .site-about__profil-text,
@@ -2659,6 +2990,8 @@ img.home-logos__mark {
 .site-about__node {
   position: relative;
   z-index: 1;
+  display: block;
+  text-decoration: none;
   margin-inline-start: calc(var(--depth) * var(--space-4));
   padding: var(--space-4) var(--space-5); /* every name is two lines (a break in the dictionary), so every box is the same height */
   border: 1px solid var(--story-line);
@@ -2809,126 +3142,6 @@ img.home-logos__mark {
   }
 }
 
-/* Sejarah: periods in a list, the year is the title above its picture; AboutStory adds `is-stepping` to turn the section into a pinned perspective tunnel: "History" stays in one line at the top middle, the pictures fly out of the distance around the middle and past the camera */
-.site-about__history {
-  position: relative;
-  display: grid;
-  align-content: start;
-  gap: var(--space-10);
-  min-height: 100svh;
-  padding: calc(var(--space-16) * 2) var(--story-gutter) calc(var(--space-16) * 3);
-  overflow: clip; /* zoomed pictures leave at the screen's edge (the last one fills the pinned screen), no scroll */
-}
-
-.site-about__history .site-about__eyebrow {
-  position: relative;
-  z-index: 3;
-  margin-top: var(--space-8);
-  color: var(--story-ink);
-  font-size: var(--text-6xl);
-  font-weight: var(--font-bold);
-  line-height: var(--leading-6xl);
-  letter-spacing: 0;
-  text-align: center;
-  text-transform: none;
-  white-space: nowrap;
-}
-
-/* fly-through: "History" is a large title in the middle of the screen, behind the pictures */
-.site-about__history:has(.is-stepping) .site-about__eyebrow {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  z-index: 0;
-  margin: 0;
-  translate: -50% -50%;
-  font-family: var(--font-sans); /* Lora is already at its thinnest; Poppins light is thinner */
-  font-size: var(--story-size-hero);
-  font-weight: var(--font-light);
-  line-height: 0.9;
-  letter-spacing: var(--story-track-tight);
-  background: linear-gradient(
-    to bottom,
-    var(--story-ink),
-    var(--story-ink),
-    color-mix(in srgb, var(--story-ink) 40%, transparent)
-  );
-  background-clip: text;
-  color: transparent; /* the text shows the gradient: solid at the top, fading toward the bottom */
-  pointer-events: none;
-}
-
-.site-about__history:has(.is-stepping) .site-about__periods {
-  z-index: 1;
-}
-
-.site-about__periods {
-  position: relative;
-  display: grid;
-  gap: var(--space-12);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.site-about__period-year {
-  width: fit-content;
-  margin: 0;
-  padding: var(--space-1) var(--space-4);
-  background: var(--color-white);
-  color: var(--color-black);
-  font-size: clamp(var(--text-4xl), 8vw, 7rem);
-  font-weight: var(--font-light);
-  line-height: var(--leading-3xl);
-  letter-spacing: var(--story-track-tight);
-  font-variant-numeric: tabular-nums;
-}
-
-.site-about__period-shot {
-  position: relative;
-  margin: 0;
-}
-
-.site-about__period-shot img {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 8 / 5;
-  object-fit: cover;
-  border: 1px solid var(--story-line);
-}
-
-/* fly-through: the list fills the pinned section; GSAP places and scales each picture */
-.site-about__periods.is-stepping {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  isolation: isolate; /* the pictures stay behind the heading, not behind the page */
-  transform-style: preserve-3d; /* the pictures sit at different depths; GSAP sets the perspective */
-}
-
-.is-stepping .site-about__period {
-  display: contents;
-}
-
-/* fly-through: the year is a tab above the picture's top-left corner */
-.is-stepping .site-about__period-year {
-  position: absolute;
-  left: 0;
-  bottom: 100%;
-  font-size: var(--text-3xl);
-  line-height: var(--leading-3xl);
-  letter-spacing: 0;
-  white-space: nowrap;
-}
-
-.is-stepping .site-about__period-shot {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  margin: 0; /* the width is set by GSAP */
-}
-
 /* The AD/ART PDF in a window (title bar with three dots and the file name), read in place and tilted by documentScroll in scroll-motion.tsx. */
 .site-about__ad {
   position: relative;
@@ -2939,9 +3152,15 @@ img.home-logos__mark {
   perspective: 1000px;
 }
 
+/* VISI's colours on the AD/ART title: gold, with the small first line in the story's ink */
 .site-about__ad .site-about__heading {
   margin-bottom: var(--space-16);
+  color: var(--color-gold);
   text-align: center;
+}
+
+.site-about__ad .site-about__heading-top {
+  color: var(--story-ink);
 }
 
 .site-about__doc {

@@ -83,6 +83,7 @@ async function HeaderAccount({ t }: { t: Dictionary }) {
       name={name}
       initials={initials(name)}
       picture={user.picture ?? null}
+      email={user.email ?? null}
       adminUrl={adminUrl}
       t={t.account}
     />

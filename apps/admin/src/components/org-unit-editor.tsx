@@ -4,8 +4,18 @@ import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
 import type { DragEvent } from "react";
 import type { FeaturedImage } from "@website/domain/content";
-import { ORG_UNIT_INPUT_TYPES, type OrgUnitType } from "@website/domain/organizations";
-import { saveOrgUnitAction } from "@/app/(panel)/organizations/actions";
+import {
+  CORE_UNIT_TYPES,
+  DIVISION_ROLES,
+  ORG_UNIT_INPUT_TYPES,
+  type OrgUnitType,
+  UNIT_ROLES,
+} from "@website/domain/organizations";
+import {
+  lookupUnitAccountAction,
+  moveOrgUnitAction,
+  saveOrgUnitAction,
+} from "@/app/(panel)/organizations/actions";
 import { actionMessage } from "@/components/action-message";
 import { publicImage, useImageUpload } from "@/components/image-upload";
 import { Button } from "@/components/ui/button";
@@ -14,8 +24,7 @@ import { Icon } from "@/components/ui/icon";
 import { ToastBanner, useToastMessage } from "@/components/ui/toast";
 import { label, ORG_UNIT_TYPE_LABELS } from "@/labels";
 import { ORG_SUBTITLE } from "./organizations-page";
-import { UnitTabs } from "./org-officers-page";
-import type { OrgUnitItem } from "./org-units-model";
+import { parentChoices, type OrgUnitItem } from "./org-units-model";
 import { Select } from "@/components/ui/select";
 import { UploadBar } from "@website/ui";
 
@@ -25,6 +34,8 @@ interface MemberRow {
   role: string;
   head: boolean;
   photo: FeaturedImage | null;
+  chapterId: string | null;
+  userId: string | null;
 }
 interface DivisionRow {
   key: number;
@@ -33,6 +44,10 @@ interface DivisionRow {
 }
 type ListId = number | null;
 
+/** A core unit (Sekjen, Bendahara ...) is one seat: just a photo and a name. */
+const isCore = (type: OrgUnitType | ""): boolean =>
+  (CORE_UNIT_TYPES as readonly string[]).includes(type);
+
 let nextKey = 1;
 const newMember = (): MemberRow => ({
   key: nextKey++,
@@ -40,11 +55,25 @@ const newMember = (): MemberRow => ({
   role: "",
   head: false,
   photo: null,
+  chapterId: null,
+  userId: null,
 });
 const toRows = (members: OrgUnitItem["members"]): MemberRow[] =>
-  members.map((m) => ({ ...m, key: nextKey++ }));
+  members.map((m) => ({
+    ...m,
+    chapterId: m.chapterId ?? null,
+    userId: m.userId ?? null,
+    key: nextKey++,
+  }));
 const fromRows = (rows: MemberRow[]) =>
-  rows.map(({ name, role, head, photo }) => ({ name, role, head, photo }));
+  rows.map(({ name, role, head, photo, chapterId, userId }) => ({
+    name,
+    role,
+    head,
+    photo,
+    chapterId,
+    userId,
+  }));
 
 function moved<T>(list: T[], from: number, to: number): T[] {
   const next = [...list];
@@ -56,18 +85,23 @@ function moved<T>(list: T[], from: number, to: number): T[] {
 export function OrgUnitEditor({
   periodId,
   unit,
-  showOfficers = false,
+  units,
 }: {
   periodId: string;
   unit: OrgUnitItem | null;
-  showOfficers?: boolean;
+  units: OrgUnitItem[];
 }) {
   const router = useRouter();
   const toast = useToastMessage();
   const [name, setName] = useState(unit?.name ?? "");
   const [code, setCode] = useState(unit?.code ?? "");
   const [type, setType] = useState<OrgUnitType | "">(unit?.type ?? "");
-  const [members, setMembers] = useState<MemberRow[]>(() => toRows(unit?.members ?? []));
+  const [parentId, setParentId] = useState(unit?.parentId ?? "");
+  const [members, setMembers] = useState<MemberRow[]>(() =>
+    unit && isCore(unit.type) && unit.members.length === 0
+      ? [newMember()]
+      : toRows(unit?.members ?? []),
+  );
   const [divisions, setDivisions] = useState<DivisionRow[]>(() =>
     (unit?.divisions ?? []).map((d) => ({
       key: nextKey++,
@@ -77,6 +111,16 @@ export function OrgUnitEditor({
   );
   const [errors, setErrors] = useState<Readonly<Record<string, string>>>({});
   const [busy, setBusy] = useState(false);
+  // a core unit is named by its type (the person is in the card below); every other unit has a name
+  const showName = type !== "" && !isCore(type);
+  const nameLabel =
+    type === "direktorat" ? "Directorate name" : type === "biro" ? "Bureau name" : "Name";
+  const namePlaceholder =
+    type === "direktorat"
+      ? "e.g Direktorat Komunikasi Digital"
+      : type === "biro"
+        ? "e.g Biro Jaminan Mutu Organisasi"
+        : "Unit name";
   const photo = useImageUpload("cabinet");
   const photoInput = useRef<HTMLInputElement>(null);
   const photoFor = useRef<{ list: ListId; index: number } | null>(null);
@@ -104,6 +148,11 @@ export function OrgUnitEditor({
       setList(from.list, (rows) => moved(rows, from.index, target.index));
     }
   };
+  /** The drag preview is the whole card, not just the handle. */
+  const dragCard = (e: DragEvent) => {
+    const card = (e.currentTarget as HTMLElement).closest<HTMLElement>(".admin-unit-card");
+    if (card) e.dataTransfer.setDragImage(card, 24, 24);
+  };
   const dropZone = (target: { list: ListId; index: number } | { division: number }) => ({
     onDragOver: (e: DragEvent) => e.preventDefault(),
     onDrop: (e: DragEvent) => {
@@ -115,20 +164,42 @@ export function OrgUnitEditor({
 
   const save = async () => {
     if (!type) return setErrors({ type: "Choose the unit type." });
+    const core = isCore(type);
+    const holder = members[0];
     setBusy(true);
+    let version = unit?.version ?? null;
+    if (unit && (parentId || null) !== unit.parentId) {
+      // save never changes the parent: Move does, and rewrites the paths of the units below
+      const move = await moveOrgUnitAction({
+        id: unit.id,
+        version: unit.version,
+        parentId: parentId || null,
+      });
+      if (!move.ok) {
+        setBusy(false);
+        setErrors(move.fields ?? {});
+        return toast.show(actionMessage(move));
+      }
+      version = move.data.version;
+    }
     const result = await saveOrgUnitAction({
       ...(unit ? { id: unit.id } : {}),
-      version: unit?.version ?? null,
+      version,
       periodId,
-      parentId: unit?.parentId ?? null,
+      parentId: parentId || null,
       description: unit?.description ?? "",
       sort: unit?.sort ?? 0,
       active: unit?.active ?? true,
-      name,
+      name: core ? label(ORG_UNIT_TYPE_LABELS, type, "id") : name,
       code,
       type,
-      members: fromRows(members),
-      divisions: divisions.map((d) => ({ name: d.name, members: fromRows(d.members) })),
+      members:
+        core && holder?.name.trim()
+          ? fromRows([{ ...holder, role: label(ORG_UNIT_TYPE_LABELS, type, "id"), head: true }])
+          : core
+            ? []
+            : fromRows(members),
+      divisions: core ? [] : divisions.map((d) => ({ name: d.name, members: fromRows(d.members) })),
     });
     setBusy(false);
     if (!result.ok) {
@@ -139,90 +210,146 @@ export function OrgUnitEditor({
     router.refresh();
   };
 
-  const memberCard = (m: MemberRow, list: ListId, index: number) => (
-    <div
-      key={m.key}
-      className={`admin-unit-member${list === null ? " admin-unit-card" : ""}`}
-      {...dropZone({ list, index })}
-    >
-      {list === null ? (
-        <span
-          className="admin-unit-grip"
-          draggable
-          onDragStart={() => (dragged.current = { list, index })}
-          aria-label="Drag to reorder"
-          title="Drag to reorder"
-        >
-          <Icon name="gripBold" size={28} />
-        </span>
-      ) : null}
-      <button
-        type="button"
-        className="admin-unit-photo"
-        aria-label={m.photo ? `Change the photo of ${m.name || "this member"}` : "Add a photo"}
-        disabled={photo.busy}
-        onClick={() => {
-          photoFor.current = { list, index };
-          photoInput.current?.click();
-        }}
-        onDragStart={(e) => e.preventDefault()}
-      >
-        {m.photo ? (
-          // eslint-disable-next-line @next/next/no-img-element -- Storage thumbnail (WebP)
-          <img src={m.photo.thumbUrl} alt="" width={80} height={80} loading="lazy" />
+  const memberCard = (m: MemberRow, list: ListId, index: number, simple = false) => {
+    const linked = m.userId !== null;
+    const link = async (email: string) => {
+      if (!email.trim()) return;
+      const result = await lookupUnitAccountAction({ email });
+      if (!result.ok) return toast.show(actionMessage(result));
+      setMember(list, index, result.data);
+    };
+    const account = (
+      <div className="admin-field">
+        <label className="admin-field__label" htmlFor={`member-${m.key}-account`}>
+          Account e-mail
+        </label>
+        {linked ? (
+          <div className="admin-unit-account">
+            <span>Linked account</span>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setMember(list, index, { userId: null })}
+            >
+              Unlink
+            </Button>
+          </div>
         ) : (
-          <Icon name="user" size={32} />
+          <input
+            id={`member-${m.key}-account`}
+            type="email"
+            className="admin-input"
+            placeholder="Fills name and PPI Country"
+            onBlur={(e) => void link(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter") return;
+              e.preventDefault();
+              void link(e.currentTarget.value);
+            }}
+          />
         )}
-      </button>
-      <div className="admin-field">
-        <label className="admin-field__label" htmlFor={`member-${m.key}-name`}>
-          Name *
-        </label>
-        <input
-          id={`member-${m.key}-name`}
-          required
-          className="admin-input"
-          placeholder="Name"
-          value={m.name}
-          onChange={(e) => setMember(list, index, { name: e.target.value })}
-        />
-        <FieldError id={`member-${m.key}-name-error`} />
       </div>
-      <div className="admin-field">
-        <label className="admin-field__label" htmlFor={`member-${m.key}-role`}>
-          Role *
-        </label>
-        <input
-          id={`member-${m.key}-role`}
-          required
-          className="admin-input"
-          placeholder={list === null ? "Kepala Direktorat" : "Staff Bidang"}
-          value={m.role}
-          onChange={(e) => setMember(list, index, { role: e.target.value })}
-        />
-        <FieldError id={`member-${m.key}-role-error`} />
+    );
+    return (
+      <div
+        key={m.key}
+        className={`admin-unit-member${list === null ? " admin-unit-card" : ""}${simple ? " admin-unit-member--simple" : ""}`}
+        {...dropZone({ list, index })}
+      >
+        {list === null && !simple ? (
+          <span
+            className="admin-unit-grip"
+            draggable
+            onDragStart={(e) => {
+              dragged.current = { list, index };
+              dragCard(e);
+            }}
+            aria-label="Drag to reorder"
+            title="Drag to reorder"
+          >
+            <Icon name="gripBold" size={28} />
+          </span>
+        ) : null}
+        <button
+          type="button"
+          className="admin-unit-photo"
+          aria-label={m.photo ? `Change the photo of ${m.name || "this member"}` : "Add a photo"}
+          disabled={photo.busy}
+          onClick={() => {
+            photoFor.current = { list, index };
+            photoInput.current?.click();
+          }}
+          onDragStart={(e) => e.preventDefault()}
+        >
+          {m.photo ? (
+            // eslint-disable-next-line @next/next/no-img-element -- Storage thumbnail (WebP)
+            <img src={m.photo.thumbUrl} alt="" width={80} height={80} loading="lazy" />
+          ) : (
+            <Icon name="user" size={32} />
+          )}
+        </button>
+        {account}
+        <div className="admin-field">
+          <label className="admin-field__label" htmlFor={`member-${m.key}-name`}>
+            Name *
+          </label>
+          <input
+            id={`member-${m.key}-name`}
+            required
+            className="admin-input"
+            placeholder="Name"
+            readOnly={linked}
+            value={m.name}
+            onChange={(e) => setMember(list, index, { name: e.target.value })}
+          />
+          <FieldError id={`member-${m.key}-name-error`} />
+        </div>
+        {simple ? null : (
+          <>
+            <div className="admin-field">
+              <label className="admin-field__label" htmlFor={`member-${m.key}-role`}>
+                Role *
+              </label>
+              <Select
+                id={`member-${m.key}-role`}
+                required
+                className="admin-select"
+                value={
+                  (list === null ? UNIT_ROLES : DIVISION_ROLES).some((r) => r === m.role)
+                    ? m.role
+                    : ""
+                }
+                onChange={(e) =>
+                  setMember(list, index, {
+                    role: e.target.value,
+                    head: e.target.value === "Kepala",
+                  })
+                }
+              >
+                <option value="" disabled>
+                  Select...
+                </option>
+                {(list === null ? UNIT_ROLES : DIVISION_ROLES).map((r) => (
+                  <option key={r} value={r}>
+                    {r}
+                  </option>
+                ))}
+              </Select>
+              <FieldError id={`member-${m.key}-role-error`} />
+            </div>
+            <Button
+              variant="danger"
+              size="sm"
+              icon="trash"
+              onClick={() => setList(list, (rows) => rows.filter((_, i) => i !== index))}
+            >
+              Delete
+            </Button>
+          </>
+        )}
       </div>
-      <Button
-        variant="primary"
-        size="sm"
-        className="admin-unit-seat"
-        icon={m.head ? "crown" : "user"}
-        aria-pressed={m.head}
-        title={m.head ? "Shown as head — click to make a member" : "Click to show as head"}
-        onClick={() => setMember(list, index, { head: !m.head })}
-      >
-        {m.head ? "Head" : "Member"}
-      </Button>
-      <Button
-        variant="danger"
-        size="sm"
-        icon="trash"
-        onClick={() => setList(list, (rows) => rows.filter((_, i) => i !== index))}
-      >
-        Delete
-      </Button>
-    </div>
-  );
+    );
+  };
 
   return (
     <div>
@@ -235,26 +362,52 @@ export function OrgUnitEditor({
         </div>
       </div>
 
-      {unit && showOfficers ? (
-        <UnitTabs periodId={periodId} unitId={unit.id} active="unit" />
-      ) : null}
-
       <div className="admin-unit-fields">
         <div className="admin-field">
-          <label className="admin-field__label" htmlFor="unit-name">
-            Name *
+          <label className="admin-field__label" htmlFor="unit-type">
+            Type *
           </label>
-          <input
-            id="unit-name"
+          <Select
+            id="unit-type"
             required
-            className="admin-input"
-            placeholder="e.g Badan Koordinasi Kawasan"
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            aria-invalid={errors["name"] ? true : undefined}
-            aria-describedby="unit-name-error"
-          />
-          <FieldError id="unit-name-error" message={errors["name"]} />
+            className="admin-select"
+            value={type}
+            onChange={(e) => {
+              const next = e.target.value as OrgUnitType;
+              setType(next);
+              if (isCore(next) && members.length === 0) setMembers([newMember()]);
+            }}
+            aria-invalid={errors["type"] ? true : undefined}
+            aria-describedby="unit-type-error"
+          >
+            <option value="" disabled>
+              Select...
+            </option>
+            {ORG_UNIT_INPUT_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {label(ORG_UNIT_TYPE_LABELS, t, "id")}
+              </option>
+            ))}
+          </Select>
+          <FieldError id="unit-type-error" message={errors["type"]} />
+        </div>
+        <div className="admin-field">
+          <label className="admin-field__label" htmlFor="unit-parent">
+            Reports to
+          </label>
+          <Select
+            id="unit-parent"
+            className="admin-select"
+            value={parentId}
+            onChange={(e) => setParentId(e.target.value)}
+          >
+            <option value="">None (top unit)</option>
+            {parentChoices(units, unit).map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.name}
+              </option>
+            ))}
+          </Select>
         </div>
         <div className="admin-field">
           <label className="admin-field__label" htmlFor="unit-code">
@@ -272,137 +425,150 @@ export function OrgUnitEditor({
           />
           <FieldError id="unit-code-error" message={errors["code"]} />
         </div>
-        <div className="admin-field">
-          <label className="admin-field__label" htmlFor="unit-type">
-            Type *
-          </label>
-          <Select
-            id="unit-type"
-            required
-            className="admin-select"
-            value={type}
-            onChange={(e) => setType(e.target.value as OrgUnitType)}
-            aria-invalid={errors["type"] ? true : undefined}
-            aria-describedby="unit-type-error"
-          >
-            <option value="" disabled>
-              Select...
-            </option>
-            {ORG_UNIT_INPUT_TYPES.map((t) => (
-              <option key={t} value={t}>
-                {label(ORG_UNIT_TYPE_LABELS, t, "id")}
-              </option>
-            ))}
-          </Select>
-          <FieldError id="unit-type-error" message={errors["type"]} />
-        </div>
+        {showName ? (
+          <div className="admin-field">
+            <label className="admin-field__label" htmlFor="unit-name">
+              {nameLabel} *
+            </label>
+            <input
+              id="unit-name"
+              required
+              className="admin-input"
+              placeholder={namePlaceholder}
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              aria-invalid={errors["name"] ? true : undefined}
+              aria-describedby="unit-name-error"
+            />
+            <FieldError id="unit-name-error" message={errors["name"]} />
+          </div>
+        ) : null}
       </div>
 
-      <section className="admin-unit-section">
-        <div className="admin-unit-section__head">
-          <div>
-            <h2 className="admin-unit-section__title">Core Members</h2>
-            <p className="admin-unit-section__desc">Heads of unit and members without divisions</p>
-          </div>
-          <Button
-            variant="primary"
-            size="sm"
-            icon="plus"
-            onClick={() => setMembers((rows) => [...rows, newMember()])}
-          >
-            Add New Member
-          </Button>
-        </div>
-        {members.length === 0 ? (
-          <p className="admin-unit-empty">There are no members of the unit yet.</p>
-        ) : (
-          members.map((m, i) => memberCard(m, null, i))
-        )}
-        <FieldError id="unit-members-error" message={errors["members"]} />
-      </section>
+      {isCore(type) && members[0] ? (
+        <section className="admin-unit-section">
+          {memberCard(members[0], null, 0, true)}
+          <FieldError id="unit-members-error" message={errors["members"]} />
+        </section>
+      ) : null}
 
-      <section className="admin-unit-section">
-        <div className="admin-unit-section__head">
-          <div>
-            <h2 className="admin-unit-section__title">Divisions</h2>
-            <p className="admin-unit-section__desc">Add a division if the unit has division</p>
-          </div>
-          <Button
-            variant="primary"
-            size="sm"
-            icon="plus"
-            onClick={() => setDivisions((ds) => [...ds, { key: nextKey++, name: "", members: [] }])}
-          >
-            Add New Division
-          </Button>
-        </div>
-        {divisions.length === 0 ? (
-          <p className="admin-unit-empty">
-            There are no divisions. Click &quot;Add New Division&quot; if this unit has a division.
-          </p>
-        ) : (
-          divisions.map((d, di) => (
-            <div
-              key={d.key}
-              className="admin-unit-card admin-unit-division"
-              {...dropZone({ division: di })}
-            >
-              <span
-                className="admin-unit-grip"
-                draggable
-                onDragStart={() => (dragged.current = { division: di })}
-                aria-label="Drag to reorder"
-                title="Drag to reorder"
-              >
-                <Icon name="gripBold" size={28} />
-              </span>
-              <div className="admin-unit-division__body">
-                <div className="admin-unit-division__name">
-                  <div className="admin-field">
-                    <label className="admin-field__label" htmlFor={`division-${d.key}`}>
-                      Division Name *
-                    </label>
-                    <input
-                      id={`division-${d.key}`}
-                      required
-                      className="admin-input"
-                      placeholder="Division Name"
-                      value={d.name}
-                      onChange={(e) =>
-                        setDivisions((ds) =>
-                          ds.map((x, i) => (i === di ? { ...x, name: e.target.value } : x)),
-                        )
-                      }
-                    />
-                    <FieldError id={`division-${d.key}-error`} />
-                  </div>
-                  <Button
-                    variant="danger"
-                    size="sm"
-                    icon="trash"
-                    onClick={() => setDivisions((ds) => ds.filter((_, i) => i !== di))}
-                  >
-                    Delete Division
-                  </Button>
-                </div>
-                {d.members.length === 0 ? (
-                  <p className="admin-unit-empty">There are no members in this division yet.</p>
-                ) : (
-                  d.members.map((m, mi) => memberCard(m, di, mi))
-                )}
-                <button
-                  type="button"
-                  className="admin-unit-add"
-                  onClick={() => setList(di, (rows) => [...rows, newMember()])}
-                >
-                  <Icon name="plus" size={16} /> Add New Member
-                </button>
+      {type === "direktorat" || type === "biro" ? (
+        <>
+          <section className="admin-unit-section">
+            <div className="admin-unit-section__head">
+              <div>
+                <h2 className="admin-unit-section__title">Core Members</h2>
+                <p className="admin-unit-section__desc">
+                  Heads of unit and members without divisions
+                </p>
               </div>
+              <Button
+                variant="primary"
+                size="sm"
+                icon="plus"
+                onClick={() => setMembers((rows) => [...rows, newMember()])}
+              >
+                Add New Member
+              </Button>
             </div>
-          ))
-        )}
-        <FieldError id="unit-divisions-error" message={errors["divisions"]} />
-      </section>
+            {members.length === 0 ? (
+              <p className="admin-unit-empty">There are no members of the unit yet.</p>
+            ) : (
+              members.map((m, i) => memberCard(m, null, i))
+            )}
+            <FieldError id="unit-members-error" message={errors["members"]} />
+          </section>
+
+          <section className="admin-unit-section">
+            <div className="admin-unit-section__head">
+              <div>
+                <h2 className="admin-unit-section__title">Divisions</h2>
+                <p className="admin-unit-section__desc">Add a division if the unit has division</p>
+              </div>
+              <Button
+                variant="primary"
+                size="sm"
+                icon="plus"
+                onClick={() =>
+                  setDivisions((ds) => [...ds, { key: nextKey++, name: "", members: [] }])
+                }
+              >
+                Add New Division
+              </Button>
+            </div>
+            {divisions.length === 0 ? (
+              <p className="admin-unit-empty">
+                There are no divisions. Click &quot;Add New Division&quot; if this unit has a
+                division.
+              </p>
+            ) : (
+              divisions.map((d, di) => (
+                <div
+                  key={d.key}
+                  className="admin-unit-card admin-unit-division"
+                  {...dropZone({ division: di })}
+                >
+                  <span
+                    className="admin-unit-grip"
+                    draggable
+                    onDragStart={(e) => {
+                      dragged.current = { division: di };
+                      dragCard(e);
+                    }}
+                    aria-label="Drag to reorder"
+                    title="Drag to reorder"
+                  >
+                    <Icon name="gripBold" size={28} />
+                  </span>
+                  <div className="admin-unit-division__body">
+                    <div className="admin-unit-division__name">
+                      <div className="admin-field">
+                        <label className="admin-field__label" htmlFor={`division-${d.key}`}>
+                          Division Name *
+                        </label>
+                        <input
+                          id={`division-${d.key}`}
+                          required
+                          className="admin-input"
+                          placeholder="Division Name"
+                          value={d.name}
+                          onChange={(e) =>
+                            setDivisions((ds) =>
+                              ds.map((x, i) => (i === di ? { ...x, name: e.target.value } : x)),
+                            )
+                          }
+                        />
+                        <FieldError id={`division-${d.key}-error`} />
+                      </div>
+                      <Button
+                        variant="danger"
+                        size="sm"
+                        icon="trash"
+                        onClick={() => setDivisions((ds) => ds.filter((_, i) => i !== di))}
+                      >
+                        Delete Division
+                      </Button>
+                    </div>
+                    {d.members.length === 0 ? (
+                      <p className="admin-unit-empty">There are no members in this division yet.</p>
+                    ) : (
+                      d.members.map((m, mi) => memberCard(m, di, mi))
+                    )}
+                    <button
+                      type="button"
+                      className="admin-unit-add"
+                      onClick={() => setList(di, (rows) => [...rows, newMember()])}
+                    >
+                      <Icon name="plus" size={16} /> Add New Member
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+            <FieldError id="unit-divisions-error" message={errors["divisions"]} />
+          </section>
+        </>
+      ) : null}
 
       <input
         ref={photoInput}

@@ -16,13 +16,11 @@ const base: CertificatePdfInput = {
       label: "Koordinator PPIDK Asia dan Oseania",
       name: "Budi",
       signedOn: "2 November 2026",
-      signature: null,
     },
     {
       label: "Sekretaris Jenderal PPIDK Asia dan Oseania",
       name: "Rina",
       signedOn: "2 November 2026",
-      signature: null,
     },
   ],
   verification: {
@@ -55,8 +53,7 @@ describe("certificate sheet PDF (D5)", () => {
     expect(doc.getTitle()).toBe("Sertifikat Arif Nurwahid, S.Kom.");
   });
 
-  it("drafts have no number or QR; signature images, emblem, the cancelled stamp", async () => {
-    const png = { bytes: await qrPng("sig", 120), type: "png" as const };
+  it("drafts have no number or QR; emblem, the cancelled stamp", async () => {
     const bytes = await renderCertificatePdf({
       ...base,
       emblem: { bytes: new Uint8Array([1, 2, 3]), type: "png" },
@@ -70,9 +67,8 @@ describe("certificate sheet PDF (D5)", () => {
           label: "Sekretaris Jenderal",
           name: "Rina",
           signedOn: "2 November 2026",
-          signature: { image: png, widthMm: 60, rotation: 5 },
         },
-        { label: "Koordinator", name: null, signedOn: null, signature: null },
+        { label: "Koordinator", name: null, signedOn: null },
       ],
     });
     const text = await pdfText(bytes);

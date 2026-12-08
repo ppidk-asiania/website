@@ -2464,7 +2464,6 @@ body:has(.admin-dark-page) {
 .admin-dark-page
   :is(
     .admin-bulkbar,
-    .admin-unit-card,
     .admin-list-panel,
     .admin-row-menu__panel,
     .admin-tools-grid > .admin-card,
@@ -3121,7 +3120,7 @@ form.admin-toolbar::before {
 
 .admin-unit-fields {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-6);
   padding-top: var(--space-6);
 }
@@ -3165,27 +3164,57 @@ form.admin-toolbar::before {
 }
 
 .admin-unit-card {
-  background: var(--color-brand-50);
-  color: var(--color-brand-950);
+  border: 1px solid var(--color-white);
   border-radius: var(--radius-lg);
   padding: var(--space-6);
 }
 
 .admin-unit-member {
   display: grid;
-  grid-template-columns: auto auto minmax(0, 1fr) minmax(0, 1fr) auto auto;
+  grid-template-columns: auto auto repeat(3, minmax(0, 1fr)) auto;
   align-items: end;
   gap: var(--space-6);
 }
 
+.admin-unit-member--simple {
+  grid-template-columns: auto repeat(2, minmax(0, 1fr));
+}
+
 .admin-unit-division .admin-unit-member {
-  grid-template-columns: auto minmax(0, 1fr) minmax(0, 1fr) auto auto;
+  grid-template-columns: auto repeat(3, minmax(0, 1fr)) auto;
   padding: var(--space-3) 0;
+}
+
+/* a message sits under its field without moving the other controls of the row */
+.admin-unit-member .admin-field,
+.admin-unit-division__name .admin-field {
+  position: relative;
+}
+
+.admin-unit-member .admin-field__feedback,
+.admin-unit-division__name .admin-field__feedback {
+  position: absolute;
+  inset-inline: 0;
+  top: 100%;
+  margin-top: var(--space-1);
+}
+
+.admin-unit-member:has(.admin-field__msg),
+.admin-unit-division__name:has(.admin-field__msg) {
+  padding-bottom: var(--space-8);
+}
+
+.admin-unit-account {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: var(--space-10);
 }
 
 .admin-unit-grip {
   align-self: center;
-  color: var(--color-brand-950);
+  color: inherit;
   cursor: grab;
 }
 
@@ -3237,10 +3266,10 @@ form.admin-toolbar::before {
   gap: var(--space-2);
   padding: var(--space-6);
   margin-top: var(--space-3);
-  border: 1.5px dashed var(--color-brand-950);
+  border: 1.5px dashed currentColor;
   border-radius: var(--radius-lg);
   background: transparent;
-  color: var(--color-brand-950);
+  color: inherit;
   font: inherit;
   font-size: var(--text-sm);
   font-weight: var(--font-medium);
