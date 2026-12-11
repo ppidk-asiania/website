@@ -8,6 +8,7 @@
   },
   "scripts": {
     "dev": "turbo run dev",
+    "db:tunnel": "node scripts/db-tunnel.mjs",
     "build": "turbo run build",
     "start": "turbo run start",
     "lint": "turbo run lint && eslint tests scripts infrastructure/scripts --max-warnings=0 && node scripts/check-boundaries.mjs",
