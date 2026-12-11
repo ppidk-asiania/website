@@ -6,16 +6,16 @@ All four apps run on **DomaiNesia cPanel** (Setup Node.js App = CloudLinux + Pas
 Node.js app per deployable, each with its own (sub)domain, environment variables, MySQL user and
 restart. There are no preview deployments.
 
-| App     | Domain             | Built where                                | Runs             |
-| ------- | ------------------ | ------------------------------------------ | ---------------- |
-| web     | main domain        | GitHub Actions (`NEXT_OUTPUT=standalone`)  | `server.js`      |
-| admin   | `admin.` subdomain | GitHub Actions (`NEXT_OUTPUT=standalone`)  | `server.js`      |
-| store   | `store.` subdomain | GitHub Actions (`NEXT_OUTPUT=standalone`)  | `server.js`      |
-| gateway | `api.` subdomain   | on the server (cPanel Git Version Control) | `dist/server.js` |
+| App     | Domain             | Built where                                  | Runs             |
+| ------- | ------------------ | -------------------------------------------- | ---------------- |
+| web     | main domain        | GitHub Actions (`NEXT_OUTPUT=standalone`)    | `server.js`      |
+| admin   | `admin.` subdomain | GitHub Actions (`NEXT_OUTPUT=standalone`)    | `server.js`      |
+| store   | `store.` subdomain | GitHub Actions (`NEXT_OUTPUT=standalone`)    | `server.js`      |
+| gateway | `api.` subdomain   | GitHub Actions (tsup + `pnpm deploy --prod`) | `dist/server.js` |
 
 Shared hosts often have a glibc older than the Next.js compiler needs (the build fails with
-`GLIBC_2.29 not found`), so web, admin and store are built in GitHub Actions and uploaded; only the
-gateway (plain Node, tsup) is built on the server.
+`GLIBC_2.29 not found`), so all four apps are built in GitHub Actions and uploaded to `~/apps/<app>`
+(`scripts/deploy-cpanel.sh apps`). Nothing is built on the server.
 
 What Passenger means for the code:
 
@@ -54,20 +54,14 @@ CI runs on every push and PR: format, lint+boundaries, typecheck, test, build, s
 ## One-time setup
 
 Needs: **Setup Node.js App** offering Node 22.12 or newer, and a host that accepts SSH logins from
-GitHub's servers. Check the Node path with `ls /opt/alt` in cPanel Terminal and fix the `PATH` in
-`.cpanel.yml` if it differs.
+GitHub's servers.
 
-1. **SSH Access** → generate a key with **no passphrase** → Authorize. Add its public key to
-   GitHub → repository → Settings → Deploy keys (read-only). The server uses it to pull.
-2. In cPanel Terminal run `ssh -T git@github.com` and answer `yes`.
-3. **Git Version Control** → Create: clone URL `git@github.com:ppidk-asiania/website.git`,
-   path `/home/<user>/repositories/2026`, then check out `prod`.
-4. Create a **second** key in **SSH Access** (no passphrase) and Authorize it. GitHub uses it to
+1. Create a key in **SSH Access** (no passphrase) and Authorize it. GitHub uses it to
    log in and upload. In GitHub → repository → Settings → Secrets and variables → Actions add:
 
 | Name                 | Kind     | Value                                                |
 | -------------------- | -------- | ---------------------------------------------------- |
-| `CPANEL_SSH_KEY`     | Secret   | the private key of the second key                    |
+| `CPANEL_SSH_KEY`     | Secret   | the private key from step 1                          |
 | `CPANEL_HOST`        | Variable | `<cpanel user>@<server host name>`                   |
 | `CPANEL_SSH_PORT`    | Variable | only if the host does not use port 22                |
 | `CPANEL_KNOWN_HOSTS` | Variable | output of `ssh-keyscan -p <port> <server host name>` |
@@ -75,48 +69,48 @@ GitHub's servers. Check the Node path with `ls /opt/alt` in cPanel Terminal and 
 Also add these two as **Variables** (public values, not secret): `NEXT_PUBLIC_GOOGLE_CLIENT_ID` and
 `NEXT_PUBLIC_RECAPTCHA_SITE_KEY`. The browser bundles are built with them.
 
-5. Deploy once (see "Every release") so the app folders exist.
-6. **Setup Node.js App** → Create one app per row (Node 22+, mode Production). Paths are relative
-   to your home folder. Do **not** click "Run NPM Install".
+2. Deploy once (see "Every release") so the app folders exist.
+3. **Setup Node.js App** → Create one app per row (Node 22+, mode Production). Paths are relative
+   to your home folder. Do **not** click "Run NPM Install". If Create or a Node version change fails
+   with "Dependency preparation failed", move the app root's `node_modules` and `package.json` aside
+   (e.g. to `../nm-hold`), create the app, remove the `node_modules` link cPanel made, and move them back:
+   the uploaded folders already hold every dependency.
 
-| App     | Application root                 | Startup file     | URL                |
-| ------- | -------------------------------- | ---------------- | ------------------ |
-| web     | `apps/web/apps/web`              | `server.js`      | main domain        |
-| admin   | `apps/admin/apps/admin`          | `server.js`      | `admin.` subdomain |
-| store   | `apps/store/apps/store`          | `server.js`      | `store.` subdomain |
-| gateway | `repositories/2026/apps/gateway` | `dist/server.js` | `api.` subdomain   |
+| App     | Application root        | Startup file     | URL                |
+| ------- | ----------------------- | ---------------- | ------------------ |
+| web     | `apps/web/apps/web`     | `server.js`      | main domain        |
+| admin   | `apps/admin/apps/admin` | `server.js`      | `admin.` subdomain |
+| store   | `apps/store/apps/store` | `server.js`      | `store.` subdomain |
+| gateway | `apps/gateway`          | `dist/server.js` | `api.` subdomain   |
 
-7. Add each app's variables from its `.env.example` in the app's screen (see
+4. Add each app's variables from its `.env.example` in the app's screen (see
    [environment.md](environment.md)): `APP_ENV=production`, real `https://` URLs, the same
    `SESSION_COOKIE_DOMAIN` and `SESSION_SECRET` for web, admin and store. Never put them in the repository.
 
-8. **SSL/TLS Status** → run AutoSSL for the main domain and the `admin.`, `store.` and `api.`
+5. **SSL/TLS Status** → run AutoSSL for the main domain and the `admin.`, `store.` and `api.`
    subdomains (webhooks and cron calls need a valid certificate on `admin.`).
 
-9. **MySQL Databases** (once): create one database (e.g. `<cpanel>_ppidk`) and one user per app
+6. **MySQL Databases** (once): create one database (e.g. `<cpanel>_ppidk`) and one user per app
    (`<cpanel>_web`, `<cpanel>_admin`, `<cpanel>_store`), each added to the database with ALL
    PRIVILEGES (tables are created on first use). Their URLs go into `DATABASE_URL` of each app
    (`mysql://<user>:<password>@localhost:3306/<database>`). Keep the passwords in the password manager.
-10. **Files** (nothing to set up): uploads and copied files live in the MySQL `files` collection
-    (`packages/db/docs/files.md`), so they are covered by the database backup. `FILE_STORAGE_DIR`
-    is no longer read by web, admin or the ops scripts.
-11. **Cron Jobs**: add the `expire` job (once a day) and the `jobs` job (every minute) next to the others (`apps/admin/docs/cron.md`),
-    and the nightly backup lines from [disaster-recovery.md](disaster-recovery.md).
-12. **Sign in with Google**: Google Cloud Console → APIs & Services → OAuth consent screen
-    (External, app name, support e-mail, the main domain as authorized domain), then Credentials →
-    Create OAuth client ID → Web application → Authorized JavaScript origins: the `WEB_URL` of
-    every environment. The client id goes into `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (web app screen and
-    GitHub Variable).
+7. **Files** (nothing to set up): uploads and copied files live in the MySQL `files` collection
+   (`packages/db/docs/files.md`), so they are covered by the database backup. `FILE_STORAGE_DIR`
+   is no longer read by web, admin or the ops scripts.
+8. **Cron Jobs**: add the `expire` job (once a day) and the `jobs` job (every minute) next to the others (`apps/admin/docs/cron.md`),
+   and the nightly backup lines from [disaster-recovery.md](disaster-recovery.md).
+9. **Sign in with Google**: Google Cloud Console → APIs & Services → OAuth consent screen
+   (External, app name, support e-mail, the main domain as authorized domain), then Credentials →
+   Create OAuth client ID → Web application → Authorized JavaScript origins: the `WEB_URL` of
+   every environment. The client id goes into `NEXT_PUBLIC_GOOGLE_CLIENT_ID` (web app screen and
+   GitHub Variable).
 
 ## Every release
 
 Merge to `prod` (PR from `staging`, as above).
 
-- web, admin, store deploy by themselves: watch **Actions → Deploy cPanel**. To redeploy without a
-  new commit, use **Run workflow** on `prod`.
-- gateway: **Git Version Control** → Manage → Pull or Deploy → **Update from Remote** →
-  **Deploy HEAD Commit**. Never edit files in the server copy: cPanel refuses to deploy a
-  repository with uncommitted changes.
+All four apps deploy by themselves: watch **Actions → Deploy cPanel**. To redeploy without a new
+commit, use **Run workflow** on `prod`. Never edit files in `~/apps`: the next deploy overwrites them.
 
 Behind Passenger, `request.url` is the internal address (`http://localhost:<port>`), so the
 origin check in `packages/security/src/request-guard.ts` compares the `Origin` header with the
@@ -125,8 +119,7 @@ origin check in `packages/security/src/request-guard.ts` compares the `Origin` h
 ## Rollback
 
 - **Code**: revert the change on `dev`, promote it to `prod` through the usual PRs; the workflow
-  redeploys web, admin and store, then deploy the gateway again (Git Version Control → Deploy HEAD
-  Commit). For an emergency, **Run workflow** on an older `prod` commit redeploys web, admin and store.
+  redeploys all four apps. For an emergency, **Run workflow** on an older `prod` commit redeploys them.
 - **Data**: changes are expand/contract — add new fields/collections first, ship code that handles
   both shapes, remove the old shape in a later release. Never ship a destructive data change in
   the same deploy as the code that needs it. Take a backup/PITR note before every migration.
@@ -225,8 +218,10 @@ file (they live in the cPanel app screens and the password manager).
       (One-time setup step 11) and call `noop` once to check it.
 - [ ] Nightly `mysqldump` + files backup and a weekly off-server copy
       ([disaster-recovery.md](disaster-recovery.md)).
-- [ ] E-mail: verify the sending domain at Resend, set `RESEND_API_KEY` and
-      `EMAIL_FROM_TRANSACTIONAL` on web AND admin (sign-up verification and password-reset e-mails
+- [ ] E-mail: create a Google Workspace App Password and set `MAIL_USERNAME`, `MAIL_PASSWORD` and
+      `EMAIL_FROM_TRANSACTIONAL` on the gateway; check that the host allows outbound port 587; issue
+      an `email.send` API key on the admin API keys page and set `GATEWAY_URL` and `GATEWAY_API_KEY`
+      on web AND admin (sign-up verification and password-reset e-mails need them) (sign-up verification and password-reset e-mails
       need them).
 - [ ] Decide whether to run a `staging.*` set of apps (DEC-17).
 - [ ] First superadmin granted on the live database (`infrastructure/scripts/grant-superadmin.mjs`, see

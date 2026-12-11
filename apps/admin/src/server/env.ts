@@ -13,7 +13,7 @@ import {
   lazyEnv,
   loadEnv,
   publicUrlsEnv,
-  resendEnv,
+  gatewayClientEnv,
   sessionEnv,
   wahaEnv,
   anthropicEnv,
@@ -34,7 +34,7 @@ const adminEnvSchema = baseEnv
   .extend(shortLinkEnv.shape)
   .extend(driveEnv.shape)
   .extend(whatsappCloudEnv.shape)
-  .extend(resendEnv.partial().shape)
+  .extend(gatewayClientEnv.partial().shape)
   .extend(newsletterEnv.partial().shape)
   .extend(zoomEnv.partial().shape)
   .extend(documentsEnv.shape)

@@ -42,9 +42,9 @@ const INTEGRATIONS: ReadonlyArray<{
   },
   { name: "Calendar feeds", section: "other", anyOf: [["CALENDAR_FEED_SIGNING_SECRET"]] },
   {
-    name: "E-mail (Resend)",
+    name: "E-mail (gateway)",
     section: "other",
-    anyOf: [["RESEND_API_KEY", "EMAIL_FROM_TRANSACTIONAL"]],
+    anyOf: [["GATEWAY_URL", "GATEWAY_API_KEY"]],
   },
 ];
 

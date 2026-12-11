@@ -112,11 +112,22 @@ export const anthropicEnv = z.object({
   ANTHROPIC_MODEL: z.string().min(1).optional(),
 });
 
-export const resendEnv = z.object({
-  RESEND_API_KEY: nonEmpty,
+/** SMTP (Google Workspace by default), gateway only: the same MAIL_* names as the PPIDK app. */
+export const mailEnv = z.object({
+  MAIL_HOST: nonEmpty.default("smtp.gmail.com"),
+  MAIL_PORT: z.coerce.number().int().min(1).max(65535).default(587),
+  // "smtp" = STARTTLS (port 587), "smtps" = implicit TLS (port 465). Not "tls".
+  MAIL_SCHEME: z.enum(["smtp", "smtps"]).default("smtp"),
+  MAIL_USERNAME: nonEmpty,
+  MAIL_PASSWORD: nonEmpty,
+  MAIL_REPLY_TO_ADDRESS: z.email().optional(),
   EMAIL_FROM_TRANSACTIONAL: nonEmpty,
-  EMAIL_FROM_NEWSLETTER: nonEmpty.optional(),
-  RESEND_WEBHOOK_SECRET: nonEmpty.optional(),
+});
+
+/** Web and admin send e-mail through the gateway (DEC-35) with an API key that has `email.send`. */
+export const gatewayClientEnv = z.object({
+  GATEWAY_URL: z.url(),
+  GATEWAY_API_KEY: nonEmpty,
 });
 
 export const captchaEnv = z.object({

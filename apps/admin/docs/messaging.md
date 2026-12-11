@@ -4,7 +4,7 @@
 
 Every outgoing message goes through one port with an **idempotency key** and is written to a
 message log (outbox) first, so the same message is never sent twice — not on a double click,
-not on a retry. Channels: e-mail (Resend) and WhatsApp (WAHA, proactive messages; chatbot
+not on a retry. Channels: e-mail (relayed by the gateway) and WhatsApp (WAHA, proactive messages; chatbot
 replies through the Meta Cloud API come with step 7.11). Staff see the messages that failed on the admin **Email** page (`/emails`, side panel) and can retry
 them. It replaced the separate Messages page and the mock Emails page of the account menu.
 
@@ -202,7 +202,7 @@ inside the free 24-hour window; anything proactive stays on WAHA).
 ## Configuration
 
 `MESSAGING_MODE` (`log` | `live`), `MESSAGING_TEST_RECIPIENTS` (comma-separated e-mails and/or
-E.164 numbers), `RESEND_API_KEY`, `EMAIL_FROM_TRANSACTIONAL`, `WAHA_BASE_URL`, `WAHA_API_KEY`,
+E.164 numbers), `GATEWAY_URL`, `GATEWAY_API_KEY` (e-mail is sent through the gateway, whose SMTP account is described in
+`apps/gateway/docs/email-relay.md`), `WAHA_BASE_URL`, `WAHA_API_KEY`,
 `WAHA_SESSION` (default `default`), `WAHA_WEBHOOK_SECRET` (poll votes and link messages),
-`WAHA_BOT_NUMBER` (web: the bot's number for the link) — see `docs/environment.md`. Without a Resend key
-or sender, live sends fail with `not_configured` (visible on the Email page).
+`WAHA_BOT_NUMBER` (web: the bot's number for the link) — see `docs/environment.md`. Without the gateway address or key, live sends fail with `not_configured` (visible on the Email page).

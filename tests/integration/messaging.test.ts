@@ -157,31 +157,25 @@ describe("Email page: failed list and retry (messages.edit)", () => {
   });
 });
 
-describe("e-mail channel (Resend sender behind the MessageChannel port)", () => {
+describe("e-mail channel (sender behind the MessageChannel port)", () => {
   const message = { ...email(), to: "ana@example.org" };
 
   it("sends with the message key as idempotency key", async () => {
     const sender = createMemorySender();
-    expect(await emailChannel(sender, "PPIDK <noreply@example.org>").send(message, "k:1")).toEqual({
+    expect(await emailChannel(sender).send(message, "k:1")).toEqual({
       ok: true,
       providerId: "memory-1",
     });
-    expect(sender.sent[0]).toMatchObject({
-      idempotencyKey: "k:1",
-      from: "PPIDK <noreply@example.org>",
-    });
+    expect(sender.sent[0]).toMatchObject({ idempotencyKey: "k:1", to: "ana@example.org" });
   });
 
   it("fails (never throws) when not configured or when the provider refuses", async () => {
-    expect(await emailChannel(null, "from@example.org").send(message, "k")).toEqual({
+    expect(await emailChannel(null).send(message, "k")).toEqual({
       ok: false,
       error: "not_configured",
     });
-    expect(await emailChannel(createMemorySender(), undefined).send(message, "k")).toMatchObject({
-      ok: false,
-    });
     const refusing: EmailSender = { send: () => Promise.resolve({ ok: false, error: "rejected" }) };
-    expect(await emailChannel(refusing, "from@example.org").send(message, "k")).toEqual({
+    expect(await emailChannel(refusing).send(message, "k")).toEqual({
       ok: false,
       error: "rejected",
     });

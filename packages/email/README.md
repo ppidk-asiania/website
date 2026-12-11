@@ -5,15 +5,17 @@ Sending email through a provider-neutral port.
 ## Responsibilities
 
 - `EmailSender` port
-- Resend adapter (plain `fetch`, 5 s timeout, idempotency key)
+- SMTP adapter (nodemailer, 10 s timeout; Google Workspace by default), used by the gateway
+- Gateway adapter (plain `fetch`, 15 s timeout): web and admin send through `POST /v1/email` (DEC-35)
 - In-memory adapter for development and tests
 
 ## Structure
 
-| Export                 | Purpose                             |
-| ---------------------- | ----------------------------------- |
-| `createResendSender()` | Production sender                   |
-| `createMemorySender()` | Records messages instead of sending |
+| Export                  | Purpose                             |
+| ----------------------- | ----------------------------------- |
+| `createSmtpSender()`    | SMTP sender (gateway only)          |
+| `createGatewaySender()` | Sender for web and admin            |
+| `createMemorySender()`  | Records messages instead of sending |
 
 ## Rules
 

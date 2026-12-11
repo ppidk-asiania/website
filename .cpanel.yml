@@ -1,4 +1,0 @@
----
-deployment:
-  tasks:
-    - PATH=/opt/alt/alt-nodejs22/root/usr/bin:$PATH /bin/bash scripts/deploy-cpanel.sh gateway

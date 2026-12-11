@@ -1,6 +1,13 @@
 import { randomBytes } from "node:crypto";
 import { keyEnvironmentFor } from "@website/apikeys";
-import { baseEnv, databaseEnv, gatewayEnv, loadEnv, rateLimitEnv } from "@website/config/env";
+import {
+  baseEnv,
+  databaseEnv,
+  gatewayEnv,
+  loadEnv,
+  mailEnv,
+  rateLimitEnv,
+} from "@website/config/env";
 import { createMemoryGatewayRepositories } from "@website/db/memory";
 import {
   createSqlApiKeyStore,
@@ -8,6 +15,7 @@ import {
   createSqlRateLimitStore,
   getDatabaseForRole,
 } from "@website/db/sql";
+import { createSmtpSender } from "@website/email";
 import { createLogger } from "@website/observability";
 import { createMemoryRateLimitStore } from "@website/security";
 import type { GatewayDeps } from "./types";
@@ -15,6 +23,13 @@ import type { GatewayDeps } from "./types";
 const gatewayEnvSchema = baseEnv
   .extend(gatewayEnv.shape)
   .extend(rateLimitEnv.shape)
+  .extend(
+    mailEnv.partial({
+      MAIL_USERNAME: true,
+      MAIL_PASSWORD: true,
+      EMAIL_FROM_TRANSACTIONAL: true,
+    }).shape,
+  )
   .extend(databaseEnv.pick({ DATABASE_URL: true }).partial().shape);
 
 export function createDepsFromEnv(
@@ -37,10 +52,25 @@ export function createDepsFromEnv(
   const repos = db
     ? { apiKeys: createSqlApiKeyStore(db), events: createSqlGatewayEventReader(db, now) }
     : createMemoryGatewayRepositories();
+  const email =
+    env.MAIL_USERNAME && env.MAIL_PASSWORD && env.EMAIL_FROM_TRANSACTIONAL
+      ? {
+          sender: createSmtpSender({
+            host: env.MAIL_HOST,
+            port: env.MAIL_PORT,
+            secure: env.MAIL_SCHEME === "smtps",
+            user: env.MAIL_USERNAME,
+            password: env.MAIL_PASSWORD,
+            ...(env.MAIL_REPLY_TO_ADDRESS && { replyTo: env.MAIL_REPLY_TO_ADDRESS }),
+          }),
+          from: env.EMAIL_FROM_TRANSACTIONAL,
+        }
+      : undefined;
   return {
     logger: createLogger({ service: "gateway", level: env.LOG_LEVEL }),
     apiKeys: repos.apiKeys,
     events: repos.events,
+    ...(email && { email }),
     rateLimitStore: db ? createSqlRateLimitStore(db) : createMemoryRateLimitStore(),
     rateLimitSecret: env.RATE_LIMIT_SECRET ?? randomBytes(32).toString("hex"),
     apiKeyPepper: env.API_KEY_PEPPER,

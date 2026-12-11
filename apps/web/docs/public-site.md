@@ -450,7 +450,7 @@ gets a sign-in link. A "Find a mentor" button links the account form chosen in t
 ## Configuration
 
 `NEXT_PUBLIC_RECAPTCHA_SITE_KEY`, `RECAPTCHA_SECRET_KEY`, `RECAPTCHA_MIN_SCORE` (captcha);
-`MESSAGING_MODE`, `MESSAGING_TEST_RECIPIENTS`, `RESEND_API_KEY`, `EMAIL_FROM_TRANSACTIONAL`
+`MESSAGING_MODE`, `MESSAGING_TEST_RECIPIENTS`, `GATEWAY_URL`, `GATEWAY_API_KEY`
 (confirmation e-mails, same meaning as in admin).
 
 ## Scroll effects (GSAP ScrollTrigger)

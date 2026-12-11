@@ -330,7 +330,7 @@ router.push("/things"); router.refresh();
   Tests: `tests/unit/observability.test.ts`, `tests/integration/log-entries.test.ts`.
 - **Integration status** (L3, on the Dashboard; the Settings page was removed): superadmins see a
   "Setup to fix" table listing each integration (WAHA, Cloud API, Zoom, Drive,
-  Anthropic, short links, calendar feed, Resend) whose variables are missing, with the missing
+  Anthropic, short links, calendar feed, e-mail) whose variables are missing, with the missing
   names, and a note when `MESSAGING_MODE` is `log`. Never a value (`src/server/settings.ts`,
   `tests/unit/admin-settings.test.ts`). Zoom settings stay on `/zoom` (`zoom.settings`), the
   letterhead on `/letters?tab=types`.

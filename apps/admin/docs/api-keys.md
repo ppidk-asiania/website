@@ -29,7 +29,7 @@ send it over a private channel; it cannot be shown again. The partner calls
 - Revoking cannot be undone; issue a new key instead. Keys are never deleted.
 - `live` keys are issued and accepted only when `APP_ENV=production`, `test` keys elsewhere
   (`keyEnvironmentFor` in `@website/apikeys`).
-- Scopes: `events.read` only. The gateway never exposes member data.
+- Scopes: `events.read` (public events API) and `email.send` (the key web and admin use to send e-mail through the gateway, [email relay](../../gateway/docs/email-relay.md)). The gateway never exposes member data.
 - Not built: last-used time per key (it would cost a write on every request).
 
 ## Configuration

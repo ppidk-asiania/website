@@ -31,7 +31,7 @@ import { createAppointmentActions } from "./appointments";
 import { createAuditLogActions, REVERTIBLE_COLLECTIONS } from "./audit-log";
 import { createChapterActions } from "./chapters";
 import { createMessenger, type Message } from "@website/domain/messaging";
-import { createResendSender, emailChannel } from "@website/email";
+import { createGatewaySender, emailChannel } from "@website/email";
 import { createCronRoute, CRON_JOBS } from "./cron";
 import { createChapterRecords } from "./chapter-records";
 import { createDashboard } from "./dashboard";
@@ -806,8 +806,9 @@ export const messenger = lazyEnv(() => {
     log: adminStores().messageLog,
     channels: {
       email: emailChannel(
-        env.RESEND_API_KEY ? createResendSender({ apiKey: env.RESEND_API_KEY }) : null,
-        env.EMAIL_FROM_TRANSACTIONAL,
+        env.GATEWAY_URL && env.GATEWAY_API_KEY
+          ? createGatewaySender({ baseUrl: env.GATEWAY_URL, apiKey: env.GATEWAY_API_KEY })
+          : null,
       ),
       whatsapp: wahaChannel(
         env.WAHA_BASE_URL && env.WAHA_API_KEY

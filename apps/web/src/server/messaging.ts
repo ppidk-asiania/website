@@ -2,15 +2,16 @@ import "server-only";
 import { lazyEnv } from "@website/config/env";
 import { createSqlMessageLog } from "@website/db/sql";
 import { createMessenger } from "@website/domain/messaging";
-import { createResendSender, emailChannel, wahaChannel } from "@website/email";
+import { createGatewaySender, emailChannel, wahaChannel } from "@website/email";
 import { webDb } from "./db";
 import { getWebEnv } from "./env";
 
 export const email = lazyEnv(() => {
   const env = getWebEnv();
   return emailChannel(
-    env.RESEND_API_KEY ? createResendSender({ apiKey: env.RESEND_API_KEY }) : null,
-    env.EMAIL_FROM_TRANSACTIONAL,
+    env.GATEWAY_URL && env.GATEWAY_API_KEY
+      ? createGatewaySender({ baseUrl: env.GATEWAY_URL, apiKey: env.GATEWAY_API_KEY })
+      : null,
   );
 });
 

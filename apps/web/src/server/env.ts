@@ -10,7 +10,7 @@ import {
   messagingEnv,
   newsletterEnv,
   publicUrlsEnv,
-  resendEnv,
+  gatewayClientEnv,
   sessionEnv,
   wahaEnv,
 } from "@website/config/env";
@@ -30,7 +30,7 @@ const webEnvSchema = baseEnv
       WAHA_SESSION: true,
     }).shape,
   )
-  .extend(resendEnv.partial().shape)
+  .extend(gatewayClientEnv.partial().shape)
   .extend(newsletterEnv.partial().shape)
   .extend(publicUrlsEnv.pick({ WEB_URL: true }).shape);
 
