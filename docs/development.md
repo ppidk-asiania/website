@@ -42,16 +42,20 @@ Run one app: `pnpm --filter web dev` (or `admin`, `store`, `gateway`).
 ### Database from your computer (SSH tunnel)
 
 MySQL on cPanel does not accept connections from the internet, and allowing an IP breaks with a
-VPN or a changing IP. Reach it through SSH instead: keep `ssh -N ppidk-db` running (a `Host
-ppidk-db` entry in `~/.ssh/config` with `LocalForward 3307 localhost:3306`) and point
-`DATABASE_URL` in `apps/<app>/.env.local` to `127.0.0.1:3307`. This is the live database: test with
-drafts and your own account.
+VPN or a changing IP. Reach it through SSH instead: a `Host ppidk-db` entry in `~/.ssh/config` with
+`LocalForward 3307 localhost:3306` (the owner gives you the entry and the key), and `DATABASE_URL`
+in `apps/<app>/.env.local` pointing to `127.0.0.1:3307`. `pnpm dev` opens the tunnel itself
+(`scripts/db-tunnel.mjs`, reconnects after a drop, and still starts the apps when it cannot);
+`pnpm --filter <app> dev` does not, so run `pnpm db:tunnel` beside it. The tunnel never prompts:
+connect once with `ssh ppidk-db` to accept the host key, and load a key that has a passphrase into
+`ssh-agent`. This is the live database: test with drafts and your own account.
 
 ## Commands
 
 | Command                        | What it does                                                                                       |
 | ------------------------------ | -------------------------------------------------------------------------------------------------- |
-| `pnpm dev`                     | All four apps in watch mode                                                                        |
+| `pnpm dev`                     | All four apps in watch mode, plus the database tunnel                                              |
+| `pnpm db:tunnel`               | Database tunnel only (beside `pnpm --filter <app> dev`)                                            |
 | `pnpm build`                   | Production build of every app (Turborepo-cached)                                                   |
 | `pnpm lint`                    | ESLint (type-aware) + architecture boundary check                                                  |
 | `pnpm lint:boundaries`         | Boundary check only (`--graph` to print)                                                           |

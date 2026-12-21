@@ -8,17 +8,23 @@ import { ScrollTrigger } from "gsap/ScrollTrigger";
  * GSAP runs on every device (user: "The scrolling animation should always work whatever the devices are"). Where the
  * visitor asked for reduced motion it runs calmer (`calm`): no blur, no big zooms, no fly-through (user's choice). It
  * follows the setting live.
+ * On phones (up to 48rem, `phone`) everything still moves, but without blur filters or the mission ripple: a filter is
+ * redrawn on every scroll frame, more than a phone's GPU keeps up with.
  * GSAP comes in the page's own bundle and is set up before the first paint (layout effect), so the effects are ready
  * before anything shows (user: "Make sure the scroll effect is loaded first"); `data-motion="ready"` on <html> then
  * shows the About chapters that globals.css holds back until now.
  */
-function useScrollMotion(setup: (gsap: typeof Gsap, calm: boolean) => void | (() => void)) {
+function useScrollMotion(
+  setup: (gsap: typeof Gsap, calm: boolean, phone: boolean) => void | (() => void),
+) {
   useLayoutEffect(() => {
     Gsap.registerPlugin(ScrollTrigger);
     ScrollTrigger.config({ ignoreMobileResize: true }); // phone address bar must not re-measure the page
     const mm = Gsap.matchMedia();
-    mm.add({ any: "all", calm: "(prefers-reduced-motion: reduce)" }, (context) =>
-      setup(Gsap, Boolean(context.conditions?.["calm"])),
+    mm.add(
+      { any: "all", calm: "(prefers-reduced-motion: reduce)", phone: "(max-width: 48rem)" },
+      ({ conditions }) =>
+        setup(Gsap, Boolean(conditions?.["calm"]), Boolean(conditions?.["phone"])),
     );
     document.documentElement.dataset["motion"] = "ready";
     return () => mm.revert();
@@ -26,7 +32,7 @@ function useScrollMotion(setup: (gsap: typeof Gsap, calm: boolean) => void | (()
 }
 
 /** About hero: pinned while the title swells away (calm: fades) and the layers part; on a mouse, each layer leans with the pointer by its data-depth. */
-function aboutHero(gsap: typeof Gsap, calm = false) {
+function aboutHero(gsap: typeof Gsap, calm = false, phone = false) {
   const hero = document.querySelector<HTMLElement>(".site-about__hero");
   if (!hero) return;
   const q = gsap.utils.selector(hero);
@@ -37,7 +43,9 @@ function aboutHero(gsap: typeof Gsap, calm = false) {
     })
     .to(
       q(".site-about__title"),
-      calm ? { opacity: 0 } : { scale: 1.5, opacity: 0, filter: "blur(12px)" },
+      calm
+        ? { opacity: 0 }
+        : { scale: 1.5, opacity: 0, ...(phone ? {} : { filter: "blur(12px)" }) },
       0,
     )
     .to(q(".site-about__hero-word"), { xPercent: -30 }, 0)
@@ -337,9 +345,9 @@ function aboutKolaborasi(gsap: typeof Gsap, calm: boolean) {
 }
 
 /** A mission row slides in from the right, a beat after its top reaches 60% down the screen, and back out when scrolled back above that line. */
-function missionRows(gsap: typeof Gsap, calm: boolean) {
+function missionRows(gsap: typeof Gsap, calm: boolean, phone: boolean) {
   gsap.utils.toArray<HTMLElement>(".site-about__missions > li").forEach((row, i) => {
-    const wave = calm ? null : row.querySelector("feDisplacementMap"); // calm: no ripple
+    const wave = calm || phone ? null : row.querySelector("feDisplacementMap"); // calm and phones: no ripple
     const slide = gsap.timeline({
       defaults: { duration: 0.5, delay: 0.1, ease: "power3.out" },
       scrollTrigger: { trigger: row, start: "top 60%", toggleActions: "play none none reverse" },
@@ -356,19 +364,23 @@ function missionRows(gsap: typeof Gsap, calm: boolean) {
 
 /**
  * The profile is pinned while its letters come out of a blur one after another, as in the blur-reveal component the
- * user picked (each letter from faded, 12px blur and 10px low to sharp), here played by the scroll.
+ * user picked (each letter from faded, 12px blur and 10px low to sharp; no blur on phones), here played by the scroll.
  */
-function blurLetters(gsap: typeof Gsap, selector: string, calm: boolean) {
+function blurLetters(gsap: typeof Gsap, selector: string, calm: boolean, phone: boolean) {
   const section = document.querySelector<HTMLElement>(selector);
   const letters = section ? gsap.utils.toArray<HTMLElement>(".site-about__letter", section) : [];
   if (!section || letters.length === 0) return;
-  gsap.fromTo(letters, calm ? { opacity: 0 } : { opacity: 0, filter: "blur(12px)", y: 10 }, {
-    opacity: 1,
-    ...(calm ? {} : { filter: "blur(0px)", y: 0 }),
-    stagger: 0.15,
-    ease: "none",
-    scrollTrigger: { trigger: section, start: "top top", end: "+=150%", pin: true, scrub: 0.3 },
-  });
+  gsap.fromTo(
+    letters,
+    calm ? { opacity: 0 } : { opacity: 0, y: 10, ...(phone ? {} : { filter: "blur(12px)" }) },
+    {
+      opacity: 1,
+      ...(calm ? {} : { y: 0, ...(phone ? {} : { filter: "blur(0px)" }) }),
+      stagger: 0.15,
+      ease: "none",
+      scrollTrigger: { trigger: section, start: "top top", end: "+=150%", pin: true, scrub: 0.3 },
+    },
+  );
 }
 
 /**
@@ -469,15 +481,15 @@ export function PageHeroMotion() {
 }
 
 /** About in page order, so every pin is measured after the pins above it. */
-function aboutStory(gsap: typeof Gsap, calm: boolean) {
+function aboutStory(gsap: typeof Gsap, calm: boolean, phone: boolean) {
   const cleanups = [
-    aboutHero(gsap, calm),
+    aboutHero(gsap, calm, phone),
     aboutReveal(gsap),
-    blurLetters(gsap, ".site-about__profil", calm),
+    blurLetters(gsap, ".site-about__profil", calm, phone),
     aboutTally(gsap, calm),
     aboutKolaborasi(gsap, calm),
     lightWords(gsap, ".site-about__vision", calm),
-    missionRows(gsap, calm),
+    missionRows(gsap, calm, phone),
     aboutOrg(gsap, calm),
     documentScroll(gsap, calm),
   ];

@@ -39,16 +39,17 @@ html:has(.universe):not([data-scrolled]) .site-header {
   background: transparent;
 }
 
-/* Once the page is off the top the header is a translucent, blurred bar; on wide screens it also
-   floats as a rounded bar as wide as the content column. When it hides it also clears the gap above it. */
+/* Once the page is off the top the header is a translucent bar; on wide screens it is also blurred
+   (phones skip the glass: it re-blurs whatever moves under it every scroll frame) and floats as a rounded
+   bar as wide as the content column. When it hides it also clears the gap above it. */
 html[data-scrolled] .site-header {
   background: color-mix(in srgb, var(--color-black) 85%, transparent);
   box-shadow: 0 0 0 1px var(--color-panel-line);
-  backdrop-filter: blur(14px) saturate(140%);
 }
 
 @media (min-width: 48rem) {
   html[data-scrolled] .site-header {
+    backdrop-filter: blur(14px) saturate(140%);
     top: var(--space-4);
     /* the content column's width, like the home event cards (same formula as .card-rail__track) */
     max-width: calc(min(100vw, var(--measure-page)) - 2 * var(--space-6));
@@ -2599,6 +2600,7 @@ img.home-logos__mark {
   top: calc(var(--logo) / -2);
   left: calc(var(--logo) / -2);
   transform: none;
+  will-change: transform; /* moved every scroll frame: a layer each, so the medallions and their glow are not repainted */
 }
 
 /* round white medallions with a gold hairline and a soft glow */

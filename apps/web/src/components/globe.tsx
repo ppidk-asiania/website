@@ -139,7 +139,10 @@ export function Globe({
       };
       const masks = [mask(() => true), mask((c) => codes.includes(c)), mask((c) => c === "ID")];
       const own = codes.map((code) => [code, mask((c) => c === code)] as const);
-      dots = sphere(160000).flatMap(([lon, lat], i): Dot[] => {
+      // a phone's globe is about 0.6x as wide as a laptop's, so a third of the points keeps the same dot spacing
+      // there, and each frame projects and draws a third as many dots
+      const points = matchMedia("(max-width: 48rem)").matches ? 60000 : 160000;
+      dots = sphere(points).flatMap(([lon, lat], i): Dot[] => {
         const east = lon < -30 ? lon + 360 : lon; // the Pacific past 180° stays on the map's right
         const [x, y] = fromLonLat(east, Math.max(-80, Math.min(80, lat)));
         const px = Math.floor((x - MAP_BOUNDS.x) * MASK);
@@ -232,6 +235,9 @@ export function Globe({
       const calm = calmNow();
       const moving = flight && !calm;
       const p = moving ? progress() : 1;
+      // read before story() writes the styles: a layout read after a style write forces a layout mid-frame
+      const el = ctx.canvas;
+      const box = el.getBoundingClientRect();
       const tour = flight || calm ? "" : (pins[Math.floor(now / 5000) % pins.length]?.code ?? "");
       const chosen = picked ?? tour;
       if (!flight && chosen !== aim) {
@@ -281,8 +287,6 @@ export function Globe({
         view.zoom * 0.42 * Math.max(Math.min(band, height), 0.62 * Math.max(band, height));
       // the last scroll step: shrink and fly onto the galaxy's core, then fade into it
       const go = moving && satellite.on ? handoff(p * (keys.length - 1), keys.length - 1) : 0;
-      const el = ctx.canvas;
-      const box = el.getBoundingClientRect();
       const r = rest + (SMALL - rest) * go;
       const cx = width * gx + (satellite.x - box.left - width * gx) * go;
       const cy =
