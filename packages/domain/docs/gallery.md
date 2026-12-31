@@ -39,4 +39,4 @@ new tab. An event page whose registration has closed links its album.
 
 ## Configuration
 
-Uploads need `FILE_STORAGE_DIR`.
+None for uploads: they are stored in MySQL (`packages/db/docs/files.md`).

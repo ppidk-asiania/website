@@ -21,12 +21,14 @@
 - Restores go to a **new database** (cPanel → MySQL Databases), then `DATABASE_URL` is switched;
   practice the cutover.
 
-## Files (`FILE_STORAGE_DIR`)
+## Files
 
+- Uploaded files are rows of the MySQL `files` collection (`packages/db/docs/files.md`), so the
+  nightly dump and its off-server copy include them; there is no separate folder to back up.
+- They are stored as base64, so dumps grow with every upload: check the free disk space when keeping
+  30 days of dumps.
 - Uploads are never overwritten (every upload has a new name) and records keep pointing to old
   files, so a revert within 14 days finds them.
-- Include the folder in the nightly backup (`tar czf ~/backups/ppidk-files-$(date +\%F).tgz -C ~ ppidk-files`)
-  and the weekly off-server copy.
 
 ## Scenarios
 
