@@ -28,23 +28,31 @@ What Passenger means for the code:
 
 ## Branches and flow
 
-There are exactly three branches. **Do not create other branches** (no feature/fix branches).
+Three long-lived branches, plus one short-lived branch per feature or fix.
 
-| Branch    | Purpose                               | Deploys to                                |
-| --------- | ------------------------------------- | ----------------------------------------- |
-| `dev`     | All day-to-day work is committed here | nothing (check locally: `pnpm dev`, e2e)  |
-| `staging` | Release candidate, tested by the team | optional `staging.*` apps (same workflow) |
-| `prod`    | What is live (default branch)         | cPanel production apps                    |
+| Branch                  | Purpose                                                            | Deploys to                                                             |
+| ----------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------- |
+| `<your name>/<feature>` | One feature or fix, created from `dev` (e.g. `pradipta/zoom-link`) | nothing (check locally: `pnpm dev`)                                    |
+| `dev`                   | Finished work, merged by PR                                        | nothing                                                                |
+| `staging`               | Release candidate, tested by the team                              | nothing (`staging.*` apps are optional and not in the deploy workflow) |
+| `prod`                  | What is live (default branch)                                      | cPanel production apps                                                 |
 
 ```text
-commit + push to dev ─PR─▶ staging ─PR─▶ prod ─▶ GitHub Actions (web, admin, store) + cPanel Git (gateway)
-CI runs on every push and PR: format, lint+boundaries, typecheck, test, build, secrets, e2e
+<your name>/<feature> ─PR─▶ dev ─PR─▶ staging ─PR─▶ prod ─▶ GitHub Actions (web, admin, store, gateway)
+CI runs on every PR and on every push to dev, staging and prod:
+format, lint+boundaries, typecheck, test, build, secrets
 ```
 
-- Run `pnpm verify` before every push to `dev`; CI re-checks it.
+- Run `pnpm verify` before you open a PR; CI re-checks it. The e2e smoke tests are not in CI: run
+  `pnpm build`, then `pnpm test:e2e`.
+- Open the PR into `dev`. GitHub suggests `prod` (the default branch), so check the base branch.
+  Pradipta reviews it; the director or vice director can also approve.
+- Never push directly to `dev`, `staging` or `prod`.
+- CI and the deploy are separate workflows: a failed CI does not stop a deploy. Merge only when the
+  checks are green.
 - `staging` and `prod` change only through a PR from the branch before them
-  (`dev → staging`, `staging → prod`). Never push directly to them.
-- Urgent fix: commit it to `dev`, then promote with the same two PRs.
+  (`dev → staging`, `staging → prod`).
+- Urgent fix: use the same flow, a short branch into `dev`, then the same two PRs.
 - GitHub protection: `staging` and `prod` require a PR + the **CI** check (plus ≥ 1 approval on
   `prod`); all three block force pushes and deletion.
 - Dependency updates are done by hand (no Dependabot version-update branches).
@@ -216,7 +224,7 @@ file (they live in the cPanel app screens and the password manager).
       root (if it fails, install the WebAssembly build of sharp: `packages/db/docs/files.md` → Configuration).
 - [ ] Cron: create `~/.config/ppidk/cron-secret`, add the `expire` and `jobs` lines next to the others
       (One-time setup step 11) and call `noop` once to check it.
-- [ ] Nightly `mysqldump` + files backup and a weekly off-server copy
+- [ ] Nightly `mysqldump` (uploaded files included) and a weekly off-server copy
       ([disaster-recovery.md](disaster-recovery.md)).
 - [ ] E-mail: create a Google Workspace App Password and set `MAIL_USERNAME`, `MAIL_PASSWORD` and
       `EMAIL_FROM_TRANSACTIONAL` on the gateway; check that the host allows outbound port 587; issue

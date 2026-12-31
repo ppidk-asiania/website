@@ -28,12 +28,12 @@ administration, online store and a public API — in one TypeScript monorepo.
 
 ## Overview
 
-| Application | Audience                                       | Domain              | Local port |
-| ----------- | ---------------------------------------------- | ------------------- | ---------- |
-| **Web**     | Public visitors and signed-in members          | `web.example.org`   | 3000       |
-| **Admin**   | Staff: content, events, members, users, audit  | `admin.example.org` | 3001       |
-| **Store**   | Customers: products, cart, checkout, orders    | `store.example.org` | 3002       |
-| **Gateway** | Third-party systems (versioned REST API `/v1`) | `api.example.org`   | 3003       |
+| Application | Audience                                           | Domain                | Local port |
+| ----------- | -------------------------------------------------- | --------------------- | ---------- |
+| **Web**     | Public visitors and signed-in members              | `ppiasiania.id`       | 3000       |
+| **Admin**   | Staff: content, events, members, users, audit      | `admin.ppiasiania.id` | 3001       |
+| **Store**   | Customers: online store (skeleton, not open yet)   | `store.ppiasiania.id` | 3002       |
+| **Gateway** | Third-party systems (REST API `/v1`), e-mail relay | `api.ppiasiania.id`   | 3003       |
 
 Each application is deployed and fails independently: an admin or store outage never takes down
 the public website.
@@ -49,10 +49,11 @@ the public website.
        @website/* packages: domain · db · auth · permissions · audit
                             contracts · apikeys · email · ui · observability · config
                             │
-     Sign in with Google · MySQL on cPanel (all data, accounts) · files on cPanel disk · Resend
+     Sign in with Google · MySQL on cPanel (all data, accounts, uploaded files)
+     E-mail: web and admin → gateway → SMTP (Google Workspace)
 ```
 
-- **Data** — MySQL 8 on the cPanel host for everything; files on the cPanel disk; browsers never access either directly.
+- **Data** — MySQL 8 on the cPanel host for everything, uploaded files included; browsers never access it directly.
 - **Identity** — one user pool in MySQL for staff, members and customers: Google (Google Identity Services), e-mail + password or passkey, one signed session cookie for every app.
 - **Access** — role-based access control (RBAC) evaluated on the server for every request.
 - **Boundaries** — enforced by tooling (`pnpm lint`), not only by convention.
@@ -61,25 +62,25 @@ Details: [docs/architecture.md](docs/architecture.md).
 
 ## Workspaces
 
-| Workspace                                                    | Responsibility                                          |
-| ------------------------------------------------------------ | ------------------------------------------------------- |
-| [`apps/web`](apps/web/README.md)                             | Public website and member self-service                  |
-| [`apps/admin`](apps/admin/README.md)                         | Staff administration                                    |
-| [`apps/store`](apps/store/README.md)                         | Online store                                            |
-| [`apps/gateway`](apps/gateway/README.md)                     | Third-party API                                         |
-| [`packages/domain`](packages/domain/README.md)               | Business rules (framework-free)                         |
-| [`packages/db`](packages/db/README.md)                       | MySQL and file access, per application role             |
-| [`packages/auth`](packages/auth/README.md)                   | Identity verification and sessions                      |
-| [`packages/permissions`](packages/permissions/README.md)     | Roles, permissions, authorization checks                |
-| [`packages/audit`](packages/audit/README.md)                 | Append-only audit log and revert rules                  |
-| [`packages/contracts`](packages/contracts/README.md)         | Public API request/response schemas                     |
-| [`packages/apikeys`](packages/apikeys/README.md)             | API keys, scopes and rate limiting for the gateway      |
-| [`packages/email`](packages/email/README.md)                 | Email sending (Resend)                                  |
-| [`packages/pdf`](packages/pdf/README.md)                     | PDF and QR rendering for letters and certificates       |
-| [`packages/ui`](packages/ui/README.md)                       | Shared React components                                 |
-| [`packages/observability`](packages/observability/README.md) | Structured logging and security events                  |
-| [`packages/security`](packages/security/README.md)           | Rate limiting, origin checks, sanitization, safe errors |
-| [`packages/config`](packages/config/README.md)               | Environment validation and shared TypeScript configs    |
+| Workspace                                                    | Responsibility                                                        |
+| ------------------------------------------------------------ | --------------------------------------------------------------------- |
+| [`apps/web`](apps/web/README.md)                             | Public website and member self-service                                |
+| [`apps/admin`](apps/admin/README.md)                         | Staff administration                                                  |
+| [`apps/store`](apps/store/README.md)                         | Online store                                                          |
+| [`apps/gateway`](apps/gateway/README.md)                     | Third-party API and e-mail relay                                      |
+| [`packages/domain`](packages/domain/README.md)               | Business rules (framework-free)                                       |
+| [`packages/db`](packages/db/README.md)                       | MySQL and file access, per application role                           |
+| [`packages/auth`](packages/auth/README.md)                   | Identity verification and sessions                                    |
+| [`packages/permissions`](packages/permissions/README.md)     | Roles, permissions, authorization checks                              |
+| [`packages/audit`](packages/audit/README.md)                 | Append-only audit log and revert rules                                |
+| [`packages/contracts`](packages/contracts/README.md)         | Public API request/response schemas                                   |
+| [`packages/apikeys`](packages/apikeys/README.md)             | API keys, scopes and rate limiting for the gateway                    |
+| [`packages/email`](packages/email/README.md)                 | Email sending (SMTP on the gateway, gateway client for web and admin) |
+| [`packages/pdf`](packages/pdf/README.md)                     | PDF and QR rendering for letters and certificates                     |
+| [`packages/ui`](packages/ui/README.md)                       | Shared React components                                               |
+| [`packages/observability`](packages/observability/README.md) | Structured logging and security events                                |
+| [`packages/security`](packages/security/README.md)           | Rate limiting, origin checks, sanitization, safe errors               |
+| [`packages/config`](packages/config/README.md)               | Environment validation and shared TypeScript configs                  |
 
 ## Getting started
 
@@ -89,11 +90,12 @@ machine with `powershell -ExecutionPolicy Bypass -File scripts\doctor.ps1`.
 ```bash
 corepack enable      # once per machine; provides the pinned pnpm version
 pnpm install
-pnpm dev             # starts all four applications
+pnpm dev             # starts all four applications and the database tunnel
 ```
 
 No `.env` file is needed for the start pages. To connect real services, copy
-`apps/<app>/.env.example` to `apps/<app>/.env.local` and use **staging** values only.
+`apps/<app>/.env.example` to `apps/<app>/.env.local` and fill in the values. The database is reached
+through an SSH tunnel and is the **live** one: test with drafts and your own account.
 See [docs/development.md](docs/development.md).
 
 ## Commands
@@ -101,6 +103,7 @@ See [docs/development.md](docs/development.md).
 | Command              | Purpose                                                                              |
 | -------------------- | ------------------------------------------------------------------------------------ |
 | `pnpm dev`           | Run all applications in watch mode (`pnpm --filter web dev` for one)                 |
+| `pnpm db:tunnel`     | Database tunnel only (`pnpm dev` already opens it)                                   |
 | `pnpm verify`        | Everything CI runs: format, lint, typecheck, tests, build, secret scan               |
 | `pnpm test`          | Unit, integration and security tests (Vitest) + 100% coverage check on security code |
 | `pnpm test:security` | Security tests only                                                                  |
@@ -112,15 +115,15 @@ See [docs/development.md](docs/development.md).
 
 ## Branches and environments
 
-| Branch    | Environment            |
-| --------- | ---------------------- |
-| `dev`     | Development (all work) |
-| `staging` | Staging (release test) |
-| `prod`    | Production (live)      |
+| Branch    | Environment               |
+| --------- | ------------------------- |
+| `dev`     | Development (merged work) |
+| `staging` | Staging (release test)    |
+| `prod`    | Production (live)         |
 
-Work is committed to `dev` and promoted by pull request `dev → staging → prod`.
-No other branches are created. There is **one** MySQL database (with the one user pool)
-for every environment, so `dev` and `staging` deployments work on the live data.
+Work in your own branch from `dev`, named `<your name>/<feature>`, and open a pull request into
+`dev`. Releases are promoted by pull request `dev → staging → prod`. There is **one** MySQL
+database (with the one user pool) for every environment, so your laptop works on the live data too.
 See [docs/deployment.md](docs/deployment.md) and [docs/environment.md](docs/environment.md).
 
 ## Documentation
