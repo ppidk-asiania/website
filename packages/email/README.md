@@ -11,11 +11,12 @@ Sending email through a provider-neutral port.
 
 ## Structure
 
-| Export                  | Purpose                             |
-| ----------------------- | ----------------------------------- |
-| `createSmtpSender()`    | SMTP sender (gateway only)          |
-| `createGatewaySender()` | Sender for web and admin            |
-| `createMemorySender()`  | Records messages instead of sending |
+| Export                            | Purpose                                               |
+| --------------------------------- | ----------------------------------------------------- |
+| `createSmtpSender()`              | SMTP sender (gateway only)                            |
+| `createGatewaySender()`           | Sender for web and admin                              |
+| `createMemorySender()`            | Records messages instead of sending                   |
+| `emailChannel()`, `wahaChannel()` | E-mail and WhatsApp (WAHA) channels for the messenger |
 
 ## Rules
 

@@ -2,7 +2,10 @@
 
 Online store: products, categories, cart, checkout and orders.
 
-## Responsibilities
+**Status: skeleton.** Only a placeholder home page, the shared session and the request guard exist;
+the responsibilities below are planned, not built.
+
+## Responsibilities (planned)
 
 - Product catalog and categories
 - Cart and hosted checkout (card data never touches our servers)
@@ -16,12 +19,12 @@ Online store: products, categories, cart, checkout and orders.
 | `src/app/`                     | Pages (App Router); `icon.png` is the browser tab icon, the same file as web's and admin's.                                                                                                  |
 | `src/proxy.ts`                 | Runs before every request: origin check, per-IP rate limit, private caching, and sends signed-out visitors of `/account` and `/checkout` to the web sign-in (`src/server/request-guard.ts`). |
 | `src/app/api/session/route.ts` | Sign-out (sign-in happens on web) — clears the shared session cookie (`src/server/session.ts`).                                                                                              |
-| `src/server/`                  | Server-only code: env, database, payment provider.                                                                                                                                           |
+| `src/server/`                  | Server-only code: env, session, request guard, tracing.                                                                                                                                      |
 | `.env.example`                 | Variables this app needs.                                                                                                                                                                    |
 
 ## Rules
 
-- Domain `store.example.org`, local port **3002**.
+- Domain `store.ppiasiania.id`, local port **3002**.
 - Depends only on `@website/domain/store` (extraction boundary — enforced by lint).
 - Money is always integer minor units; the payment provider is the source of truth for payments.
 

@@ -1,6 +1,6 @@
 # @website/db
 
-Database access (MySQL 8 on cPanel) and file storage (cPanel disk), exposed per application role.
+Database access (MySQL 8 on cPanel) and file storage (MySQL `files` collection), exposed per application role.
 
 ## Responsibilities
 
@@ -10,11 +10,11 @@ Database access (MySQL 8 on cPanel) and file storage (cPanel disk), exposed per 
 
 ## Structure
 
-| Import               | Contains                                                                                                                                                                               |
-| -------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `@website/db`        | Role types and repository sets per role                                                                                                                                                |
-| `@website/db/sql`    | `getDatabaseForRole()` (pooled MySQL; `mysql2` only in `src/sql/store.ts`), repositories, rate-limit and passkey stores, `getDocumentsByIds`, `createDiskFileStorage`, `deleteExpired` |
-| `@website/db/memory` | In-memory repositories for tests and local development                                                                                                                                 |
+| Import               | Contains                                                                                                                                                                             |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `@website/db`        | Role types and repository sets per role                                                                                                                                              |
+| `@website/db/sql`    | `getDatabaseForRole()` (pooled MySQL; `mysql2` only in `src/sql/store.ts`), repositories, rate-limit and passkey stores, `getDocumentsByIds`, `createDbFileStorage`, `deleteExpired` |
+| `@website/db/memory` | In-memory repositories for tests and local development                                                                                                                               |
 
 ## Rules
 

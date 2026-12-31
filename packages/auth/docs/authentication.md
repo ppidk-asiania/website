@@ -60,9 +60,10 @@ server: verifyGoogleIdToken — RS256 signature against Google's keys
 - Verification and reset links are signed with `SESSION_SECRET` (`signLink`); a reset link is
   valid 1 hour and only until the password changes (single use). A reset sets the new password,
   marks the e-mail verified, ends every other session and signs the person in.
-- Links are sent straight through the e-mail channel (Resend), not the messenger, so no working
-  link is kept in the message log. `MESSAGING_MODE` and `MESSAGING_TEST_RECIPIENTS` still apply;
-  with `APP_ENV=development` a link that is not sent is printed in the server log.
+- Links are sent straight through the e-mail channel (`emailChannel`, relayed by the gateway,
+  DEC-35), not the messenger, so no working link is kept in the message log. `MESSAGING_MODE` and
+  `MESSAGING_TEST_RECIPIENTS` still apply; with `APP_ENV=development` a link that is not sent is
+  printed in the server log.
 - Accounts created without a way to sign in (Role Manager "Add New People", the WhatsApp chatbot,
   the PPIDK import) get one by signing in with Google using that address, or by "Forgot password".
 - Throttling: `POST /api/session` has its own per-IP limit on the web app (10 a minute, 200 a
