@@ -651,6 +651,7 @@ const id = {
     country: "Negara",
     allTypes: "Semua jenis",
     allCountries: "Semua negara",
+    anywhere: "Online / negara mana saja",
     types: {
       internship: "Magang",
       full_time: "Penuh waktu",
@@ -2228,6 +2229,7 @@ const en: Dictionary = {
     country: "Country",
     allTypes: "All types",
     allCountries: "All countries",
+    anywhere: "Online / any country",
     types: {
       internship: "Internship",
       full_time: "Full time",

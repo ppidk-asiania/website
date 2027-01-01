@@ -22,7 +22,7 @@ const as = (principal: Principal) => [() => Promise.resolve(principal), context]
 const post = (over: Record<string, unknown> = {}) => ({
   title: "Summer internship",
   organization: "Acme",
-  country: "Japan",
+  country: "JP",
   city: "Tokyo",
   type: "internship",
   description: "<p>Hello</p><script>alert(1)</script>",

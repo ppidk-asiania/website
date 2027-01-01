@@ -87,7 +87,7 @@ const post = async (over: Record<string, unknown> = {}, who: Principal = global)
   const result = await posts().create(...as(who))({
     title: "Summer internship",
     organization: "Acme",
-    country: "Japan",
+    country: "JP",
     city: "",
     type: "internship",
     description: "",
