@@ -30,6 +30,12 @@ const PUBLISH_NEEDED =
 const LIVE_NEEDS_PUBLISH =
   "This article is published or scheduled; changing it needs the Publish permission on the Article page.";
 
+const DELETE_NEEDS_PUBLISH =
+  "This article is published or scheduled; deleting it needs the Publish permission on the Article page.";
+
+const isPublicOrScheduled = (item: ContentItem, now: Date) =>
+  isPubliclyVisible(item, now) || item.status === "scheduled";
+
 const newsAudit =
   (
     audit: AuditBuilder,
@@ -72,7 +78,7 @@ export function createNewsActions(deps: NewsDeps) {
         input.version,
         (current) => {
           if (current) {
-            const wasPublic = isPubliclyVisible(current, now) || current.status === "scheduled";
+            const wasPublic = isPublicOrScheduled(current, now);
             // Saving a public article as a draft takes it offline: the same step as Make Private.
             if (wasPublic && !canPublish) throw new RuleViolationError(LIVE_NEEDS_PUBLISH);
             const publish = input.intent === "publish";
@@ -111,10 +117,13 @@ export function createNewsActions(deps: NewsDeps) {
       const saved = await deps.content.write(
         id,
         version,
-        (current) => ({
-          ...(current as ContentItem),
-          ...(published ? { status: "published", publishAt: now } : { status: "draft" }),
-        }),
+        (current) => {
+          const item = current as ContentItem;
+          if (!published) return { ...item, status: "draft" };
+          // A date already reached stays, so publishing again does not move the article to the top.
+          const publishAt = item.publishAt && item.publishAt <= now ? item.publishAt : now;
+          return { ...item, status: "published", publishAt };
+        },
         newsAudit(audit, published ? "PUBLISH" : "UNPUBLISH"),
         now,
       );
@@ -125,12 +134,18 @@ export function createNewsActions(deps: NewsDeps) {
   const remove = createGuardedAction({
     permission: "articles.edit",
     input: RefInput,
-    handler: async ({ id, version }, _principal, audit) => {
+    handler: async ({ id, version }, principal, audit) => {
       const now = deps.now();
+      const canPublish = can(principal, "articles.publish");
       await deps.content.write(
         id,
         version,
-        (current) => ({ ...(current as ContentItem), deletedAt: now }),
+        (current) => {
+          const item = current as ContentItem;
+          if (!canPublish && isPublicOrScheduled(item, now))
+            throw new RuleViolationError(DELETE_NEEDS_PUBLISH);
+          return { ...item, deletedAt: now };
+        },
         newsAudit(audit, "DELETE"),
         now,
       );

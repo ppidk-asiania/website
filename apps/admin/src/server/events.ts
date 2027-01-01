@@ -129,7 +129,7 @@ export function createEventActions(deps: EventDeps) {
             title: input.title,
             summary: current?.summary ?? null,
             startsAt: input.startsAt,
-            endsAt: current?.endsAt ?? null,
+            endsAt: input.endsAt,
             timezone: input.timezone,
             location: input.location,
             chapterId: input.chapterId,

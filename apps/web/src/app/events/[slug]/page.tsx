@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { isPast, isRegistrationOpen } from "@website/domain/events";
 import { formatMoney, isValidSlug } from "@website/domain/shared";
 import { DICTIONARIES, LANG_COOKIE, languageFrom } from "@/i18n/dictionaries";
-import { cityOf, formatEventDate, formatEventTimeRange } from "@/lib/event-time";
+import { cityOf, formatEventDays, formatEventTimeRange } from "@/lib/event-time";
 import { shareCard } from "@/lib/share";
 import { eventFormLinks, publicEventBySlug } from "@/server/events";
 import { publicAlbumForEvent } from "@/server/gallery";
@@ -59,7 +59,7 @@ export default async function EventPage({ params }: PageProps<"/events/[slug]">)
         <header className="site-event__head">
           <h1 className="site-event__title">{event.title}</h1>
           <p className="site-event__meta">
-            {formatEventDate(event.startsAt, event.timezone, t.locale)}
+            {formatEventDays(event.startsAt, event.endsAt, event.timezone, t.locale)}
             {event.location && (
               <>
                 <span aria-hidden="true">•</span>

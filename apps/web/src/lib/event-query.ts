@@ -1,4 +1,4 @@
-import { EVENT_TYPES, type EventType, type PublicEvent } from "@website/domain/events";
+import { EVENT_TYPES, eventEnd, type EventType, type PublicEvent } from "@website/domain/events";
 import { ORGANISATION_TIME_ZONE } from "@website/domain/documents";
 import type { PublicAlbum } from "@website/domain/gallery";
 
@@ -109,13 +109,14 @@ export function pageOfEvents<T extends PublicEvent>(
   const q = query.q?.toLocaleLowerCase() ?? null;
   const matching = all.filter((e) => {
     const start = dayIn(e.startsAt, e.timezone);
+    const end = dayIn(eventEnd(e), e.timezone); // an event of several days counts on each of them
     return (
       matchesCategory(e, query.category) &&
       (q === null || e.title.toLocaleLowerCase().includes(q)) &&
       (query.ppi === null || e.chapterId === query.ppi) &&
-      (presetFrom === null || start >= presetFrom) &&
+      (presetFrom === null || end >= presetFrom) &&
       (presetTo === null || start <= presetTo) &&
-      (query.from === null || start >= query.from) &&
+      (query.from === null || end >= query.from) &&
       (query.to === null || start <= query.to)
     );
   });

@@ -30,8 +30,8 @@ change, from the newest 500 `events` audit entries and `users/{uid}`, mapped by
 
 ## Rules and assumptions
 
-- Required: title (3–200), type (fixed list; labels in `apps/admin/src/labels.ts`), date and time,
-  location, description, banner (preset `banner`). The date, time and deadline are entered on the
+- Required: title (3–200), type (fixed list; labels in `apps/admin/src/labels.ts`), start and end (the end after the start),
+  location, description, banner (preset `banner`). The start, end and deadline are entered on the
   event's own clock and stored in UTC. The time zone (IANA, e.g. `Asia/Tokyo`) is not shown in the
   form: a new event takes the editor's browser zone, an edited event keeps its own.
 - **PPI Country** (optional) is the national PPI (chapter) the event belongs to, chosen from the
@@ -70,8 +70,8 @@ Rules live in `packages/domain/src/events/lifecycle.ts`; actions in `apps/admin/
   once (message key `event:{id}:cancelled:{uid}`, no version). A second cancel is refused; the Audit Log
   revert is the only undo.
 - **Stage**, computed by `eventStage`: preparing → public → running → after → locked (14 days after the
-  end). "Past" (`isPast`) = ended, or started when no end is set (the form does not set an end yet, so
-  an event is past once it starts). The admin form shows the five stages with their dates.
+  end). "Past" (`isPast`) = ended, or started when no end is set (only events saved before the form
+  asked for an end; the next edit asks for it). The public list keeps an event of several days until its last day. The admin form shows the five stages with their dates.
 - **After the event**: `finalAttendance` (typed number), `attendanceNote` ("80 online, 40 on site") and
   `recapUrl` (http(s) link, opens outside) are saved with "Save results" once the event is past. The
   public page then shows "This event has ended" instead of the register button, these facts and the

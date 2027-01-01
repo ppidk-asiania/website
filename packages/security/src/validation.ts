@@ -17,8 +17,8 @@ export function safeText(max: number, options: { multiline?: boolean; allowEmpty
     .pipe(
       z
         .string()
-        .min(options.allowEmpty ? 0 : 1)
-        .max(max)
+        .min(options.allowEmpty ? 0 : 1, "This field is required.")
+        .max(max, `Use at most ${max} characters.`)
         .refine((value) => !/[<>]/.test(value), "HTML is not allowed"),
     );
 }
