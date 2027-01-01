@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { PhotoDrop } from "@/components/ui/photo-drop";
 import { ToastBanner, useToastMessage } from "@/components/ui/toast";
 
-/** Content of the public home page. Today: the welcome message (sambutan); empty fields keep the built-in text. */
+/** Content of the public home page. Today: the welcome message (sambutan), hidden while its text is empty. */
 export function PublicPagePage({ welcome, canEdit }: { welcome: Welcome; canEdit: boolean }) {
   const router = useRouter();
   const toast = useToastMessage();
@@ -36,7 +36,8 @@ export function PublicPagePage({ welcome, canEdit }: { welcome: Welcome; canEdit
         <div>
           <h1 className="admin-page-header__title">Public Page</h1>
           <p className="admin-page-header__desc">
-            What visitors see on the home page. Empty fields keep the default text.
+            What visitors see on the home page. Without a message text, the welcome section is
+            hidden; the photo and the name are optional.
           </p>
         </div>
       </div>
