@@ -597,7 +597,9 @@ const id = {
     search: "Cari kampus atau kota",
     searchButton: "Cari",
     empty: "Tidak ada kampus yang cocok.",
-    pagination: "Navigasi halaman",
+    onMap: "Lihat di peta",
+    more: "Tampilkan lagi",
+    shown: "ditampilkan",
   },
   sponsorship: {
     title: "Sponsor dan Kemitraan",
@@ -2166,7 +2168,9 @@ const en: Dictionary = {
     search: "Search campus or city",
     searchButton: "Search",
     empty: "No campus matches.",
-    pagination: "Page navigation",
+    onMap: "See on the map",
+    more: "Show more",
+    shown: "shown",
   },
   sponsorship: {
     title: "Sponsors & Partner",
