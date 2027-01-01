@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { createSmtpSender } from "@website/email";
 
 const message = {
-  to: "ana@example.org",
+  to: "ana@ppiasiania.example",
   from: "PPIDK (noreply) <noreply@ppiasiania.id>",
-  subject: "Welcome",
-  text: "Hello",
-  html: "<p>Hello</p>",
+  subject: "Pendaftaran Simposium PPIDK Asiania",
+  text: "Halo Ana, pendaftaranmu untuk Simposium PPIDK Asiania sudah kami terima.",
+  html: "<p>Halo Ana, pendaftaranmu untuk Simposium PPIDK Asiania sudah kami terima.</p>",
   idempotencyKey: "event:1:registered:u1",
 };
 const config = { host: "smtp.gmail.com", port: 587, secure: false, user: "u", password: "p" };
@@ -30,9 +30,9 @@ describe("SMTP e-mail sender", () => {
     expect(sent[0]).toMatchObject({
       from: message.from,
       to: message.to,
-      subject: "Welcome",
-      text: "Hello",
-      html: "<p>Hello</p>",
+      subject: "Pendaftaran Simposium PPIDK Asiania",
+      text: "Halo Ana, pendaftaranmu untuk Simposium PPIDK Asiania sudah kami terima.",
+      html: "<p>Halo Ana, pendaftaranmu untuk Simposium PPIDK Asiania sudah kami terima.</p>",
       replyTo: "kesekretariatan@ppiasiania.id",
     });
   });

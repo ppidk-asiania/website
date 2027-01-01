@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { formatNewsDate } from "@website/domain/content";
-import { sanitizeRichText } from "@website/security/html";
+import { articleHtml } from "@website/security/html";
 import { ArticleView } from "@website/ui";
 import { DICTIONARIES, LANG_COOKIE, languageFrom } from "@/i18n/dictionaries";
 import { newsletter } from "@/server/newsletter-wiring";
@@ -33,7 +33,7 @@ export default async function NewsletterArchivePage({ params }: PageProps<"/news
       date={formatNewsDate(campaign.sentAt ?? campaign.sendAt ?? campaign.updatedAt, language)}
       category={DICTIONARIES[language].newsletter.label}
       image={null}
-      safeHtml={sanitizeRichText(campaign.body)}
+      safeHtml={articleHtml(campaign.body)}
       tags={[]}
     />
   );

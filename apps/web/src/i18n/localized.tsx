@@ -29,6 +29,14 @@ export async function authMetadata(
   return { title: (await currentDictionary()).t.auth[title], robots: { index: false } };
 }
 
+/** Tab title in the visitor's language of a page opened from a link or a code; it stays out of search. */
+export async function unlistedMetadata(title: (t: Dictionary) => string): Promise<Metadata> {
+  return {
+    title: title((await currentDictionary()).t),
+    robots: { index: false, follow: false },
+  };
+}
+
 async function FromCookie({ render }: { render: Render }) {
   const { t, language } = await currentDictionary();
   return render(t, language);

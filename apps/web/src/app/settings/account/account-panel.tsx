@@ -76,6 +76,7 @@ export function AccountPanel(props: {
   overview: AccountOverview;
   deviceGuess: string;
   methodsNote: string | null;
+  hasProfile: boolean;
   whatsappNumber: string | null;
   whatsappVerified: boolean;
 }) {
@@ -175,8 +176,14 @@ export function AccountPanel(props: {
       {verified ? t.verified : t.notVerified}
     </span>
   );
-  const editButton = (onClick: () => void, label = t.edit) => (
-    <button type="button" className="site-settings-button" onClick={onClick}>
+  const editButton = (onClick: () => void, label = t.edit, blockedBy?: string) => (
+    <button
+      type="button"
+      className="site-settings-button"
+      disabled={Boolean(blockedBy)}
+      aria-describedby={blockedBy}
+      onClick={onClick}
+    >
       <FieldIcon name="pen" className="site-settings-icon" />
       {label}
     </button>
@@ -280,6 +287,11 @@ export function AccountPanel(props: {
             <div className="site-settings-card__text">
               <strong>{props.whatsappNumber ?? t.noWhatsapp}</strong>
               <span>{t.whatsappTitle}</span>
+              {!props.hasProfile && (
+                <a id="whatsapp-needs-profile" href="/settings/profile">
+                  {t.errors.profile}
+                </a>
+              )}
             </div>
             {props.whatsappNumber && status(props.whatsappVerified)}
             {props.whatsappNumber && !props.whatsappVerified && (
@@ -295,6 +307,7 @@ export function AccountPanel(props: {
             {editButton(
               () => open({ kind: "email", email: "whatsapp" }, props.whatsappNumber ?? ""),
               props.whatsappNumber ? t.edit : t.add,
+              props.hasProfile ? undefined : "whatsapp-needs-profile",
             )}
           </li>
         </ul>

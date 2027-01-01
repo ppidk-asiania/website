@@ -30,8 +30,7 @@ held makes the scene a containing block and drops `position: fixed` dropdown pan
 key `ppidk.signup-draft`, `src/lib/signup-draft.ts`: 7 days, "Start over" clears it, nothing goes to the server). The stepper's brand fill is a `::after` layer over each segment's track: the current segment fills from the left going forward; going back, the segment just left (`data-leaving`) empties right to left first, then the previous one fills from the right (`data-dir` on `.story-progress`). Every block of a scene (the direct children of `.story-form` and the Finish title) slides in 180 ms after the one before, 35 ms apart (the scene itself does not animate, so nothing slides twice). Finish → sign-up happens on black: the Finish screen fades out and shrinks a little in its last 500 ms (`.story:has(.story-finish)`, timed to `FINISH_MS` = 2400 in `story.tsx`; keep the two in step), then the sign-up's globe fades in (1.2 s) and its card rises 300 ms later; reduced motion makes it a plain cut. The Finish and Join scenes sit in the vertical middle of the free height (`.story-stage[data-center]`). The last scene is the sign-in page itself: `story.tsx` renders `.auth-page` with `AuthArt` (the globe and its
 sky) and the sign-in card (`.story-join` on an `.auth-card`, with the logo, and "Have an account? Sign in" under it as on
 /signup), with no top bar or steps (`.story-page:has(> .auth-page)` drops the page padding); the Privacy
-Policy tick (stored in the draft as `accepted`) sits under "Continue with email" (the `children` of `SignUpForm`), and the sign-up buttons stay locked (`locked`) until it is ticked. After the first sign-in `auth-form.tsx` sends a visitor
-with a draft to `/settings/profile`; `ProfileForm` loads the draft once (only when the member has no profile yet), saves it with the consent and
+Policy tick (stored in the draft as `accepted`) sits under "Continue with email" (the `children` of `SignUpForm`), and the sign-up buttons stay locked (`locked`) until it is ticked. After a sign-in without a page to return to (`next`), `auth-form.tsx` opens `/settings/start`, which sends a person without a complete profile (new, or the Privacy Policy changed) to `/settings/profile` and everyone else to `/settings/account` (`src/server/after-sign-in.ts`); the link of the e-mail confirmation page goes there too. On the profile page `ProfileForm` loads the draft once (only when the member has no profile yet), saves it with the consent and
 clears it. A member whose e-mail is not verified yet sees the verify step first; the draft waits. The country/province/city
 actions are public for this (static data, no personal data). Visitors
 read the site in English unless the `lang` cookie says `id` (kept for a year); `<html lang>` is `en`. Home
@@ -105,7 +104,7 @@ filtered like `/events`: the event-type chips, the period, a search and "PPI Neg
 (`?ppi=<chapter id>`, the active chapters). The PPI is read from the album's event at request time
 (`chapterOf` in `pageOfAlbums`), so an album follows its event when the admin changes the event's PPI;
 an album whose event is not public matches no PPI;
-`/gallery/[slug]` shows the featured images and **See all
+`/gallery/[slug]` shows the first paragraph of the event's description, the featured images and **See all
 photos** (external album, new tab, `rel="noopener noreferrer"`). Rules:
 `packages/domain/docs/gallery.md`.
 
@@ -175,8 +174,8 @@ show "Uploading… n%" (`useUpload` in `src/lib/use-upload.ts` + `UploadBar` fro
 confirmations use `ConfirmDialog` (`src/components/site-dialog.tsx`), never `window.confirm`.
 See [docs/shared-features.md](../../../docs/shared-features.md).
 
-**Map**: `/map` has the black news page frame, the title "Map PPI Negara Kawasan
-Asia Oseania" with the shared tagline, then a two-column block. Left: an
+**Map**: `/map` has the black news page frame, the title "Map of PPI Associations in Asia and
+Oceania" with the shared tagline, then a two-column block. Left: an
 **interactive SVG map** (`CountryMap` from `@website/ui`, wrapped by `app/map/chapter-map.tsx`) of the countries of
 UN Asia (without Western Asia) and Oceania only — one `<path>` per country, from
 `packages/ui/src/map-countries.ts` (Natural Earth, public domain, Mercator: 1:50m simplified to
@@ -325,6 +324,16 @@ interactive Asia–Oceania dot map (`ChapterMap`) still exists for them. Rules:
 - News: cached reads `src/server/news.ts` (`publicNews`, `publicNewsBySlug`), list query
   `src/lib/news-query.ts`, cards `src/components/news-cards.tsx`; rules in
   `packages/domain/docs/content.md`.
+- Search engines: `/sitemap.xml` (`src/app/sitemap.ts`, list in `src/server/sitemap.ts`) holds the public pages and every
+  published event, article, album and recruitment, built at request time from the cached reads with `WEB_URL` as the
+  address; a new public page is added to `PAGES` there. Pages behind an account, a code or a token stay out. `/robots.txt`
+  (`src/app/robots.ts`) allows everything and names the sitemap; on the live site Cloudflare adds its own rules for
+  AI crawlers above it.
+- Link previews (WhatsApp, LINE, Facebook, X): `shareCard` in `src/lib/share.ts`, set in the root layout: the event banner,
+  article image or album cover, else `public/share.png` (1200 × 630, the logo on the site's dark red). A page that
+  sets its own `openGraph` starts from `shareCard(image)`, because Next.js replaces the parent's as a whole.
+- One `h1` per page: article, newsletter and opportunity bodies go through `articleHtml` (`packages/security/src/html.ts`),
+  which moves their headings one level down when the body uses `h1`. The stored text does not change.
 - Page views: `src/components/page-view-tracker.tsx` (in the root layout; calls the server action
   `src/app/page-view-action.ts` on every path change), `src/server/page-views.ts` (`pageViewHit`:
   path check, bot filter, device, external referrer host, visitor = HMAC of UTC day + IP + user
@@ -334,7 +343,7 @@ interactive Asia–Oceania dot map (`ChapterMap`) still exists for them. Rules:
 - Tests: `tests/unit/web-news.test.ts`,
   `tests/unit/web-events.test.ts`, `tests/integration/web-registration.test.ts`,
   `tests/integration/event-registration.test.ts`, `tests/security/captcha.test.ts`,
-  `tests/integration/news.test.ts` (public reader), `tests/e2e/web.spec.ts`.
+  `tests/integration/news.test.ts` (public reader), `tests/security/sitemap.test.ts`, `tests/e2e/web.spec.ts`.
 
 ## How to use it
 
@@ -355,7 +364,7 @@ completeness test fail until both exist.
 - `/` never redirects and always contains the purpose statement and the Google data notice.
 - Content from the database (news, events) is shown in the language it was written in.
 - Names: public channels use `PUBLIC_NAME` (`@website/domain/shared`): "PPI Dunia Kawasan Asia dan Oseania", short "PPIDK Asiania". E-mails, WhatsApp bot, passkey and calendar feed use `PUBLIC_NAME.short`; letters, finance reports and PDF metadata keep the old name on purpose (official documents).
-- Page title and description follow the visitor's language: `meta` in the dictionaries (one entry per page, the layout uses `meta.home`), read by `generateMetadata` through `pageMetadata("<page>")` (`i18n/localized.tsx`). Visitors and bots without the `lang` cookie get the default language (English). A new indexable page needs its own `meta` entry in both languages; private pages stay `noindex`.
+- Page title and description follow the visitor's language: `meta` in the dictionaries (one entry per page, the layout uses `meta.home`), read by `generateMetadata` through `pageMetadata("<page>")` (`i18n/localized.tsx`). Visitors and bots without the `lang` cookie get the default language (English). A new indexable page needs its own `meta` entry in both languages; private pages stay `noindex` (`unlistedMetadata` for those opened from a link or a code: attendance, certificates, letter archive, document verification).
 - The sign-in pages (login, sign-up, forgot / reset password, confirm e-mail) are translated too: their words are `auth` in the dictionaries. Each page wraps `AuthCard` in `Localized` and passes `t.auth` as `text`; the client forms read it with `useAuthText()`. Errors are keys of `auth.errors` (`authErrorKey`, `schemaErrorKey` in `lib/auth-errors.ts`), never English sentences, and the tab titles come from `authMetadata()` (`noindex`). A new sign-in screen string goes into both languages of `auth`.
 - `Localized` has no fallback copy: the HTML holds one copy of the header, footer and page text in the visitor's language (checked on a production build: 1 header, 1 footer, 1 h1). Pages that already run at request time (Home's slider and welcome) use `currentDictionary()` directly.
 - `LEGAL_VERSION` is the "last updated" date of Terms and Privacy: change it with the text. Bumping it (= `PRIVACY_POLICY_VERSION`) makes every member agree again on the profile gate.

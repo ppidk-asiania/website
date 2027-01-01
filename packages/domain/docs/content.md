@@ -11,7 +11,8 @@ job.
 
 - Rules and form schema: `packages/domain/src/content/index.ts` (`NewsInputSchema`,
   `publishState`, `slugify`, `normalizeTags`, `formatNewsDate`, `NEWS_CATEGORIES`)
-- Rich-text allowlist: `packages/security/src/html.ts` (`sanitizeRichText`)
+- Rich-text allowlist: `packages/security/src/html.ts` (`sanitizeRichText`; pages show a body with
+  `articleHtml`, the same allowlist with `h1` moved below the page title)
 - Database: `packages/db/src/sql/content.ts` (`content/{id}`, slug index
   `contentSlugs/{kind}_{slug}`)
 - Admin actions: `apps/admin/src/server/news.ts`; page `apps/admin/src/app/(panel)/articles/`

@@ -105,7 +105,7 @@ describe("admin CSV exports (M8)", () => {
       applicantsCsv([
         {
           name: "Ana",
-          email: "ana@example.org",
+          email: "ana@ppiasiania.example",
           statusLabel: "Interview",
           choices: [{ name: "Media" }, { name: "IT" }],
           submittedAt: "2026-11-01T02:00:00.000Z",
@@ -115,7 +115,7 @@ describe("admin CSV exports (M8)", () => {
       ])[1],
     ).toEqual([
       '"Ana"',
-      '"ana@example.org"',
+      '"ana@ppiasiania.example"',
       '"Interview"',
       '"Media; IT"',
       '"2026-11-01 02:00"',
@@ -131,7 +131,7 @@ describe("admin CSV exports (M8)", () => {
         [
           {
             name: "Ana",
-            email: "ana@example.org",
+            email: "ana@ppiasiania.example",
             status: "active",
             createdAt: "2026-01-01T00:00:00.000Z",
             lastSignInAt: null,
@@ -143,7 +143,7 @@ describe("admin CSV exports (M8)", () => {
       )[1],
     ).toEqual([
       '"Ana"',
-      '"ana@example.org"',
+      '"ana@ppiasiania.example"',
       '"active"',
       '"2026-01-01 00:00"',
       '""',

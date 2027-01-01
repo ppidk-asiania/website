@@ -59,6 +59,11 @@ const id = {
       description:
         "Informasi beasiswa, magang, lomba, dan peluang lain untuk pelajar Indonesia di Asia dan Oseania.",
     },
+    opportunitiesArchive: {
+      title: "Arsip Peluang",
+      description:
+        "Beasiswa, magang, lomba, dan peluang lain yang sudah ditutup untuk pelajar Indonesia di Asia dan Oseania.",
+    },
     sponsorship: {
       title: "Sponsor dan Kemitraan",
       description:
@@ -350,7 +355,6 @@ const id = {
     empty: "Belum ada album.",
     eventAlbum: "Album foto acara ini",
     viewAlbum: "Lihat Album Lengkap di Google Drive",
-    brief: "Gambaran singkat sorotan acara. Lorem ipsum.",
   },
   map: {
     title: "Peta PPI Negara Kawasan Asia Oseania",
@@ -1627,6 +1631,11 @@ const en: Dictionary = {
       description:
         "Scholarships, internships, competitions and other opportunities for Indonesian students in Asia and Oceania.",
     },
+    opportunitiesArchive: {
+      title: "Opportunity archive",
+      description:
+        "Closed scholarships, internships, competitions and other opportunities for Indonesian students in Asia and Oceania.",
+    },
     sponsorship: {
       title: "Sponsors & Partners",
       description:
@@ -1771,7 +1780,7 @@ const en: Dictionary = {
     },
   },
   pages: {
-    news: "Blog & Article",
+    news: "Blog & Articles",
     events: "Events",
     gallery: "Our Gallery",
     map: "Map",
@@ -1918,12 +1927,11 @@ const en: Dictionary = {
     empty: "No albums yet.",
     eventAlbum: "Photo album of this event",
     viewAlbum: "View Full Album on Google Drive",
-    brief: "A brief description of the event highlights. Lorem ipsum.",
   },
   map: {
-    title: "Map PPI Negara Kawasan Asia Oseania",
+    title: "Map of PPI Associations in Asia and Oceania",
     tagline:
-      "Connecting Indonesian across Asia-Oceania through collaboration, culture, and community.",
+      "Connecting Indonesians across Asia & Oceania through collaboration, culture, and community.",
     regions: {
       oceania: "OCEANIA",
       southeastAsia: "SOUTH EAST ASIA",
@@ -2166,7 +2174,7 @@ const en: Dictionary = {
     pagination: "Page navigation",
   },
   sponsorship: {
-    title: "Sponsors & Partner",
+    title: "Sponsors & Partners",
     intro:
       "PPIDK Asiania reaches Indonesian students across Asia and Oceania through events, communities and media. Work with us.",
     workWithUs:

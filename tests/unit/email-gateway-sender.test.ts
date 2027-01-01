@@ -2,11 +2,11 @@ import { describe, expect, it } from "vitest";
 import { createGatewaySender } from "@website/email";
 
 const message = {
-  to: "ana@example.org",
-  subject: "Welcome",
-  text: "Hello",
-  html: "<p>Hello</p>",
-  idempotencyKey: "event:1:registered:ana@example.org",
+  to: "ana@ppiasiania.example",
+  subject: "Pendaftaran Simposium PPIDK Asiania",
+  text: "Halo Ana, pendaftaranmu untuk Simposium PPIDK Asiania sudah kami terima.",
+  html: "<p>Halo Ana, pendaftaranmu untuk Simposium PPIDK Asiania sudah kami terima.</p>",
+  idempotencyKey: "event:1:registered:ana@ppiasiania.example",
 };
 
 function sender(respond: () => Promise<Response>, calls: Request[] = []) {
@@ -34,9 +34,9 @@ describe("gateway e-mail sender (web/admin → gateway)", () => {
     expect(request.headers.get("idempotency-key")).toMatch(/^[a-f0-9]{64}$/);
     expect(await request.json()).toEqual({
       to: message.to,
-      subject: "Welcome",
-      text: "Hello",
-      html: "<p>Hello</p>",
+      subject: "Pendaftaran Simposium PPIDK Asiania",
+      text: "Halo Ana, pendaftaranmu untuk Simposium PPIDK Asiania sudah kami terima.",
+      html: "<p>Halo Ana, pendaftaranmu untuk Simposium PPIDK Asiania sudah kami terima.</p>",
     });
   });
 

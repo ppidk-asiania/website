@@ -86,10 +86,12 @@ describe("session endpoint (Google, e-mail + password → server session cookie)
     const requestPasswordReset = vi.fn(() => Promise.resolve());
     const signIn = methods({ requestPasswordReset });
     const routes = createSessionRoutes({ identity: provider().identity, maxAgeHours: 8, signIn });
-    const res = await routes.POST(post({ method: "reset-request", email: " Ana@Example.org " }));
+    const res = await routes.POST(
+      post({ method: "reset-request", email: " Ana@Ppiasiania.example " }),
+    );
     expect(res.status).toBe(204);
     expect(res.headers.get("set-cookie")).toBeNull();
-    expect(requestPasswordReset).toHaveBeenCalledWith("ana@example.org");
+    expect(requestPasswordReset).toHaveBeenCalledWith("ana@ppiasiania.example");
   });
 
   it("sets and clears the shared cookie on the configured parent domain", async () => {
@@ -209,11 +211,13 @@ describe("session endpoint (Google, e-mail + password → server session cookie)
       signIn: methods({ requestPasswordReset }),
       withinLimit: (_email, kind) => Promise.resolve(kind !== "password"),
     });
-    const guess = { method: "password", email: "ana@example.org", password: "x" };
+    const guess = { method: "password", email: "ana@ppiasiania.example", password: "x" };
     expect((await routes.POST(post(guess))).status).toBe(429);
-    const reset = await routes.POST(post({ method: "reset-request", email: "ana@example.org" }));
+    const reset = await routes.POST(
+      post({ method: "reset-request", email: "ana@ppiasiania.example" }),
+    );
     expect(reset.status).toBe(204);
-    expect(requestPasswordReset).toHaveBeenCalledWith("ana@example.org");
+    expect(requestPasswordReset).toHaveBeenCalledWith("ana@ppiasiania.example");
   });
 
   it("records the sign-in for the uid of the VERIFIED session, never for anything in the body", async () => {

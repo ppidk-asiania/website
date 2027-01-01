@@ -13,12 +13,12 @@ import { fakeDb } from "../support/fake-db";
 
 type Db = Parameters<typeof createSqlMessageLog>[0];
 const now = new Date("2026-10-16T05:00:00Z");
-const email = (to: string | null = "ana@example.org") => ({
+const email = (to: string | null = "ana@ppiasiania.example") => ({
   channel: "email" as const,
   to,
-  subject: "Welcome",
-  text: "Hello",
-  html: "<p>Hello</p>",
+  subject: "Pendaftaran Simposium PPIDK Asiania",
+  text: "Halo Ana, pendaftaranmu untuk Simposium PPIDK Asiania sudah kami terima.",
+  html: "<p>Halo Ana, pendaftaranmu untuk Simposium PPIDK Asiania sudah kami terima.</p>",
 });
 
 function setup(
@@ -58,7 +58,7 @@ describe("message keys", () => {
 
 describe("delivery rules (MESSAGING_MODE, live data in every environment)", () => {
   it("log mode records only; live sends in production; elsewhere only to test recipients", () => {
-    const base = { recipient: "ana@example.org", testRecipients: ["qa@example.org"] };
+    const base = { recipient: "ana@ppiasiania.example", testRecipients: ["qa@example.org"] };
     expect(deliveryDecision({ ...base, mode: "log", appEnv: "production" })).toBe("log");
     expect(deliveryDecision({ ...base, mode: "live", appEnv: "production" })).toBe("send");
     expect(deliveryDecision({ ...base, mode: "live", appEnv: "staging" })).toBe("block");
@@ -158,7 +158,7 @@ describe("Email page: failed list and retry (messages.edit)", () => {
 });
 
 describe("e-mail channel (sender behind the MessageChannel port)", () => {
-  const message = { ...email(), to: "ana@example.org" };
+  const message = { ...email(), to: "ana@ppiasiania.example" };
 
   it("sends with the message key as idempotency key", async () => {
     const sender = createMemorySender();
@@ -166,7 +166,7 @@ describe("e-mail channel (sender behind the MessageChannel port)", () => {
       ok: true,
       providerId: "memory-1",
     });
-    expect(sender.sent[0]).toMatchObject({ idempotencyKey: "k:1", to: "ana@example.org" });
+    expect(sender.sent[0]).toMatchObject({ idempotencyKey: "k:1", to: "ana@ppiasiania.example" });
   });
 
   it("fails (never throws) when not configured or when the provider refuses", async () => {

@@ -23,7 +23,6 @@ import {
 } from "@/lib/remembered-account";
 import { Globe } from "@/components/globe";
 import { COUNTRIES } from "@/lib/ppi-countries";
-import { loadDraft } from "@/lib/signup-draft";
 
 export const formClass = "ui-form";
 
@@ -193,9 +192,8 @@ export function useAuthAction(next: string | null = null, method?: SignInMethod)
   };
   async function run(
     action: () => Promise<void>,
-    onSuccess: (go: Navigate) => void = () =>
-      // a new member lands on the Profile page, where the Get Started answers become their profile
-      go(next ?? (loadDraft() ? "/settings/profile" : "/settings/account")),
+    // without a page to return to, the server picks: a person without a complete profile fills it in first
+    onSuccess: (go: Navigate) => void = () => go(next ?? "/settings/start"),
   ) {
     setBusy(true);
     setError("");
