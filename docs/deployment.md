@@ -23,7 +23,7 @@ What Passenger means for the code:
   shared lives in memory (rate-limit counters are in MySQL); small per-process caches are fine.
 - No background workers or timers: work without a visitor runs through [cron jobs](#scheduled-jobs-cpanel-cron-jobs).
 - `"use cache"` entries live in one process, so `revalidateTag()` clears only the process that ran
-  it. Public lists use `cacheLife("minutes")` at most; revalidation is a speed-up, not the guarantee.
+  it. Public lists use `cacheLife("minutes")` at most (gone after 5 minutes in web); revalidation is a speed-up, not the guarantee.
 - Restart = touch `tmp/restart.txt` in the app root (`scripts/deploy-cpanel.sh` does it).
 
 ## Branches and flow

@@ -4,3 +4,4 @@ export * from "./errors";
 export * from "./request-guard";
 export * from "./signatures";
 export * from "./crypto";
+export * from "./web-refresh";

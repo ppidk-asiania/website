@@ -7,7 +7,8 @@ action (`src/proxy.ts` in web/admin/store, `requestGuard` middleware in the gate
 
 1. **Origin restriction** — `/api/*` and every non-GET request must come from the same origin
    (`Origin` header or `Sec-Fetch-Site: same-origin`); otherwise `403`. Page navigation from other
-   sites (links, search engines) is allowed. The gateway is the public API: server-to-server calls
+   sites (links, search engines) is allowed. `POST /api/revalidate` (web) is called by the admin
+   server instead: it is checked by its signature. The gateway is the public API: server-to-server calls
    are allowed, browser calls from other websites are refused.
 2. **Per-IP rate limit** — 100 requests/minute and 10,000 requests/day per client IP.
    10,000/day is far beyond normal use, so after it the client is **not blocked**: every further
