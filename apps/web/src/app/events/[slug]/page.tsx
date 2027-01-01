@@ -59,7 +59,7 @@ export default async function EventPage({ params }: PageProps<"/events/[slug]">)
         <header className="site-event__head">
           <h1 className="site-event__title">{event.title}</h1>
           <p className="site-event__meta">
-            {formatEventDate(event.startsAt, event.timezone)}
+            {formatEventDate(event.startsAt, event.timezone, t.locale)}
             {event.location && (
               <>
                 <span aria-hidden="true">•</span>
@@ -69,7 +69,7 @@ export default async function EventPage({ params }: PageProps<"/events/[slug]">)
             <span aria-hidden="true">•</span>
             {t.events.types[event.type]}
             <span aria-hidden="true">|</span>
-            {formatEventTimeRange(event.startsAt, event.endsAt, event.timezone)}
+            {formatEventTimeRange(event.startsAt, event.endsAt, event.timezone, t.locale)}
           </p>
 
           {event.cancelledAt && (

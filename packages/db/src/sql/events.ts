@@ -91,7 +91,7 @@ function toFee(value: unknown): EventFee | null {
   return fee ? { ...fee, earlyUntil: toDate(fee.earlyUntil) } : null;
 }
 
-function toEvent(id: string, data: Record<string, unknown>): EventEntity {
+export function toEvent(id: string, data: Record<string, unknown>): EventEntity {
   return {
     id,
     slug: data["slug"] as string,

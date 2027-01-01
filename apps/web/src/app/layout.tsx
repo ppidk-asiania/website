@@ -41,7 +41,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         </Suspense>
         <PageScrollbar />
         <SmoothScroll />
-        <Localized render={(t) => <SiteHeader t={t} />} />
+        <Localized render={(t, language) => <SiteHeader t={t} language={language} />} />
         <Suspense fallback={<main aria-busy="true" />}>{children}</Suspense>
         <Localized render={(t) => <SiteFooter t={t} />} />
       </body>

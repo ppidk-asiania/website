@@ -23,7 +23,7 @@ export function EventCards({
             <img className="site-card__image" src={e.bannerImage.thumbUrl} alt="" loading="lazy" />
           )}
           <p className="site-card__meta">
-            {formatEventDate(e.startsAt, e.timezone)}
+            {formatEventDate(e.startsAt, e.timezone, t.locale)}
             {e.location && (
               <>
                 <span aria-hidden="true">•</span>
@@ -80,7 +80,7 @@ export function PastEventCards({ items, t }: { items: readonly PublicEvent[]; t:
     href: `/events/${e.slug}`,
     tag: t.events.types[e.type],
     title: e.title,
-    meta: formatEventCardDate(e.startsAt, e.endsAt, e.timezone),
+    meta: formatEventCardDate(e.startsAt, e.endsAt, e.timezone, t.locale),
     image: e.bannerImage?.url ?? null,
   }));
   return <WideCards cards={cards} t={t} />;

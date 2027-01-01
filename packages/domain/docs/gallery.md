@@ -24,6 +24,9 @@ new tab. An event page whose registration has closed links its album.
 - An album needs a published, live event and 1 to 10 images (upload preset `gallery`); the total
   count is required on save (whole number ≥ 0; albums saved before may still store null, then the
   site shows the number of featured images); the album link must be http(s).
+- Title, type, date, place and description are read from the event each time the albums are loaded (`withCurrentEvents` in
+  `packages/db/src/sql/gallery.ts`), so an edited event shows in its album within minutes. The copy saved with the album is
+  used only when the event is no longer online (unpublished, scheduled or deleted).
 - The URL slug is unique; empty = the event's URL. The public page is `/gallery/<slug>` (a slug
   instead of the id keeps links readable).
 - Permission `gallery.edit` for every change, `gallery.read` to see the page.

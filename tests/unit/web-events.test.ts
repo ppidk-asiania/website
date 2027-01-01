@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { EVENT_TYPES, type PublicEvent } from "@website/domain/events";
 import type { PublicAlbum } from "@website/domain/gallery";
-import { formatEventCardDate, formatEventTimeRange } from "../../apps/web/src/lib/event-time";
+import {
+  formatEventCardDate,
+  formatEventDate,
+  formatEventTimeRange,
+} from "../../apps/web/src/lib/event-time";
 import {
   EVENT_CATEGORIES,
   albumQuery,
@@ -232,6 +236,24 @@ describe("event time on the event page", () => {
     const end = new Date("2026-11-20T12:00:00Z");
     expect(formatEventTimeRange(start, end, "Asia/Tokyo")).toBe("7:00 PM - 9:00 PM (GMT+9)");
     expect(formatEventTimeRange(start, null, "Asia/Jakarta")).toBe("5:00 PM (GMT+7)");
+  });
+
+  it("writes dates and times the Indonesian way for the Indonesian site", () => {
+    const at = (iso: string) => new Date(iso);
+    const start = at("2026-08-17T10:00:00Z");
+    expect(formatEventDate(start, "Asia/Jakarta", "id-ID")).toBe("17 Agustus 2026");
+    expect(formatEventTimeRange(start, at("2026-08-17T12:00:00Z"), "Asia/Jakarta", "id-ID")).toBe(
+      "17.00 - 19.00 (WIB)",
+    );
+    expect(formatEventCardDate(start, null, "Asia/Jakarta", "id-ID")).toBe(
+      "Sen, 17 Agu pukul 17.00",
+    );
+    expect(formatEventCardDate(start, at("2026-08-20T12:00:00Z"), "Asia/Jakarta", "id-ID")).toBe(
+      "17 - 20 Agu",
+    );
+    expect(formatEventCardDate(start, at("2026-09-02T12:00:00Z"), "Asia/Jakarta", "id-ID")).toBe(
+      "17 Agu - 2 Sep",
+    );
   });
 });
 

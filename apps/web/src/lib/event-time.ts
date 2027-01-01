@@ -13,8 +13,9 @@ export function formatEventTime(date: Date, timeZone: string, language: Language
   }).format(date);
 }
 
-export function formatEventDate(date: Date, timeZone: string): string {
-  return new Intl.DateTimeFormat("en-US", {
+// The functions below take the dictionary's `locale`.
+export function formatEventDate(date: Date, timeZone: string, locale = "en-US"): string {
+  return new Intl.DateTimeFormat(locale, {
     timeZone,
     month: "long",
     day: "numeric",
@@ -22,16 +23,28 @@ export function formatEventDate(date: Date, timeZone: string): string {
   }).format(date);
 }
 
-/** Home card date: "Apr 20 - 27" for a multi-day event, "Tue, Jun 16 at 1:00 PM" for a one-day one. */
-export function formatEventCardDate(startsAt: Date, endsAt: Date | null, timeZone: string): string {
+/**
+ * Home card date: "Apr 20 - 27" for a multi-day event, "Tue, Jun 16 at 1:00 PM" for a one-day one
+ * (Indonesian: "20 - 27 Apr", "Sel, 16 Jun pukul 13.00").
+ */
+export function formatEventCardDate(
+  startsAt: Date,
+  endsAt: Date | null,
+  timeZone: string,
+  locale = "en-US",
+): string {
+  const indonesian = locale === "id-ID";
   const fmt = (date: Date, options: Intl.DateTimeFormatOptions) =>
-    new Intl.DateTimeFormat("en-US", { timeZone, ...options }).format(date);
+    new Intl.DateTimeFormat(locale, { timeZone, ...options }).format(date);
   const day = { month: "short", day: "numeric" } as const;
   if (endsAt && fmt(endsAt, day) !== fmt(startsAt, day)) {
     const sameMonth = fmt(endsAt, { month: "short" }) === fmt(startsAt, { month: "short" });
+    if (indonesian) {
+      return `${fmt(startsAt, sameMonth ? { day: "numeric" } : day)} - ${fmt(endsAt, day)}`;
+    }
     return `${fmt(startsAt, day)} - ${fmt(endsAt, sameMonth ? { day: "numeric" } : day)}`;
   }
-  return `${fmt(startsAt, { weekday: "short", ...day })} at ${fmt(startsAt, { hour: "numeric", minute: "2-digit" })}`;
+  return `${fmt(startsAt, { weekday: "short", ...day })} ${indonesian ? "pukul" : "at"} ${fmt(startsAt, { hour: "numeric", minute: "2-digit" })}`;
 }
 
 export function cityOf(location: string): string {
@@ -46,16 +59,12 @@ export function formatEventTimeRange(
   startsAt: Date,
   endsAt: Date | null,
   timeZone: string,
+  locale = "en-US",
 ): string {
   const time = (date: Date) =>
-    new Intl.DateTimeFormat("en-US", {
-      timeZone,
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-    }).format(date);
+    new Intl.DateTimeFormat(locale, { timeZone, hour: "numeric", minute: "2-digit" }).format(date);
   const zone =
-    new Intl.DateTimeFormat("en-US", { timeZone, timeZoneName: "short" })
+    new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: "short" })
       .formatToParts(startsAt)
       .find((part) => part.type === "timeZoneName")?.value ?? timeZone;
   const range = endsAt ? `${time(startsAt)} - ${time(endsAt)}` : time(startsAt);

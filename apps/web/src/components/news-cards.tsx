@@ -17,7 +17,7 @@ export function NewsCards({ items, t }: { items: readonly PublicNews[]; t: Dicti
             />
           )}
           <p className="site-card__meta">
-            {formatEventDate(n.publishAt, "UTC")}
+            {formatEventDate(n.publishAt, "UTC", t.locale)}
             <span aria-hidden="true">•</span>
             {t.news.categories[n.category]}
           </p>
@@ -42,7 +42,7 @@ export function NewsRailCards({ items, t }: { items: readonly PublicNews[]; t: D
       <div className="past-event__body">
         <span className="past-event__tag">{t.news.categories[n.category]}</span>
         <h3 className="past-event__title">{n.title}</h3>
-        <p className="past-event__date">{formatEventDate(n.publishAt, "UTC")}</p>
+        <p className="past-event__date">{formatEventDate(n.publishAt, "UTC", t.locale)}</p>
         <a
           className="past-event__action"
           href={`/news/${n.slug}`}

@@ -11,8 +11,8 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 export default function VerifyEmailPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <Localized
-      render={(t) => (
-        <AuthCard text={t.auth}>
+      render={(t, language) => (
+        <AuthCard text={t.auth} language={language}>
           <Suspense fallback={<p className="auth-footer">{t.auth.checking}</p>}>
             <Outcome searchParams={searchParams} t={t.auth} />
           </Suspense>

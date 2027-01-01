@@ -17,6 +17,7 @@ import {
 } from "@website/domain/members";
 import { SignUpForm } from "@/app/signup/signup-form";
 import { AuthArt, AuthTextContext } from "@/components/auth-form";
+import { LanguageSwitch } from "@/components/language-switch";
 import { CampusPicker } from "@/app/settings/profile/campus-picker";
 import { fromValues, type Flat } from "@/app/settings/profile/profile-flat";
 import {
@@ -606,9 +607,13 @@ function Scenes(props: StoryProps & { draft: Draft | null }) {
           {/* eslint-disable-next-line @next/next/no-img-element -- same static file as the site header logo */}
           <img src="/logo.webp" alt="PPIDK Asiania" width={3286} height={1024} />
         </a>
-        <Link href="/login" className="story-signin">
-          {s.signIn}
-        </Link>
+        <div className="story-top__links">
+          {/* first step only: changing the language loads the page again, and the story always opens on this step */}
+          {scene === 0 && <LanguageSwitch current={language} />}
+          <Link href="/login" className="story-signin">
+            {s.signIn}
+          </Link>
+        </div>
       </header>
       {scene < FINISH && (
         <div className="story-progress">

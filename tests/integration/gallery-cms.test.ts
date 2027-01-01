@@ -205,7 +205,44 @@ describe("Gallery CMS", () => {
     expect(REVERTIBLE_COLLECTIONS["album"]).toBe("galleries");
   });
 
-  it("legacy albums without the event snapshots keep nulls; the audit before-snapshot keeps them null", async () => {
+  it("shows the event as it is now; once the event is offline, the details saved with the album", async () => {
+    const eventId = await createEvent(true);
+    await gallery().save(...as(editor))({
+      images: [image],
+      totalPhotos: 3,
+      albumUrl: "https://photos.app.goo.gl/x",
+      eventId,
+      slug: "",
+      version: null,
+      publish: true,
+    });
+    const reader = createSqlGalleryReader(fake.db as unknown as Db);
+    const path = `events/${eventId}`;
+    const change = (data: Record<string, unknown>) =>
+      fake.docs.set(path, { ...fake.docs.get(path), ...data });
+    change({ title: "Simposium Asia-Oseania", location: "Osaka", type: "workshop" });
+    const edited = {
+      slug: "simposium",
+      eventTitle: "Simposium Asia-Oseania",
+      eventLocation: "Osaka",
+      eventType: "workshop",
+    };
+    expect(await reader.listPublished()).toMatchObject([edited]);
+    expect(await reader.findPublishedBySlug("simposium")).toMatchObject(edited);
+    expect(await reader.findPublishedByEvent(eventId)).toMatchObject(edited);
+    expect(await albums.listForAdmin()).toMatchObject([edited]);
+
+    for (const offline of [{ published: false }, { published: true, deletedAt: now }]) {
+      change({ title: "Draft title", ...offline });
+      expect(await reader.listPublished()).toMatchObject([
+        { eventTitle: "Simposium 2026", eventLocation: "Tokyo", eventType: "seminar" },
+      ]);
+    }
+    fake.docs.delete(path);
+    expect(await reader.listPublished()).toMatchObject([{ eventTitle: "Simposium 2026" }]);
+  });
+
+  it("legacy albums without the event snapshots show the event; the audit before-snapshot keeps them null", async () => {
     const eventId = await createEvent(true);
     await fake.db
       .collection("galleries")
@@ -228,11 +265,11 @@ describe("Gallery CMS", () => {
     expect(await reader.listPublished()).toMatchObject([
       {
         slug: "legacy",
-        eventType: null,
-        eventStartsAt: null,
-        eventTimezone: null,
-        eventLocation: null,
-        eventDescription: null,
+        eventTitle: "Simposium 2026",
+        eventType: "seminar",
+        eventStartsAt: new Date("2026-09-20T02:00:00.000Z"),
+        eventTimezone: "Asia/Tokyo",
+        eventLocation: "Tokyo",
       },
     ]);
     await gallery().save(...as(editor))({

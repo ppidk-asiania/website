@@ -17,6 +17,8 @@ interface Section {
 }
 
 const id = {
+  /** How dates and times are written. */
+  locale: "id-ID",
   siteName: "PPIDK Asiania",
   meta: {
     home: {
@@ -153,7 +155,7 @@ const id = {
   footer: {
     explore: "Jelajahi",
     services: "Layanan",
-    store: "Store",
+    store: "Toko",
     community: "Komunitas Kami",
     social: "Media sosial",
     rights: "Hak cipta dilindungi",
@@ -1589,6 +1591,7 @@ const id = {
 export type Dictionary = typeof id;
 
 const en: Dictionary = {
+  locale: "en-US",
   siteName: "PPIDK Asiania",
   meta: {
     home: {
