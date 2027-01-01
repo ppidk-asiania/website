@@ -217,7 +217,7 @@ function ItemsTab(props: {
 }) {
   const router = useRouter();
   const toast = useToastMessage();
-  const upload = useImageUpload("banner");
+  const upload = useImageUpload("item");
   const [editing, setEditing] = useState<ItemRow | "new" | null>(null);
   const [form, setForm] = useState<Form>(emptyForm(props.owners[0]?.value ?? "region"));
   const [stock, setStock] = useState<{ row: ItemRow; total: string; note: string } | null>(null);

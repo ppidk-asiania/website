@@ -138,8 +138,8 @@ export function OpportunitiesPage(props: {
   const { rows, owners, mentorship } = props;
   const router = useRouter();
   const toast = useToastMessage();
-  const upload = useImageUpload("thumbnail");
-  const inline = useImageUpload("thumbnail");
+  const upload = useImageUpload("opportunity");
+  const inline = useImageUpload("opportunity");
   const [editing, setEditing] = useState<OpportunityRow | "new" | null>(null);
   const [form, setForm] = useState<Form>(emptyForm(""));
   const [busy, setBusy] = useState(false);

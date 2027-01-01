@@ -45,6 +45,10 @@ export const IMAGE_PRESETS = {
   ktm: { folder: "members/ktm", maxPx: 2400, visibility: "private" },
   letterhead: { folder: "letters/letterhead", maxPx: 2400, visibility: "public" },
   welcome: { folder: "home", maxPx: 1600, visibility: "public" },
+  sponsor: { folder: "sponsors", maxPx: 1024, visibility: "public" },
+  donation: { folder: "donations/channels", maxPx: 2400, visibility: "public" },
+  item: { folder: "inventory/items", maxPx: 2400, visibility: "public" },
+  opportunity: { folder: "opportunities/images", maxPx: 2400, visibility: "public" },
 } as const satisfies Record<string, ImagePreset>;
 export type ImagePresetName = keyof typeof IMAGE_PRESETS;
 
