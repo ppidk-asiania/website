@@ -111,7 +111,6 @@ const id = {
     gallery: "Galeri",
     map: "Peta",
     about: "Tentang Kami",
-    language: "Bahasa",
   },
   account: {
     login: "Mulai",
@@ -1682,7 +1681,6 @@ const en: Dictionary = {
     gallery: "Gallery",
     map: "Map",
     about: "About Us",
-    language: "Language",
   },
   account: {
     login: "Get Started",

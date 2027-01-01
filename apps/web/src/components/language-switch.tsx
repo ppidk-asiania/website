@@ -13,13 +13,13 @@ function choose(language: Language) {
 }
 
 /** ID / EN: sets the `lang` cookie (1 year, not personal data) and loads the page in that language. */
-export function LanguageSwitch({ current, label }: { current: Language; label: string }) {
+export function LanguageSwitch({ current }: { current: Language }) {
   // the prerendered shell always says lang="en"
   useEffect(() => {
     document.documentElement.lang = current;
   }, [current]);
   return (
-    <div className="site-lang" role="group" aria-label={label}>
+    <div className="site-lang" role="group" aria-label={current === "id" ? "Bahasa" : "Language"}>
       {(["id", "en"] as const).map((language) => (
         <button
           key={language}

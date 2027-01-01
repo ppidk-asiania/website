@@ -133,15 +133,16 @@ body > main {
   object-position: left;
 }
 
-/* Beside the Get Started chip a phone has room for the logo's shield only. */
+/* Beside the Get Started chip, and on Get started itself, a phone has room for the logo's shield only. */
 @media (max-width: 27rem) {
   .site-header__inner {
     gap: var(--space-2);
   }
 
-  .site-header__inner:has(.site-account-chip) .site-logo-mark {
-    width: calc(var(--space-12) * 0.78);
+  :is(.site-header__inner:has(.site-account-chip) .site-logo-mark, .story-logo img) {
+    aspect-ratio: 0.78;
     object-fit: cover;
+    object-position: left;
   }
 }
 
@@ -468,12 +469,20 @@ body > main {
   font-weight: var(--font-bold);
 }
 
-/* ID / EN: beside the account on every screen size. */
+/* ID / EN: beside the account on every screen size; top right on the sign-in pages, which have no header. */
 .site-lang {
   display: inline-flex;
   flex: none;
+  margin-left: auto; /* burger mode: the spare space goes left of it; in the row the links take it */
   border: 1px solid var(--color-panel-line);
   border-radius: var(--radius-md);
+}
+
+.auth-page > .site-lang {
+  position: absolute;
+  top: var(--space-4);
+  right: var(--space-4);
+  z-index: 1;
 }
 
 .site-lang button {
@@ -598,8 +607,25 @@ body > main {
   gap: 0;
 }
 
-.site-header__menu[data-collapsed] ~ .site-lang {
-  margin-left: auto;
+/* Before the script has measured the nav (a fresh page load), the screen size decides, so the header does not change
+   shape in view; 58rem is about where the inline links stop fitting. */
+@media (min-width: 58rem) {
+  .site-header__menu[data-unmeasured] .site-header__burger {
+    display: none;
+  }
+}
+
+@media (width < 58rem) {
+  .site-header__menu[data-unmeasured] {
+    order: 1;
+    flex: 0 0 auto;
+    gap: 0;
+  }
+
+  .site-header__menu[data-unmeasured] .site-header__nav {
+    position: absolute;
+    visibility: hidden;
+  }
 }
 
 .site-header__menu[data-collapsed] .site-header__panel {
@@ -927,6 +953,13 @@ body > main {
   color: var(--color-brand-200);
 }
 
+/* On a phone every filter gets its own row. */
+@media (max-width: 40rem) {
+  .site-lists__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
 .site-lists__field {
   display: grid;
   gap: var(--space-2);
@@ -1061,17 +1094,6 @@ body > main {
 .site-lists--news .site-lists__fields,
 .site-lists--news .site-lists__field {
   color: var(--color-brand-50);
-}
-
-.site-lists--news .site-lists__fields {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-/* On a phone every filter gets its own row. */
-@media (max-width: 40rem) {
-  .site-lists--news .site-lists__fields {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 .site-lists--news .site-lists__bar .ui-input {
@@ -3699,14 +3721,8 @@ img.home-logos__mark {
    photo slower than the info card, with a wide gap to the next country's cards (--card-t,
    --card-o from the canvas). */
 .home-flight {
-  height: calc((var(--flight-steps) - 1) * 75svh + 100svh);
-}
-
-/* Phones: 40% of a screen per step, or the story is some 18 screens of swiping. */
-@media (max-width: 48rem) {
-  .home-flight {
-    height: calc((var(--flight-steps) - 1) * 40svh + 100svh);
-  }
+  --flight-step: 75svh;
+  height: calc((var(--flight-steps) - 1) * var(--flight-step) + 100svh);
 }
 
 .home-flight__stage {
@@ -3824,6 +3840,10 @@ img.home-logos__mark {
 
 /* Phones: the cards take most of the width; the contact lines stay in the slider below. */
 @media (max-width: 48rem) {
+  .home-flight {
+    --flight-step: 40svh; /* at 75svh the story is some 18 screens of swiping */
+  }
+
   .home-flight__stage {
     --card-x: 4%;
     --card-y: 9%;
@@ -3866,14 +3886,8 @@ img.home-logos__mark {
     align-items: flex-start;
   }
 
-  .home-events h2 {
-    font-size: var(--text-2xl);
-    line-height: var(--leading-2xl);
-  }
-
   :is(.home-events, .home-news) .card-rail__all {
     padding: 0 var(--space-4);
-    white-space: nowrap;
   }
 }
 
@@ -5687,6 +5701,12 @@ html {
   align-items: center;
   justify-content: space-between;
   width: 100%;
+}
+
+.story-top__links {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
 }
 
 .story-logo img {

@@ -10,8 +10,13 @@ export default function ForgotPasswordPage() {
   const form = <ForgotPasswordForm />;
   return (
     <Localized
-      render={(t) => (
-        <AuthCard text={t.auth} title={t.auth.resetTitle} subtitle={t.auth.resetSubtitle}>
+      render={(t, language) => (
+        <AuthCard
+          text={t.auth}
+          language={language}
+          title={t.auth.resetTitle}
+          subtitle={t.auth.resetSubtitle}
+        >
           <Suspense fallback={form}>
             <GuestOnly>{form}</GuestOnly>
           </Suspense>

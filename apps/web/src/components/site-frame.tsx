@@ -65,7 +65,7 @@ export function SiteHeader({ t, language }: { t: Dictionary; language: Language 
           store={storeUrl ? [storeUrl, t.footer.store] : null}
           home={["/", t.nav.home]}
         />
-        <LanguageSwitch current={language} label={t.nav.language} />
+        <LanguageSwitch current={language} />
         <Suspense fallback={<AccountFallback t={t.account} />}>
           <HeaderAccount t={t} />
         </Suspense>

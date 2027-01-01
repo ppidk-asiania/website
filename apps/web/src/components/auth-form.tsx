@@ -14,7 +14,7 @@ import {
   type ReactNode,
 } from "react";
 import { continueWithGoogle, renderGoogleButton, signInWithPasskey } from "@/lib/auth-client";
-import type { Dictionary } from "@/i18n/dictionaries";
+import type { Dictionary, Language } from "@/i18n/dictionaries";
 import { authErrorKey, type AuthErrorKey } from "@/lib/auth-errors";
 import {
   readSignInMethod,
@@ -22,6 +22,7 @@ import {
   type SignInMethod,
 } from "@/lib/remembered-account";
 import { Globe } from "@/components/globe";
+import { LanguageSwitch } from "@/components/language-switch";
 import { COUNTRIES } from "@/lib/ppi-countries";
 import { loadDraft } from "@/lib/signup-draft";
 
@@ -55,6 +56,7 @@ export function AuthArt() {
 /** The page of every sign-in screen: logo, content and legal links, no site header or footer (globals.css). */
 export function AuthCard(props: {
   text: AuthText;
+  language: Language;
   title?: string;
   subtitle?: string;
   children: ReactNode;
@@ -62,6 +64,7 @@ export function AuthCard(props: {
   return (
     <main className="auth-page">
       <AuthArt />
+      <LanguageSwitch current={props.language} />
       <div className="auth-card">
         <a href="/" className="auth-logo">
           {/* eslint-disable-next-line @next/next/no-img-element -- same static file as the site header logo */}
