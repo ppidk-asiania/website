@@ -14,6 +14,7 @@ export function ApplyForm({ id, labels }: { id: string; labels: Labels }) {
     event.preventDefault();
     const form = event.currentTarget;
     setBusy(true);
+    setState("idle");
     try {
       const response = await fetch(`/api/opportunities/${id}/applications`, {
         method: "POST",
@@ -35,11 +36,12 @@ export function ApplyForm({ id, labels }: { id: string; labels: Labels }) {
     );
   }
   return (
-    <form onSubmit={(event) => void send(event)}>
+    <form className="ui-form site-form" onSubmit={(event) => void send(event)}>
       <div className="ui-field">
         <label htmlFor={`letter-${id}`}>{labels.coverLetter}</label>
         <textarea
           id={`letter-${id}`}
+          className="ui-input"
           name="coverLetter"
           rows={5}
           minLength={20}
@@ -49,7 +51,14 @@ export function ApplyForm({ id, labels }: { id: string; labels: Labels }) {
       </div>
       <div className="ui-field">
         <label htmlFor={`cv-${id}`}>{labels.cv}</label>
-        <input id={`cv-${id}`} name="cv" type="file" accept="application/pdf" required />
+        <input
+          id={`cv-${id}`}
+          className="ui-input"
+          name="cv"
+          type="file"
+          accept="application/pdf"
+          required
+        />
       </div>
       <button type="submit" className="ui-button" disabled={busy}>
         {labels.send}

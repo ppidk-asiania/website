@@ -2188,6 +2188,10 @@ body:has(.site-unit) .site-footer {
   padding-block: var(--space-2);
 }
 
+details > .site-form {
+  margin-top: var(--space-3);
+}
+
 .site-form__pair {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
