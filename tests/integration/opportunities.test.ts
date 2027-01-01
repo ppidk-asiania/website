@@ -67,6 +67,16 @@ describe("opportunities board (N6.1)", () => {
     expect(fake.docs.get(`opportunities/${id}`)?.["description"]).toBe("<p>Hello</p>");
   });
 
+  it("stores a text box left empty as no text; a picture alone is a text", async () => {
+    const stored = async (description: string) => {
+      const result = await actions().create(...as(global))(post({ description }));
+      return fake.docs.get(`opportunities/${result.ok ? result.data.id : ""}`)?.["description"];
+    };
+    expect(await stored("<div></div>")).toBe("");
+    expect(await stored("<div><br></div><div>&nbsp;</div>")).toBe("");
+    expect(await stored('<div><img src="https://x.example/a.webp"></div>')).toContain("<img");
+  });
+
   it("a chapter editor manages only its own chapter's postings", async () => {
     expect(await actions().create(...as(chapterEditor))(post())).toMatchObject({
       error: "forbidden",
