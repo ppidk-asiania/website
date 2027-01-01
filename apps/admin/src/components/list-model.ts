@@ -87,7 +87,7 @@ export function shownSelection(
 }
 
 export const countText = (count: number, noun: string): string =>
-  `${count} ${noun}${count === 1 ? "" : "s"}`;
+  `${count} ${noun}${count === 1 ? "" : noun.endsWith("s") ? "es" : "s"}`;
 
 export async function runEach<T, F extends { ok: false }>(
   rows: readonly T[],

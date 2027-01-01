@@ -95,6 +95,18 @@ export async function reviewUniversityAction(input: unknown) {
   return result;
 }
 
+export async function updateUniversityAction(input: unknown) {
+  const result = await universityActions().update(getPrincipal, getAuditContext)(input);
+  if (result.ok) refreshPages("/organizations", ["universities"]);
+  return result;
+}
+
+export async function removeUniversityAction(input: unknown) {
+  const result = await universityActions().remove(getPrincipal, getAuditContext)(input);
+  if (result.ok) refreshPages("/organizations", ["universities"]);
+  return result;
+}
+
 export async function addUniversityAction(input: unknown) {
   const result = await universityActions().add(getPrincipal, getAuditContext)(input);
   if (result.ok) refreshPages("/organizations", ["universities"]);

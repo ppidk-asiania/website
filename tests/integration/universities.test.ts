@@ -241,6 +241,59 @@ describe("universities master and campus proposals (A3)", () => {
     ).toMatchObject({ ok: false, error: "refused" });
   });
 
+  it("staff correct a listed campus: profiles get the new name, duplicates are refused", async () => {
+    const editor = staff(["universities.edit"]);
+    await own().save(member("siti"), { version: null, profile: profileInput("02kpeqv85_JP") });
+    const edit = (input: Record<string, unknown>, who = editor) =>
+      review().update(...as(who))({ id: "02kpeqv85_JP", version: 1, city: "", ...input });
+
+    expect(await edit({ name: "Kyoto Univ." }, staff(["universities.read"]))).toEqual({
+      ok: false,
+      error: "forbidden",
+    });
+    expect(await edit({ name: "x" })).toMatchObject({ error: "invalid_input" });
+    expect(await edit({ name: "UTokyo" })).toMatchObject({ error: "refused" });
+    expect(await edit({ name: "Kyoto Daigaku", city: "Kyoto" })).toEqual({
+      ok: true,
+      data: { version: 2 },
+    });
+    expect(await universities.get("02kpeqv85_JP")).toMatchObject({
+      name: "Kyoto Daigaku",
+      normalizedName: "kyoto daigaku",
+      city: "Kyoto",
+      status: "approved",
+    });
+    expect(await profiles.findByUserId("siti")).toMatchObject({
+      universityId: "02kpeqv85_JP",
+      university: "Kyoto Daigaku",
+    });
+    expect(await edit({ name: "Kyoto University" })).toMatchObject({ error: "conflict" });
+    // The same name again (only the city changes) is not a duplicate of itself.
+    expect(await edit({ name: "Kyoto Daigaku", version: 2 })).toMatchObject({ ok: true });
+  });
+
+  it("staff take a campus off the list: members keep the name and choose again; it can be added back", async () => {
+    const editor = staff(["universities.edit"]);
+    await own().save(member("siti"), { version: null, profile: profileInput("02kpeqv85_JP") });
+    const remove = (who = editor, version = 1) =>
+      review().remove(...as(who))({ id: "02kpeqv85_JP", version });
+
+    expect(await remove(staff(["universities.read"]))).toEqual({ ok: false, error: "forbidden" });
+    expect(await remove(editor, 9)).toMatchObject({ error: "conflict" });
+    expect(await remove()).toMatchObject({ ok: true });
+    expect((await choices(null, "JP")).map((u) => u.name)).not.toContain("Kyoto University");
+    expect(await profiles.findByUserId("siti")).toMatchObject({
+      universityId: null,
+      university: "Kyoto University",
+    });
+    const audit = [...fake.docs.entries()].filter(([p]) => p.startsWith("auditLogs/"));
+    expect(audit.at(-1)?.[1]).toMatchObject({ action: "DELETE", title: "Kyoto University" });
+    expect(await remove(editor, 2)).toMatchObject({ error: "refused" });
+    expect(
+      await review().add(...as(editor))({ name: "Kyoto University", countryCode: "JP", city: "" }),
+    ).toMatchObject({ ok: true });
+  });
+
   it("staff approve, merge (profiles follow, history kept) or reject (profiles must choose again)", async () => {
     const reviewer = staff(["universities.edit"]);
     const dup = await picker().propose(member("siti"), {
