@@ -46,6 +46,12 @@ async function EventList({ searchParams }: Pick<PageProps<"/events">, "searchPar
     query.ppi !== null ||
     query.from !== null ||
     query.to !== null;
+  const emptyText =
+    all.length === 0
+      ? t.events.empty
+      : !filtered && query.time === "upcoming"
+        ? t.events.noUpcoming
+        : t.events.noMatch;
   return (
     <>
       <FilterBar
@@ -91,7 +97,7 @@ async function EventList({ searchParams }: Pick<PageProps<"/events">, "searchPar
 
       <ListResults
         count={items.length}
-        empty={t.events.empty}
+        empty={emptyText}
         page={page}
         pages={pages}
         hrefOf={(n) => eventsHref(query, n)}
