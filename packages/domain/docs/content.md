@@ -37,11 +37,13 @@ job.
   field: a new article gets the staff member's name (else e-mail), an edit keeps its byline.
   The Author column shows that byline; Last Modified shows who made the newest audited change.
 - Status: **Save draft** → `draft`; **Publish** → `published` (a past date) or `scheduled` when
-  the date is in the future. The row menu **Publish / Make Private** works immediately
+  the date is in the future. While a published or scheduled article is edited the draft button reads
+  **Save and make private**: it takes the article offline (audited as UNPUBLISH). The row menu **Publish / Make Private** works immediately
   (published now / back to draft).
 - Permissions: `articles.read` to see the page, `articles.edit` to add, edit and delete,
   `articles.publish` to publish, schedule or unpublish (also when saving an already published
-  article). Checked on the server by `createGuardedAction`; the page only hides buttons.
+  or scheduled article, as a draft too). Checked on the server by `createGuardedAction` and `save` in
+  `news.ts`; the page only hides or disables buttons.
 - Body HTML is sanitised on save **and** again on render. Allowed: paragraphs, headings, bold,
   italic, underline, strike, quotes, lists, links (http/https/mailto, `rel="noopener noreferrer"`),
   https images (plain http only from localhost/127.0.0.1, where local development serves uploads),

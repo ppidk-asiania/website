@@ -192,6 +192,9 @@ function ArticleList({
     onFinish: table.clearSelection,
   });
   const { busy, setBusy } = bulk;
+  // A published or scheduled article is changed only with the Publish permission (the server checks it too).
+  const canChange = (a: ArticleItem) => canEdit && (canPublish || a.status === "draft");
+  const editingLive = articles.some((a) => a.id === editingId && a.status !== "draft");
   const articlesWith = (ids: readonly string[]) => articles.filter((a) => ids.includes(a.id));
 
   const setPublishedFor = (ids: readonly string[], published: boolean) => {
@@ -280,7 +283,9 @@ function ArticleList({
       result.data.status === "scheduled"
         ? "Article scheduled"
         : intent === "draft"
-          ? "Draft saved"
+          ? current && current.status !== "draft"
+            ? "Article saved and made private"
+            : "Draft saved"
           : current?.status === "draft" || !current
             ? "Article published"
             : "Article saved",
@@ -435,8 +440,9 @@ function ArticleList({
               size="icon"
               icon="edit"
               aria-label={`Edit ${r.title}`}
+              disabled={!canChange(r)}
               onClick={() => toForm("edit", r)}
-              title="Edit"
+              title={canChange(r) ? "Edit" : "Published: editing needs the Publish permission"}
             />
           ) : null}
           <RowMenu>
@@ -454,9 +460,11 @@ function ArticleList({
             </MenuItem>
             {canEdit ? (
               <>
-                <MenuItem icon="settings" onClick={() => openSettings(r)}>
-                  Settings
-                </MenuItem>
+                {canChange(r) ? (
+                  <MenuItem icon="settings" onClick={() => openSettings(r)}>
+                    Settings
+                  </MenuItem>
+                ) : null}
                 <MenuDivider />
                 <MenuItem
                   icon="trash"
@@ -798,7 +806,7 @@ function ArticleList({
                   disabled={busy || uploader.busy || inlineUploader.busy}
                   onClick={() => save("draft")}
                 >
-                  Save draft
+                  {editingLive ? "Save and make private" : "Save draft"}
                 </Button>
                 {canPublish ? (
                   <Button

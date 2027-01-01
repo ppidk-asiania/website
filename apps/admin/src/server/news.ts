@@ -27,6 +27,8 @@ const RefInput = z.object({ id: safeId, version: z.number().int().min(1) }).stri
 
 const PUBLISH_NEEDED =
   "You can save drafts; publishing needs the Publish permission on the Article page.";
+const LIVE_NEEDS_PUBLISH =
+  "This article is published or scheduled; changing it needs the Publish permission on the Article page.";
 
 const newsAudit =
   (
@@ -58,13 +60,12 @@ export function createNewsActions(deps: NewsDeps) {
     permission: "articles.edit",
     input: SaveInput,
     handler: async (input, principal: Principal, audit) => {
-      if (input.intent === "publish" && !can(principal, "articles.publish")) {
-        throw new RuleViolationError(PUBLISH_NEEDED);
-      }
+      const canPublish = can(principal, "articles.publish");
+      if (input.intent === "publish" && !canPublish) throw new RuleViolationError(PUBLISH_NEEDED);
       const slug = input.slug;
       const now = deps.now();
       const { status, publishAt } = publishState(input.intent, input.publishAt, now);
-      let action: "CREATE" | "UPDATE" | "PUBLISH" = "CREATE";
+      let action: "CREATE" | "UPDATE" | "PUBLISH" | "UNPUBLISH" = "CREATE";
       let revertible = true;
       const saved = await deps.content.write(
         input.id ?? null,
@@ -72,7 +73,10 @@ export function createNewsActions(deps: NewsDeps) {
         (current) => {
           if (current) {
             const wasPublic = isPubliclyVisible(current, now) || current.status === "scheduled";
-            action = input.intent === "publish" && !wasPublic ? "PUBLISH" : "UPDATE";
+            // Saving a public article as a draft takes it offline: the same step as Make Private.
+            if (wasPublic && !canPublish) throw new RuleViolationError(LIVE_NEEDS_PUBLISH);
+            const publish = input.intent === "publish";
+            action = publish === wasPublic ? "UPDATE" : publish ? "PUBLISH" : "UNPUBLISH";
             revertible = current.slug === slug;
           }
           return {

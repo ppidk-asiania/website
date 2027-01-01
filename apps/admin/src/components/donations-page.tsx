@@ -90,7 +90,7 @@ export function DonationsPage(props: {
 }) {
   const router = useRouter();
   const toast = useToastMessage();
-  const upload = useImageUpload("banner");
+  const upload = useImageUpload("donation");
   const [editing, setEditing] = useState<ChannelRow | "new" | null>(null);
   const [form, setForm] = useState(emptyChannel());
   const [rejecting, setRejecting] = useState<DonationItem | null>(null);
