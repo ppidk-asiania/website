@@ -4,8 +4,9 @@ import { ApplicationInputSchema, applicationId } from "@website/domain/opportuni
 import { MAX_PROOF_BYTES } from "@website/domain/members";
 import type { Message } from "@website/domain/messaging";
 import { isPdf, RuleViolationError } from "@website/domain/shared";
-import { jsonError, readBodyLimited } from "@website/security";
+import { jsonError } from "@website/security";
 import { safeId } from "@website/security/validation";
+import { readFormLimited } from "./form-body";
 
 export interface OpportunityApplicationRequestDeps {
   readonly applications: Pick<SqlOpportunityApplicationWebStore, "apply">;
@@ -30,9 +31,6 @@ const noStore = { "Cache-Control": "private, no-store" };
 const refused = (error: Refusal, status = 400) =>
   Response.json({ ok: false, error }, { status, headers: noStore });
 
-/** Room for the cover letter and the form's framing around the CV. */
-const FORM_OVERHEAD = 64 * 1024;
-
 const RECEIVED: readonly [string, string] = [
   "Lamaranmu sudah kami terima. Kami akan menghubungimu lewat akunmu.",
   "We received your application. We will get back to you through your account.",
@@ -43,16 +41,9 @@ export function createOpportunityApplications(deps: OpportunityApplicationReques
   const apply = async (user: User, opportunityId: string, request: Request): Promise<Response> => {
     if (!user) return jsonError("unauthenticated");
     if (!safeId.safeParse(opportunityId).success) return refused("invalid");
-    const bytes = await readBodyLimited(request, MAX_PROOF_BYTES + FORM_OVERHEAD);
-    if (bytes === null) return refused("too_large", 413);
-    let form: FormData;
-    try {
-      form = await new Response(new Uint8Array(bytes), {
-        headers: { "content-type": request.headers.get("content-type") ?? "" },
-      }).formData();
-    } catch {
-      return refused("invalid");
-    }
+    const form = await readFormLimited(request, MAX_PROOF_BYTES);
+    if (form === "too_large") return refused("too_large", 413);
+    if (form === "invalid") return refused("invalid");
     const letter = ApplicationInputSchema.safeParse({ coverLetter: form.get("coverLetter") });
     const cv = form.get("cv");
     if (!letter.success || !(cv instanceof File)) return refused("invalid");

@@ -61,14 +61,16 @@ const donor = (uid = "donor-1", name: string | null = "Siti") => ({
   email: `${uid}@example.org`,
   name,
 });
-const send = (query: Record<string, string>, body: Uint8Array = pdf, who = donor()) =>
-  upload()(
-    who,
-    new Request(`https://web.test/api/donations?${new URLSearchParams(query).toString()}`, {
-      method: "POST",
-      body: body as unknown as ArrayBuffer,
-    }),
-  );
+const post = (body: BodyInit, query = "") =>
+  new Request(`https://web.test/api/donations${query}`, { method: "POST", body });
+const formOf = (fields: Record<string, string>, file: Uint8Array = pdf) => {
+  const form = new FormData();
+  for (const [key, value] of Object.entries(fields)) form.set(key, value);
+  form.set("proof", new File([file as unknown as ArrayBuffer], "proof"));
+  return form;
+};
+const send = (fields: Record<string, string>, file: Uint8Array = pdf, who = donor()) =>
+  upload()(who, post(formOf(fields, file)));
 const channelInput = (over: Record<string, unknown> = {}) => ({
   label: "BCA",
   details: "1234567 a.n. PPIDK",
@@ -216,14 +218,23 @@ describe("donations (N5.4)", () => {
       (await send({ channel: channelId, amount: "1000" }, new Uint8Array([1, 2, 3, 4]))).status,
     ).toBe(400);
     expect((await send({ channel: "missing", amount: "1000" })).status).toBe(404);
-    const anonymous = await upload()(
-      null,
-      new Request("https://web.test/api/donations?channel=x&amount=1", {
-        method: "POST",
-        body: pdf as unknown as ArrayBuffer,
-      }),
-    );
+    const anonymous = await upload()(null, post(formOf({ channel: "x", amount: "1" })));
     expect(anonymous.status).toBe(401);
+    expect(pending()).toEqual([]);
+    expect(saved).toEqual([]);
+  });
+
+  it("reads the fields from the form only, never from the address", async () => {
+    const query = `?channel=${channelId}&amount=1000&message=hi`;
+    const status = async (body: BodyInit) => (await upload()(donor(), post(body, query))).status;
+    expect(await status(pdf as unknown as ArrayBuffer)).toBe(400);
+    expect(await status(formOf({}))).toBe(404);
+    const noFile = formOf({ channel: channelId, amount: "1000" });
+    noFile.delete("proof");
+    expect(await status(noFile)).toBe(400);
+    const fields = { channel: channelId, amount: "1000" };
+    expect((await send(fields, new Uint8Array(5 * 1024 * 1024 + 1))).status).toBe(413);
+    expect((await send(fields, new Uint8Array(6 * 1024 * 1024))).status).toBe(413);
     expect(pending()).toEqual([]);
     expect(saved).toEqual([]);
   });

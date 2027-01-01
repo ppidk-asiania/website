@@ -4,9 +4,10 @@
  */
 export function sendWithProgress(
   url: string,
-  body: Blob | string,
+  body: Blob | FormData | string,
   options: {
-    contentType: string;
+    /** Leave out for a form: the browser adds its own, with the boundary. */
+    contentType?: string;
     headers?: Record<string, string>;
     onProgress: (sent: number) => void;
     signal?: AbortSignal | undefined;
@@ -17,7 +18,7 @@ export function sendWithProgress(
   return new Promise((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", url);
-    xhr.setRequestHeader("content-type", options.contentType);
+    if (options.contentType) xhr.setRequestHeader("content-type", options.contentType);
     for (const [name, value] of Object.entries(options.headers ?? {})) {
       xhr.setRequestHeader(name, value);
     }
