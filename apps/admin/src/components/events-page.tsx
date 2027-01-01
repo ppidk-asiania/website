@@ -39,6 +39,7 @@ import {
   SortMenu,
 } from "@/components/ui/list-controls";
 import { ToastBanner, useToastMessage } from "@/components/ui/toast";
+import { useUnsavedGuard } from "@/components/ui/unsaved-guard";
 import { EVENT_TYPE_LABELS, label } from "@/labels";
 import { moveItem } from "./list-model";
 import {
@@ -229,6 +230,7 @@ function EventsList({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [registration, setRegistration] = useState(registrationSetupOf());
   const [form, setForm] = useState<EventForm>(EMPTY_FORM);
+  const unsaved = useUnsavedGuard(view === "form", { form, registration, after });
   const bannerInputRef = useRef<HTMLInputElement>(null);
 
   const filtered = useMemo(() => {
@@ -1345,7 +1347,12 @@ function EventsList({
           ) : null}
 
           <div className="admin-form-actions admin-form-grid__full">
-            <Button variant="outline" size="sm" icon="chevronLeft" onClick={() => setView("list")}>
+            <Button
+              variant="outline"
+              size="sm"
+              icon="chevronLeft"
+              onClick={() => unsaved.leave(() => setView("list"))}
+            >
               Back
             </Button>
             <div className="admin-form-actions__right">
@@ -1391,6 +1398,7 @@ function EventsList({
           </div>
         </form>
 
+        {unsaved.dialog}
         <ToastBanner message={toast.message} />
       </div>
     );

@@ -30,6 +30,7 @@ import {
   SortMenu,
 } from "@/components/ui/list-controls";
 import { ToastBanner, useToastMessage } from "@/components/ui/toast";
+import { useUnsavedGuard } from "@/components/ui/unsaved-guard";
 import { type AlbumEventOption, type AlbumItem } from "./gallery-model";
 import { Select } from "@/components/ui/select";
 import { UploadBar } from "@website/ui";
@@ -85,6 +86,7 @@ function GalleryList({ initial: albums, events, canEdit, publicBase }: GalleryLi
   const [formMode, setFormMode] = useState<"create" | "edit">("create");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<AlbumForm>(EMPTY_FORM);
+  const unsaved = useUnsavedGuard(view === "form", form);
   const bannerInputRef = useRef<HTMLInputElement>(null);
 
   const filtered = useMemo(() => {
@@ -531,7 +533,12 @@ function GalleryList({ initial: albums, events, canEdit, publicBase }: GalleryLi
           </div>
 
           <div className="admin-form-actions admin-form-grid__full">
-            <Button variant="outline" size="sm" icon="chevronLeft" onClick={() => setView("list")}>
+            <Button
+              variant="outline"
+              size="sm"
+              icon="chevronLeft"
+              onClick={() => unsaved.leave(() => setView("list"))}
+            >
               Back
             </Button>
             <div className="admin-form-actions__right">
@@ -561,6 +568,7 @@ function GalleryList({ initial: albums, events, canEdit, publicBase }: GalleryLi
           </div>
         </form>
 
+        {unsaved.dialog}
         <ToastBanner message={toast.message} />
       </div>
     );

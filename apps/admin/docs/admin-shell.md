@@ -39,7 +39,8 @@ next to the existing components, rather than in `packages/ui`: only admin uses t
 src/app/(panel)/things/page.tsx          list   (server component, requireAdminViewer + can)
 src/app/(panel)/things/[id]/page.tsx     add/edit ("new" = add), loads the record + version
 src/app/(panel)/things/thing-form.tsx    "use client" form: calls the server actions
-src/app/(panel)/things/actions.ts        "use server": run the guarded action, revalidatePath
+src/app/(panel)/things/actions.ts        "use server": run the guarded action, then refreshPages (data the
+                                         public site shows) or revalidatePath
 src/server/things.ts                     createGuardedAction(...) definitions (rules + audit)
 ```
 
@@ -228,6 +229,10 @@ router.push("/things"); router.refresh();
   - `SearchBox` (keeps its own text until **Search**/Enter — change its `key` to clear it),
     `Tabs`, `SelectCheckbox`, `RowMenu` + `MenuItem` + `MenuDivider` (the `⋯`
     menu keeps its own open state and closes when an item is clicked).
+  - `useUnsavedGuard(open, value)` (`ui/unsaved-guard.tsx`): asks "Leave without saving?" when a
+    changed form is left with **Back** or a link in the panel, and lets the browser ask when the tab
+    is closed or reloaded. Used by Articles, Events, Gallery, Forms and Newsletter. The browser's own
+    Back button is not covered.
   - `ConfirmDialog` takes an `icon`; `DELETE_HINT` is the shared "you can revert it" text.
 
   Typing in the search box or opening a row menu re-renders only that part, not the whole table.
