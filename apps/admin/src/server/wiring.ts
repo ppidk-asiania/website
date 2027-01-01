@@ -1408,6 +1408,7 @@ export const adminReads = {
   listNews: () => adminStores().content.listForAdmin("news"),
   getContent: (id: string) => adminStores().content.get(id),
   listEvents: () => adminStores().events.listForAdmin(),
+  getEvent: (id: string) => adminStores().events.get(id),
   // The events an account serves on through a committee seat, with its role there (N1.5).
   servingEvents: async (userId: string) => {
     const [events, committees] = await Promise.all([

@@ -373,6 +373,14 @@ function EventsList({
     toast.show(`Link for "${e.title}" copied`);
   };
 
+  const openPreview = (id: string | null) => {
+    if (!id) {
+      toast.show("Save the draft first, then preview it");
+      return;
+    }
+    window.open(`/events/${id}/preview`, "_blank", "noopener");
+  };
+
   const toForm = (mode: "create" | "edit", ev?: EventItem) => {
     setFormMode(mode);
     setEditingId(ev?.id ?? null);
@@ -703,6 +711,9 @@ function EventsList({
                 </MenuItem>
               </>
             ) : null}
+            <MenuItem icon="eye" onClick={() => openPreview(r.id)}>
+              Preview
+            </MenuItem>
             <MenuItem icon="copy" onClick={() => copyLink(r)}>
               Copy<span className="admin-long"> Link</span>
             </MenuItem>
@@ -1356,6 +1367,9 @@ function EventsList({
               Back
             </Button>
             <div className="admin-form-actions__right">
+              <Button variant="outline" size="sm" icon="eye" onClick={() => openPreview(editingId)}>
+                Preview
+              </Button>
               <Button
                 type="submit"
                 formNoValidate

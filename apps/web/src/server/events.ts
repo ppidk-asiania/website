@@ -20,6 +20,7 @@ import { createRecaptchaVerifier, passesCaptcha } from "./captcha";
 import { webDb, webStorage } from "./db";
 import { randomUUID } from "node:crypto";
 import { createEventProofUpload } from "./event-proof";
+import { createEventPreview } from "./event-preview";
 import { toExternalEvent, type ExternalEvent } from "./external-events";
 import { getWebEnv } from "./env";
 import { messenger } from "./messaging";
@@ -64,6 +65,13 @@ export async function publicEventBySlug(slug: string): Promise<PublicEvent | nul
   cacheLife("minutes");
   return reader().findPublishedBySlug(slug);
 }
+
+/** An event before it is published, from the signed link of the admin's Preview button; never cached. */
+export const previewedEvent = createEventPreview({
+  find: (id) => reader().findForPreview(id),
+  secret: () => getWebEnv().SESSION_SECRET,
+  now: () => new Date(),
+});
 
 const committees = lazyEnv(() => createSqlCommitteeStore(webDb()));
 

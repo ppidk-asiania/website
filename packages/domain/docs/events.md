@@ -62,9 +62,13 @@ Rules live in `packages/domain/src/events/lifecycle.ts`; actions in `apps/admin/
   `approvedBy`). While a request waits, publishing is closed to everyone. Editing after approval needs
   no second approval. An event that was public before this step stays public; making it private and
   public again asks like any other.
+- **Preview** (row menu and form, `events.read`): `/events/{id}/preview` in admin sends the staff member to
+  the real event page with a signed link (`signEventPreview`, one event, one hour, `SESSION_SECRET`). It shows
+  the last saved version, also a draft; registration is off, nothing is cached and search engines are told
+  not to index it. Whoever gets the link can open it until it expires.
 - **Schedule**: `publishAt` (optional, must be before the start). A published event with a future
   `publishAt` is hidden by the readers until then (`isLive`, read-time like news, no cron job); the
-  web cache lets it appear within a few minutes of that time. Unpublishing clears it.
+  web cache lets it appear within 5 minutes of that time. Unpublishing clears it.
 - **Cancel**: reason required, `cancelledAt`; the public page stays reachable and says "cancelled",
   registration closes (`isRegistrationOpen`), and each registrant with a place or a waitlist spot is told
   once (message key `event:{id}:cancelled:{uid}`, no version). A second cancel is refused; the Audit Log

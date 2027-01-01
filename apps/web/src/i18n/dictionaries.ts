@@ -292,6 +292,8 @@ const id = {
       committeeEval: "Evaluasi panitia",
     },
     ended: "Acara ini sudah selesai.",
+    previewNotice:
+      "Pratinjau untuk pengurus: begini tampilan acara ini bagi pengunjung. Tombol pendaftaran belum aktif di sini.",
     attendance: "Peserta",
     recap: "Rangkuman acara",
     yourData: "Datamu",
@@ -1871,6 +1873,8 @@ const en: Dictionary = {
       committeeEval: "Committee evaluation",
     },
     ended: "This event has ended.",
+    previewNotice:
+      "Staff preview: visitors see the event like this. The registration button does not work here.",
     attendance: "Attendance",
     recap: "Event recap",
     yourData: "Your details",
