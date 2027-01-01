@@ -9,7 +9,9 @@ import {
   addUniversityAction,
   deleteChapterAction,
   deletePeriodAction,
+  removeUniversityAction,
   savePeriodAction,
+  updateUniversityAction,
 } from "@/app/(panel)/organizations/actions";
 import { actionMessage } from "@/components/action-message";
 import { downloadCsv } from "@/components/csv";
@@ -21,10 +23,14 @@ import { FieldError } from "@/components/ui/field-error";
 import { Button } from "@/components/ui/button";
 import { DataTable, Pagination, type Column } from "@/components/ui/data-table";
 import {
+  BulkBar,
   MenuDivider,
   MenuItem,
   RowMenu,
+  SearchBox,
+  SelectCheckbox,
   swapTransition,
+  useBulkActions,
   Tabs,
   useListTable,
 } from "@/components/ui/list-controls";
@@ -47,10 +53,18 @@ export interface DocumentsTabData {
   canEdit: boolean;
 }
 
+interface UniversityRow {
+  id: string;
+  version: number;
+  name: string;
+  city: string | null;
+  source: "ror" | "manual";
+}
+
 export interface UniversitiesTabData {
   country: string;
   countries: { code: string; name: string }[];
-  approved: { id: string; name: string; city: string | null; source: "ror" | "manual" }[];
+  approved: UniversityRow[];
   requests: ProposalRow[];
   canEdit: boolean;
 }
@@ -188,7 +202,11 @@ function OrganizationsList({
       ? "ppi"
       : initialView,
   );
-  const [universityModal, setUniversityModal] = useState<"add" | "requests" | null>(null);
+  const [universityModal, setUniversityModal] = useState<"add" | "requests" | UniversityRow | null>(
+    null,
+  );
+  const [universityQuery, setUniversityQuery] = useState("");
+  const [removing, setRemoving] = useState<UniversityRow[] | null>(null);
   const [universityErrors, setUniversityErrors] = useState<Readonly<Record<string, string>>>({});
   const [periodModal, setPeriodModal] = useState<PeriodModalState>(null);
   const [periodErrors, setPeriodErrors] = useState<Readonly<Record<string, string>>>({});
@@ -196,8 +214,19 @@ function OrganizationsList({
   const [deleting, setDeleting] = useState<DeleteState>(null);
   const periodTable = useListTable(periods, periodSortValue, undefined, periodFilterText);
   const ppiTable = useListTable(ppis, ppiSortValue, undefined, ppiFilterText);
-  const universityRows = useMemo(() => universities?.approved ?? [], [universities]);
+  const universityRows = useMemo(() => {
+    const q = universityQuery.trim().toLowerCase();
+    return (universities?.approved ?? []).filter(
+      (r) => !q || `${r.name} ${r.city ?? ""}`.toLowerCase().includes(q),
+    );
+  }, [universities, universityQuery]);
   const universityTable = useListTable(universityRows, universitySortValue);
+  const universityBulk = useBulkActions({
+    noun: "campus",
+    show: toast.show,
+    onFailure: (failure) => toast.show(actionMessage(failure)),
+    onFinish: universityTable.clearSelection,
+  });
   const { selected } = ppiTable;
   const switchView = (next: OrgView) => setView(next);
 
@@ -260,16 +289,16 @@ function OrganizationsList({
     toast.show(periodModal.mode === "edit" ? "Period saved" : "Period created");
   };
 
-  const addUniversity = async () => {
+  const saveUniversity = async () => {
     if (!universities) return;
+    const editing = typeof universityModal === "object" ? universityModal : null;
     const value = (id: string) =>
       document.querySelector<HTMLInputElement>(`#org-university-${id}`)?.value ?? "";
     setBusy(true);
-    const result = await addUniversityAction({
-      name: value("name"),
-      countryCode: universities.country,
-      city: value("city"),
-    });
+    const fields = { name: value("name"), city: value("city") };
+    const result = editing
+      ? await updateUniversityAction({ id: editing.id, version: editing.version, ...fields })
+      : await addUniversityAction({ ...fields, countryCode: universities.country });
     setBusy(false);
     if (!result.ok) {
       setUniversityErrors(result.fields ?? {});
@@ -278,7 +307,7 @@ function OrganizationsList({
     setUniversityModal(null);
     setUniversityErrors({});
     router.refresh();
-    toast.show("Campus added");
+    toast.show(editing ? "Campus saved" : "Campus added");
   };
 
   const confirmDelete = async () => {
@@ -575,7 +604,32 @@ function OrganizationsList({
     const countryName =
       universities.countries.find((c) => c.code === universities.country)?.name ??
       universities.country;
-    const columns: Column<UniversitiesTabData["approved"][number]>[] = [
+    const editingUniversity = typeof universityModal === "object" ? universityModal : null;
+    const columns: Column<UniversityRow>[] = [
+      ...(universities.canEdit
+        ? [
+            {
+              key: "check",
+              width: "24px",
+              align: "left" as const,
+              header: (
+                <SelectCheckbox
+                  label="Select all on page"
+                  checked={universityTable.pageAll}
+                  indeterminate={universityTable.pageSome && !universityTable.pageAll}
+                  onChange={universityTable.togglePage}
+                />
+              ),
+              render: (r: UniversityRow) => (
+                <SelectCheckbox
+                  label={`Select ${r.name}`}
+                  checked={universityTable.selected.has(r.id)}
+                  onChange={() => universityTable.toggle(r.id)}
+                />
+              ),
+            },
+          ]
+        : []),
       {
         key: "name",
         header: "Campus",
@@ -587,6 +641,39 @@ function OrganizationsList({
         header: "Source",
         render: (r) => statusChip(r.source === "ror" ? "ROR" : "Added"),
       },
+      ...(universities.canEdit
+        ? [
+            {
+              key: "actions",
+              header: "",
+              align: "right" as const,
+              render: (r: UniversityRow) => (
+                <div className="admin-table__actions">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    icon="trash"
+                    className="admin-btn--icon-danger"
+                    aria-label={`Delete ${r.name}`}
+                    title="Delete"
+                    onClick={() => setRemoving([r])}
+                  />
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    icon="edit"
+                    aria-label={`Edit ${r.name}`}
+                    title="Edit"
+                    onClick={() => {
+                      setUniversityErrors({});
+                      setUniversityModal(r);
+                    }}
+                  />
+                </div>
+              ),
+            },
+          ]
+        : []),
     ];
     return (
       <div>
@@ -621,10 +708,10 @@ function OrganizationsList({
               aria-label="Country"
               value={universities.country}
               onChange={(e) =>
-                swapTransition(
-                  () => router.push(`/organizations?view=universities&country=${e.target.value}`),
-                  e.target,
-                )
+                swapTransition(() => {
+                  setUniversityQuery("");
+                  router.push(`/organizations?view=universities&country=${e.target.value}`);
+                }, e.target)
               }
             >
               {universities.countries.map((c) => (
@@ -633,6 +720,15 @@ function OrganizationsList({
                 </option>
               ))}
             </Select>
+            <SearchBox
+              key={universities.country}
+              placeholder="Search by campus or city..."
+              label="Search campuses"
+              onSearch={(text) => {
+                setUniversityQuery(text);
+                universityTable.setPage(1);
+              }}
+            />
           </>,
         )}
 
@@ -642,17 +738,47 @@ function OrganizationsList({
               columns={columns}
               rows={universityTable.pageRows}
               rowKey={(r) => r.id}
-              emptyText={`No listed campus in ${countryName} yet`}
+              emptyText={
+                universityQuery
+                  ? "No campus matches this search"
+                  : `No listed campus in ${countryName} yet`
+              }
             />
-            {paginationBar}
+            {universityTable.selected.size > 0 ? (
+              <BulkBar
+                count={universityTable.selected.size}
+                total={universityTable.sorted.length}
+                noun="campus"
+                allSelected={universityTable.allSelected}
+                onToggleAll={universityTable.toggleAll}
+              >
+                <Button
+                  variant="danger"
+                  size="sm"
+                  icon="trash"
+                  disabled={universityBulk.busy}
+                  onClick={() =>
+                    setRemoving(universityRows.filter((r) => universityTable.selected.has(r.id)))
+                  }
+                >
+                  Delete
+                </Button>
+              </BulkBar>
+            ) : (
+              paginationBar
+            )}
           </CardBody>
         </Card>
 
         <Modal
           asForm
-          open={universityModal === "add"}
-          title="Add University"
-          subtitle={`Listed right away for members in ${countryName}.`}
+          open={editingUniversity !== null || universityModal === "add"}
+          title={editingUniversity ? "Edit University" : "Add University"}
+          subtitle={
+            editingUniversity
+              ? "Members who chose this campus get the new name on their profile."
+              : `Listed right away for members in ${countryName}.`
+          }
           onClose={() => setUniversityModal(null)}
           footer={
             <div className="admin-modal__footer-row">
@@ -664,7 +790,7 @@ function OrganizationsList({
                 variant="primary"
                 icon="cloud"
                 disabled={busy}
-                onClick={() => void addUniversity()}
+                onClick={() => void saveUniversity()}
               >
                 Save
               </Button>
@@ -688,6 +814,7 @@ function OrganizationsList({
                 minLength={minLength}
                 maxLength={maxLength}
                 placeholder={placeholder}
+                defaultValue={editingUniversity?.[key] ?? ""}
                 aria-invalid={universityErrors[key] ? true : undefined}
                 aria-describedby={`org-university-${key}-error`}
               />
@@ -705,6 +832,32 @@ function OrganizationsList({
         >
           <ReviewQueue rows={universities.requests} canEdit={universities.canEdit} />
         </Modal>
+
+        <ConfirmDialog
+          open={removing !== null}
+          title={
+            removing?.length === 1
+              ? `Delete ${removing[0]?.name ?? ""}?`
+              : `Delete ${removing?.length ?? 0} campuses?`
+          }
+          confirmLabel="Delete"
+          icon="trash"
+          pending={universityBulk.busy}
+          onCancel={() => setRemoving(null)}
+          onConfirm={() => {
+            const rows = removing ?? [];
+            setRemoving(null);
+            void universityBulk.run(
+              rows,
+              (r) => removeUniversityAction({ id: r.id, version: r.version }),
+              "deleted",
+            );
+          }}
+        >
+          It leaves the public list and the campus choices. Members who chose it keep the name on
+          their profile and can choose again there. This cannot be reverted on the admin log, but
+          you can add the campus again.
+        </ConfirmDialog>
 
         <ToastBanner message={toast.message} />
       </div>

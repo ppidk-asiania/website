@@ -32,6 +32,7 @@ const valid = {
   title: "Simposium 2026",
   type: "seminar",
   startsAt: "2026-11-20T02:00:00.000Z",
+  endsAt: "2026-11-20T05:00:00.000Z",
   timezone: "Asia/Tokyo",
   registrationClosesAt: "2026-11-19T15:00:00.000Z",
   location: "Tokyo",
@@ -64,6 +65,13 @@ describe("event form (EVENT DASHBOARD)", () => {
     });
     expect(late.success).toBe(false);
     expect(late.error?.issues[0]?.path).toEqual(["registrationClosesAt"]);
+  });
+
+  it("needs an end after the start", () => {
+    for (const endsAt of [null, undefined, "", valid.startsAt, "2026-11-20T01:00:00.000Z"]) {
+      const result = EventInputSchema.safeParse({ ...valid, endsAt });
+      expect(result.error?.issues[0]?.path, String(endsAt)).toEqual(["endsAt"]);
+    }
   });
 
   it("refuses unknown types, time zones, bad links, slugs and schedule times", () => {

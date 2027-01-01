@@ -39,6 +39,7 @@ import {
   SortMenu,
 } from "@/components/ui/list-controls";
 import { ToastBanner, useToastMessage } from "@/components/ui/toast";
+import { useUnsavedGuard } from "@/components/ui/unsaved-guard";
 import { EVENT_TYPE_LABELS, label } from "@/labels";
 import { moveItem } from "./list-model";
 import {
@@ -115,6 +116,7 @@ interface EventForm {
   title: string;
   type: EventType;
   start: string;
+  end: string;
   deadline: string;
   timezone: string;
   location: string;
@@ -133,6 +135,7 @@ const EMPTY_FORM: EventForm = {
   title: "",
   type: EVENT_TYPES[0],
   start: "",
+  end: "",
   deadline: "",
   timezone: "UTC",
   location: "",
@@ -177,6 +180,7 @@ function formFrom(ev: EventItem): EventForm {
     title: ev.title,
     type: ev.type,
     start: utcToWallTime(new Date(ev.startsAt), ev.timezone),
+    end: ev.endsAt ? utcToWallTime(new Date(ev.endsAt), ev.timezone) : "",
     deadline: ev.registrationClosesAt
       ? utcToWallTime(new Date(ev.registrationClosesAt), ev.timezone)
       : "",
@@ -226,6 +230,7 @@ function EventsList({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [registration, setRegistration] = useState(registrationSetupOf());
   const [form, setForm] = useState<EventForm>(EMPTY_FORM);
+  const unsaved = useUnsavedGuard(view === "form", { form, registration, after });
   const bannerInputRef = useRef<HTMLInputElement>(null);
 
   const filtered = useMemo(() => {
@@ -368,6 +373,14 @@ function EventsList({
     toast.show(`Link for "${e.title}" copied`);
   };
 
+  const openPreview = (id: string | null) => {
+    if (!id) {
+      toast.show("Save the draft first, then preview it");
+      return;
+    }
+    window.open(`/events/${id}/preview`, "_blank", "noopener");
+  };
+
   const toForm = (mode: "create" | "edit", ev?: EventItem) => {
     setFormMode(mode);
     setEditingId(ev?.id ?? null);
@@ -394,6 +407,7 @@ function EventsList({
       title: form.title,
       type: form.type,
       startsAt: wallTimeToUtc(form.start, form.timezone)?.toISOString() ?? "",
+      endsAt: wallTimeToUtc(form.end, form.timezone)?.toISOString() ?? "",
       timezone: form.timezone,
       registrationClosesAt: wallTimeToUtc(form.deadline, form.timezone)?.toISOString() ?? null,
       location: form.location,
@@ -697,6 +711,9 @@ function EventsList({
                 </MenuItem>
               </>
             ) : null}
+            <MenuItem icon="eye" onClick={() => openPreview(r.id)}>
+              Preview
+            </MenuItem>
             <MenuItem icon="copy" onClick={() => copyLink(r)}>
               Copy<span className="admin-long"> Link</span>
             </MenuItem>
@@ -852,7 +869,7 @@ function EventsList({
 
             <div className="admin-field">
               <label className="admin-field__label" htmlFor="event-date">
-                Event Date &amp; Time *
+                Starts *
               </label>
               <input
                 id="event-date"
@@ -864,6 +881,23 @@ function EventsList({
                 {...errorProps("startsAt")}
               />
               {errorFor("startsAt")}
+            </div>
+
+            <div className="admin-field">
+              <label className="admin-field__label" htmlFor="event-end">
+                Ends *
+              </label>
+              <input
+                id="event-end"
+                required
+                className="admin-input admin-input--datetime"
+                type="datetime-local"
+                min={form.start}
+                value={form.end}
+                onChange={(e) => setForm({ ...form, end: e.target.value })}
+                {...errorProps("endsAt")}
+              />
+              {errorFor("endsAt")}
             </div>
 
             <div className="admin-field">
@@ -1324,10 +1358,18 @@ function EventsList({
           ) : null}
 
           <div className="admin-form-actions admin-form-grid__full">
-            <Button variant="outline" size="sm" icon="chevronLeft" onClick={() => setView("list")}>
+            <Button
+              variant="outline"
+              size="sm"
+              icon="chevronLeft"
+              onClick={() => unsaved.leave(() => setView("list"))}
+            >
               Back
             </Button>
             <div className="admin-form-actions__right">
+              <Button variant="outline" size="sm" icon="eye" onClick={() => openPreview(editingId)}>
+                Preview
+              </Button>
               <Button
                 type="submit"
                 formNoValidate
@@ -1370,6 +1412,7 @@ function EventsList({
           </div>
         </form>
 
+        {unsaved.dialog}
         <ToastBanner message={toast.message} />
       </div>
     );

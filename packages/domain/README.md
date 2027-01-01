@@ -4,7 +4,7 @@ Business rules and data shapes, free of any framework.
 
 ## Responsibilities
 
-- One module per area: `content`, `events`, `organizations`, `members`, `newsletter`, `forms`, `recruitment`, `documents`, `programs`, `finance`, `store`, `shared`
+- One module per area: `content`, `events`, `organizations`, `members`, `newsletter`, `forms`, `recruitment`, `documents`, `programs`, `finance`, `meetings`, `zoom`, `tasks`, `inventory`, `opportunities`, `gallery`, `links`, `messaging`, `ai`, `vitals`, `store`, `shared`
 - Pure rules (e.g. `isPubliclyVisible`, `isRegistrationOpen`, `orderTotal`)
 - Validation schemas (Zod) and repository _ports_ (interfaces) implemented in `@website/db`
 
@@ -22,6 +22,16 @@ Business rules and data shapes, free of any framework.
 | `@website/domain/documents`     | Letters: number patterns, desks, verification codes          |
 | `@website/domain/programs`      | OKR, work programmes, LPJ, period report card                |
 | `@website/domain/finance`       | Finance requests: categories, desks, required documents      |
+| `@website/domain/meetings`      | Meetings, attendance, minutes                                |
+| `@website/domain/zoom`          | Zoom bookings, sessions, recordings                          |
+| `@website/domain/tasks`         | My Tasks read model (no collection of its own)               |
+| `@website/domain/inventory`     | Items, loans, offers                                         |
+| `@website/domain/opportunities` | Jobs, internships, volunteer work, scholarships              |
+| `@website/domain/gallery`       | Photo albums                                                 |
+| `@website/domain/links`         | Short links, `Shortener` port                                |
+| `@website/domain/messaging`     | Message channels, message statuses                           |
+| `@website/domain/ai`            | AI features, models, usage                                   |
+| `@website/domain/vitals`        | Page speed measurements                                      |
 | `@website/domain/store`         | Orders, payment provider port (re-exports shared Money)      |
 | `@website/domain/shared`        | Entity metadata, clock, time zones, file checks, Money       |
 

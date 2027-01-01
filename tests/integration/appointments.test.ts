@@ -68,7 +68,7 @@ const principalOf = async (uid: string) =>
   (await createSqlUserStore(fake.db as unknown as Db).findPrincipalByUid(uid)) as Principal;
 const context = () =>
   Promise.resolve({
-    actorEmail: "x@example.org",
+    actorEmail: "x@ppiasiania.example",
     requestId: "req-123456",
     authTime: Date.now() / 1000,
   });
@@ -98,7 +98,7 @@ beforeEach(async () => {
   fake.docs.set("roles/treasurer", role(["periods.read"]));
   const user = (uid: string, roleIds: string[]) => ({
     uid,
-    email: `${uid}@example.org`,
+    email: `${uid}@ppiasiania.example`,
     name: uid,
     status: "active",
     version: 1,
@@ -193,12 +193,12 @@ describe("appointments → roles (B7)", () => {
 
   it("appointing writes the appointment and its period-bound roles in one go", async () => {
     expect(
-      await actions.appoint(...as("boss"))(appointInput("ana@example.org", "media", "head")),
+      await actions.appoint(...as("boss"))(appointInput("ana@ppiasiania.example", "media", "head")),
     ).toMatchObject({ error: "refused", issues: [expect.stringContaining("appointment roles")] });
     await actions.saveRoleMap(...as("boss"))({ map: SUGGESTED_APPOINTMENT_ROLES, version: null });
 
     const result = await actions.appoint(...as("boss"))(
-      appointInput("ana@example.org", "media", "head", "Direktur Media"),
+      appointInput("ana@ppiasiania.example", "media", "head", "Direktur Media"),
     );
     expect(result).toMatchObject({ ok: true });
     const id = result.ok ? result.data.id : "";
@@ -280,28 +280,42 @@ describe("appointments → roles (B7)", () => {
         error: "refused",
         issues: [expect.stringContaining(text)],
       });
-    await refused("boss", appointInput("boss@example.org", "media", "member"), "your own");
-    await refused("sec", appointInput("ana@example.org", "media", "head"), "permissions you hold");
-    await refused("boss", appointInput("sec@example.org", "media", "member"), "second sign-in");
-    await refused("boss", appointInput("ana@example.org", "old", "member"), "active period");
-    await refused("boss", appointInput("nobody@example.org", "media", "member"), "No account");
+    await refused("boss", appointInput("boss@ppiasiania.example", "media", "member"), "your own");
+    await refused(
+      "sec",
+      appointInput("ana@ppiasiania.example", "media", "head"),
+      "permissions you hold",
+    );
+    await refused(
+      "boss",
+      appointInput("sec@ppiasiania.example", "media", "member"),
+      "second sign-in",
+    );
+    await refused("boss", appointInput("ana@ppiasiania.example", "old", "member"), "active period");
+    await refused(
+      "boss",
+      appointInput("nobody@ppiasiania.example", "media", "member"),
+      "No account",
+    );
     expect(
-      await actions.appoint(...as("boss"))(appointInput("ana@example.org", "media", "member")),
+      await actions.appoint(...as("boss"))(
+        appointInput("ana@ppiasiania.example", "media", "member"),
+      ),
     ).toMatchObject({ ok: true });
-    await refused("boss", appointInput("ana@example.org", "media", "head"), "already");
+    await refused("boss", appointInput("ana@ppiasiania.example", "media", "head"), "already");
     fake.docs.delete("roles/director");
-    await refused("boss", appointInput("rio@example.org", "media", "head"), "director");
-    await refused("boss", appointInput("rio@example.org", "ghost-unit", "member"), "unit");
+    await refused("boss", appointInput("rio@ppiasiania.example", "media", "head"), "director");
+    await refused("boss", appointInput("rio@ppiasiania.example", "ghost-unit", "member"), "unit");
   });
 
   it("ending an appointment revokes exactly the roles it created and ends the sessions", async () => {
     await actions.saveRoleMap(...as("boss"))({ map: SUGGESTED_APPOINTMENT_ROLES, version: null });
     const head = await actions.appoint(...as("boss"))(
-      appointInput("ana@example.org", "media", "head"),
+      appointInput("ana@ppiasiania.example", "media", "head"),
     );
     fake.docs.set("orgUnits/pr", unit("pr", "bidang"));
     const koor = await actions.appoint(...as("boss"))(
-      appointInput("ana@example.org", "pr", "member"),
+      appointInput("ana@ppiasiania.example", "pr", "member"),
     );
     const headId = head.ok ? head.data.id : "";
     const ana = await createSqlAccountStore(fake.db as unknown as Db).get("ana");
@@ -362,7 +376,7 @@ describe("appointments → roles (B7)", () => {
 
   it("an appointment role cannot be removed by hand on the Users page", async () => {
     await actions.saveRoleMap(...as("boss"))({ map: SUGGESTED_APPOINTMENT_ROLES, version: null });
-    await actions.appoint(...as("boss"))(appointInput("ana@example.org", "media", "head"));
+    await actions.appoint(...as("boss"))(appointInput("ana@ppiasiania.example", "media", "head"));
     const accounts = createSqlAccountStore(fake.db as unknown as Db);
     const ana = await accounts.get("ana");
     const users = createAccountActions({
@@ -400,7 +414,7 @@ describe("officers: seats inside a unit (step 10.2, DEC-20)", () => {
     fake.docs.set("users/zed", {
       ...fake.docs.get("users/ana"),
       uid: "zed",
-      email: "zed@example.org",
+      email: "zed@ppiasiania.example",
     });
   });
   const appoint = (email: string, unitId: string, seat: string) =>
@@ -408,17 +422,19 @@ describe("officers: seats inside a unit (step 10.2, DEC-20)", () => {
 
   it("a unit holds the five seats; only one head", async () => {
     for (const [email, seat] of [
-      ["ana@example.org", "head"],
-      ["rio@example.org", "deputy_head"],
-      ["sec@example.org", "treasurer"],
+      ["ana@ppiasiania.example", "head"],
+      ["rio@ppiasiania.example", "deputy_head"],
+      ["sec@ppiasiania.example", "treasurer"],
     ] as const) {
       expect(await appoint(email, "media", seat)).toMatchObject({ ok: true });
     }
-    expect(await appoint("zed@example.org", "media", "head")).toMatchObject({
+    expect(await appoint("zed@ppiasiania.example", "media", "head")).toMatchObject({
       error: "refused",
       issues: [expect.stringContaining("one head")],
     });
-    expect(await appoint("zed@example.org", "media", "secretary")).toMatchObject({ ok: true });
+    expect(await appoint("zed@ppiasiania.example", "media", "secretary")).toMatchObject({
+      ok: true,
+    });
     expect((await appointments.listForPeriod("p2026")).map((a) => a.seat)).toEqual([
       "head",
       "deputy_head",
@@ -428,11 +444,11 @@ describe("officers: seats inside a unit (step 10.2, DEC-20)", () => {
   });
 
   it("a core unit has one seat: its head", async () => {
-    expect(await appoint("ana@example.org", "koor", "member")).toMatchObject({
+    expect(await appoint("ana@ppiasiania.example", "koor", "member")).toMatchObject({
       error: "refused",
       issues: [expect.stringContaining("one seat")],
     });
-    expect(await appoint("ana@example.org", "koor", "head")).toMatchObject({ ok: true });
+    expect(await appoint("ana@ppiasiania.example", "koor", "head")).toMatchObject({ ok: true });
   });
 
   it("the unit's role map (roles.edit) beats the default and applies to the next appointment", async () => {
@@ -444,12 +460,12 @@ describe("officers: seats inside a unit (step 10.2, DEC-20)", () => {
       error: "refused",
       issues: [expect.stringContaining("ghost")],
     });
-    await appoint("rio@example.org", "media", "member");
+    await appoint("rio@ppiasiania.example", "media", "member");
     expect(await save("boss")).toEqual({ ok: true, data: { version: 2 } });
     expect(await createSqlOrgUnitStore(fake.db as unknown as Db).get("media")).toMatchObject({
       roleMap,
     });
-    const result = await appoint("ana@example.org", "media", "member");
+    const result = await appoint("ana@ppiasiania.example", "media", "member");
     const live = (uid: string) =>
       assignmentsOf(uid)
         .filter((a) => a["source"] === "appointment" && a["revokedAt"] === null)
@@ -465,7 +481,7 @@ describe("officers: seats inside a unit (step 10.2, DEC-20)", () => {
   });
 
   it("activeSeats reads the unit's type and path; ended seats drop out", async () => {
-    const made = await appoint("ana@example.org", "media", "deputy_head");
+    const made = await appoint("ana@ppiasiania.example", "media", "deputy_head");
     expect(await appointments.activeSeats("ana")).toEqual([
       {
         orgUnitId: "media",

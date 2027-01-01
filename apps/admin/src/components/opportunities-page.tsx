@@ -31,6 +31,7 @@ import {
   SortMenu,
   useListTable,
 } from "@/components/ui/list-controls";
+import { FieldError } from "@/components/ui/field-error";
 import { Modal } from "@/components/ui/modal";
 import { PhotoDrop } from "@/components/ui/photo-drop";
 import {
@@ -42,6 +43,7 @@ import {
 } from "@/components/ui/rich-text-box";
 import { Select } from "@/components/ui/select";
 import { ToastBanner, useToastMessage } from "@/components/ui/toast";
+import { useUnsavedGuard } from "@/components/ui/unsaved-guard";
 import { UploadBar } from "@website/ui";
 
 export const TYPE_LABELS: Record<OpportunityType, string> = {
@@ -67,6 +69,7 @@ export interface OpportunityRow {
   image: FeaturedImage | null;
   status: OpportunityStatus;
   chapterId: string | null;
+  countryName: string;
   owner: string;
   clicks: number;
   applicants: number;
@@ -132,16 +135,19 @@ const filterText = (r: OpportunityRow, key: SortKey): string =>
 export function OpportunitiesPage(props: {
   rows: OpportunityRow[];
   owners: { value: string; label: string }[];
+  countries: { value: string; label: string }[];
   /** The account form people fill in for mentorship; null when the viewer may not choose it. */
   mentorship: { formId: string; forms: { id: string; title: string }[] } | null;
 }) {
-  const { rows, owners, mentorship } = props;
+  const { rows, owners, countries, mentorship } = props;
   const router = useRouter();
   const toast = useToastMessage();
-  const upload = useImageUpload("thumbnail");
-  const inline = useImageUpload("thumbnail");
+  const upload = useImageUpload("opportunity");
+  const inline = useImageUpload("opportunity");
   const [editing, setEditing] = useState<OpportunityRow | "new" | null>(null);
   const [form, setForm] = useState<Form>(emptyForm(""));
+  const unsaved = useUnsavedGuard(editing !== null, form);
+  const close = () => unsaved.leave(() => setEditing(null));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -152,7 +158,8 @@ export function OpportunitiesPage(props: {
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return rows.filter(
-      (r) => !q || [r.title, r.organization, r.country].some((v) => v.toLowerCase().includes(q)),
+      (r) =>
+        !q || [r.title, r.organization, r.countryName].some((v) => v.toLowerCase().includes(q)),
     );
   }, [rows, query]);
   const table = useListTable(filtered, sortValue, undefined, filterText);
@@ -246,7 +253,7 @@ export function OpportunitiesPage(props: {
         <>
           <span className="admin-table__title">{row.title}</span>
           <span className="admin-table__sub">
-            {row.organization} · {row.country} · {row.owner}
+            {row.organization} · {row.countryName} · {row.owner}
           </span>
         </>
       ),
@@ -407,10 +414,10 @@ export function OpportunitiesPage(props: {
         asForm
         open={editing !== null}
         title={editing === "new" ? "Add Posting" : "Edit Posting"}
-        onClose={() => setEditing(null)}
+        onClose={close}
         footer={
           <div className="admin-modal__footer-row">
-            <Button variant="outline" icon="chevronLeft" onClick={() => setEditing(null)}>
+            <Button variant="outline" icon="chevronLeft" onClick={close}>
               Back
             </Button>
             <Button
@@ -470,13 +477,22 @@ export function OpportunitiesPage(props: {
             <label className="admin-field__label" htmlFor="opp-country">
               Country *
             </label>
-            <input
+            <Select
               id="opp-country"
-              className="admin-input"
               required
-              value={form.country}
+              value={countries.some((c) => c.value === form.country) ? form.country : ""}
               onChange={(e) => setForm({ ...form, country: e.target.value })}
-            />
+            >
+              <option value="" disabled>
+                Choose a country
+              </option>
+              {countries.map((c) => (
+                <option key={c.value} value={c.value}>
+                  {c.label}
+                </option>
+              ))}
+            </Select>
+            <FieldError id="opp-country-error" />
           </div>
           <div className="admin-field">
             <label className="admin-field__label" htmlFor="opp-city">
@@ -625,6 +641,7 @@ export function OpportunitiesPage(props: {
           </Select>
         </div>
       </Modal>
+      {unsaved.dialog}
       <ToastBanner message={toast.message} />
     </div>
   );

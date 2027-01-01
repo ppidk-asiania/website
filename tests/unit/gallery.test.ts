@@ -155,9 +155,9 @@ describe("Gallery page rows (server mapping)", () => {
       email: "nk@example.org",
       initials: "NK",
     });
-    expect(toAuthor("  Ana  ", "ana@example.org")).toEqual({
+    expect(toAuthor("  Ana  ", "ana@ppiasiania.example")).toEqual({
       name: "Ana",
-      email: "ana@example.org",
+      email: "ana@ppiasiania.example",
       initials: "A",
     });
     expect(toAuthor(null, "budi.santoso@example.org")).toEqual({

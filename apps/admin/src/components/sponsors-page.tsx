@@ -75,7 +75,7 @@ const filterText = (r: SponsorRow, key: SortKey): string =>
 export function SponsorsPage({ rows, canEdit }: { rows: SponsorRow[]; canEdit: boolean }) {
   const router = useRouter();
   const toast = useToastMessage();
-  const upload = useImageUpload("speaker");
+  const upload = useImageUpload("sponsor");
   const [editing, setEditing] = useState<SponsorRow | "new" | null>(null);
   const [form, setForm] = useState<Form>(emptyForm());
   const [busy, setBusy] = useState(false);

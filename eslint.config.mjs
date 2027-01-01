@@ -258,7 +258,6 @@ export default tseslint.config(
           "@website/permissions",
           "@website/audit",
           "@website/ui",
-          "@website/email",
         ],
         message:
           "The gateway must not import staff auth/session, admin authorization, admin audit or UI.",

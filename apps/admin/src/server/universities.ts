@@ -1,12 +1,13 @@
 import "server-only";
 import { z } from "zod";
+import type { Snapshot } from "@website/audit";
 import type { SqlUniversityStore } from "@website/db/sql";
 import { UniversityProposalSchema, type University } from "@website/domain/members";
 import { safeId, safeText } from "@website/security/validation";
-import { createGuardedAction } from "./guarded-action";
+import { createGuardedAction, type AuditBuilder } from "./guarded-action";
 
 export interface UniversityDeps {
-  readonly universities: Pick<SqlUniversityStore, "review" | "add">;
+  readonly universities: Pick<SqlUniversityStore, "review" | "add" | "update" | "remove">;
   readonly now: () => Date;
 }
 
@@ -22,7 +23,26 @@ const ReviewInput = z
   })
   .strict();
 
+const { name, city } = UniversityProposalSchema.shape;
+const EditInput = z.object({ id: safeId, version: z.number().int().min(1), name, city }).strict();
+const RemoveInput = EditInput.pick({ id: true, version: true });
+
 export function createUniversityActions(deps: UniversityDeps) {
+  const changed =
+    (audit: AuditBuilder, action: "UPDATE" | "DELETE") =>
+    (before: Snapshot, after: Snapshot, current: University, next: University) =>
+      audit({
+        module: "universities",
+        action,
+        resourceType: "university",
+        resourceId: next.id,
+        title: current.name,
+        before,
+        after,
+        versionBefore: current.version,
+        versionAfter: next.version,
+        revertible: false,
+      });
   const review = createGuardedAction({
     permission: "universities.edit",
     input: ReviewInput,
@@ -32,19 +52,7 @@ export function createUniversityActions(deps: UniversityDeps) {
         version,
         decision,
         principal.userId,
-        (before, after, current: University, next: University) =>
-          audit({
-            module: "universities",
-            action: "UPDATE",
-            resourceType: "university",
-            resourceId: next.id,
-            title: current.name,
-            before,
-            after,
-            versionBefore: current.version,
-            versionAfter: next.version,
-            revertible: false,
-          }),
+        changed(audit, "UPDATE"),
         deps.now(),
       );
       return { version: saved.version };
@@ -75,5 +83,33 @@ export function createUniversityActions(deps: UniversityDeps) {
       return { id: saved.id };
     },
   });
-  return { review, add };
+  const update = createGuardedAction({
+    permission: "universities.edit",
+    input: EditInput,
+    handler: async ({ id, version, ...fields }, _principal, audit) => {
+      const saved = await deps.universities.update(
+        id,
+        version,
+        fields,
+        changed(audit, "UPDATE"),
+        deps.now(),
+      );
+      return { version: saved.version };
+    },
+  });
+  const remove = createGuardedAction({
+    permission: "universities.edit",
+    input: RemoveInput,
+    handler: async ({ id, version }, principal, audit) => {
+      await deps.universities.remove(
+        id,
+        version,
+        principal.userId,
+        changed(audit, "DELETE"),
+        deps.now(),
+      );
+      return { id };
+    },
+  });
+  return { review, add, update, remove };
 }

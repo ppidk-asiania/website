@@ -85,7 +85,7 @@ async function AlbumList({ searchParams }: Pick<PageProps<"/gallery">, "searchPa
 
       <ListResults
         count={items.length}
-        empty={t.gallery.empty}
+        empty={albums.length === 0 ? t.gallery.empty : t.events.noMatch}
         page={page}
         pages={pages}
         hrefOf={(n) => albumsHref(query, n)}

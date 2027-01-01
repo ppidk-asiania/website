@@ -11,7 +11,7 @@ import { DICTIONARIES, LANG_COOKIE, languageFrom } from "@/i18n/dictionaries";
 import { publicNews } from "@/server/news";
 import { appliedStatuses, mentorshipLink, opportunitiesFor } from "@/server/opportunities";
 import { getSignedInUser } from "@/server/session";
-import { OpportunityList } from "./opportunity-list";
+import { OpportunityList, postingCountry } from "./opportunity-list";
 import { pageMetadata } from "@/i18n/localized";
 
 export const generateMetadata = () => pageMetadata("opportunities");
@@ -21,14 +21,18 @@ const one = (value: string | string[] | undefined) => (Array.isArray(value) ? va
 
 export default async function OpportunitiesPage({ searchParams }: PageProps<"/opportunities">) {
   const params = await searchParams;
-  const t = DICTIONARIES[languageFrom((await cookies()).get(LANG_COOKIE)?.value)];
+  const language = languageFrom((await cookies()).get(LANG_COOKIE)?.value);
+  const t = DICTIONARIES[language];
   const [board, user, mentorship] = await Promise.all([
     opportunitiesFor("board"),
     getSignedInUser(),
     mentorshipLink(),
   ]);
   const applied = user ? await appliedStatuses(user.uid) : new Map<string, string>();
-  const countries = [...new Set(board.map((o) => o.country))].sort();
+  const nameOf = (code: string) => postingCountry(code, t.opportunities, language);
+  const countries = [...new Set(board.map((o) => o.country))].sort((a, b) =>
+    nameOf(a).localeCompare(nameOf(b), language),
+  );
   const type = OPPORTUNITY_TYPES.find((v): v is OpportunityType => v === one(params["type"]));
   const country = countries.find((c) => c === one(params["country"]));
   const items = filterBoard(board, { type: type ?? null, country: country ?? null });
@@ -54,6 +58,7 @@ export default async function OpportunitiesPage({ searchParams }: PageProps<"/op
           value={country ?? ""}
           all={labels.allCountries}
           options={countries}
+          labelOf={nameOf}
         />
       </FilterBar>
       {mentorship ? (
@@ -66,7 +71,8 @@ export default async function OpportunitiesPage({ searchParams }: PageProps<"/op
       <OpportunityList
         items={items}
         labels={labels}
-        empty={labels.empty}
+        language={language}
+        empty={board.length === 0 ? labels.empty : t.events.noMatch}
         signedIn={user !== null}
         applied={applied}
       />

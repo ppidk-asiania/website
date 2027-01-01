@@ -2,7 +2,7 @@ import { z } from "zod";
 import { safeId, safeText } from "@website/security/validation";
 import { FeaturedImageSchema, type FeaturedImage } from "../content";
 import { LinkSchema } from "../organizations/documents";
-import { RuleViolationError, type EntityMeta } from "../shared";
+import { COUNTRY_CODES, RuleViolationError, type EntityMeta } from "../shared";
 
 /** The opportunities board (N6.1, DEC-30): jobs, internships, volunteer work and scholarships. */
 export const OPPORTUNITY_TYPES = [
@@ -37,11 +37,14 @@ export interface Opportunity extends EntityMeta {
   readonly postedBy: string;
 }
 
+/** The `country` of a posting that is online or open to any country. */
+export const ANYWHERE = "ANY";
+
 export const OpportunityInputSchema = z
   .object({
     title: safeText(160).pipe(z.string().min(3, "Enter a title.")),
     organization: safeText(120).pipe(z.string().min(2, "Enter the organisation.")),
-    country: safeText(80).pipe(z.string().min(2, "Enter the country.")),
+    country: z.enum([ANYWHERE, ...COUNTRY_CODES], { error: "Choose a country." }),
     city: safeText(80, { allowEmpty: true }),
     type: z.enum(OPPORTUNITY_TYPES, { error: "Choose a type." }),
     description: z.string().max(50_000),

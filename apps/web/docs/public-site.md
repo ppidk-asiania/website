@@ -3,11 +3,11 @@
 ## What it does
 
 Every public page has the same dark header and footer (Figma design). Header: logo (links home),
-About Us, Events, Gallery, News, the Store link (only when `STORE_URL` is set) and a **More** dropdown (Map, Universities, Opportunities, Sponsors, Support Us, Inventory). With a mouse, More also opens on hover once the pointer has stopped on it (sampled every 50 ms, last 5 samples within 12 px of travel; `site-nav.tsx`) and closes 50 ms after the pointer leaves the button and panel; touch keeps tap. The panel is dark (black, `--color-on-panel` text), like the burger sheet. As soon as those do not fit next to the logo and account chip (measured, not a fixed breakpoint) they become one burger menu with every link, store first; the current section is bold (`aria-current="page"`). The header is sticky: it hides on scroll down and returns on scroll up (`header-scroll.tsx`); on wide screens, once the page is scrolled, it floats as a rounded, blurred bar, and the burger menu opens as a full-width sheet under it (page scroll locked while open); on Home and About it floats over the universe and is transparent until the page scrolls. Footer:
+About Us, Events, Gallery, News, the Store link (only when `STORE_URL` is set) and a **More** dropdown (Map, Universities, Opportunities, Sponsors, Support Us, Inventory). With a mouse, More also opens on hover once the pointer has stopped on it (sampled every 50 ms, last 5 samples within 12 px of travel; `site-nav.tsx`) and closes 50 ms after the pointer leaves the button and panel; touch keeps tap. The panel is dark (black, `--color-on-panel` text), like the burger sheet. Until `site-nav.tsx` has measured the links on a page load (`data-unmeasured`), `globals.css` picks the row or the burger by screen size (58rem), so the header does not change shape in view. As soon as those do not fit next to the logo and account chip (measured, not a fixed breakpoint) they become one burger menu with every link, store first; the current section is bold (`aria-current="page"`). The header is sticky: it hides on scroll down and returns on scroll up (`header-scroll.tsx`); on wide screens, once the page is scrolled, it floats as a rounded, blurred bar (on phones the bar is translucent black without the blur, which would re-blur the moving page under it on every scroll frame), and the burger menu opens as a full-width sheet under it (page scroll locked while open); on Home and About it floats over the universe and is transparent until the page scrolls. Footer:
 logo, address and social icons (new tab; PPIDK Asiania's own accounts, `PPIDK_SOCIALS` in `social-links.tsx`); Explore (Home … Map, Universities, Documents); Our
 Community (the first five active chapters that have a website in the PPI Country database, linking to that website in a new tab; loaded at request time); Services (Store = `STORE_URL`, Sponsors, Donate,
 Inventory, Opportunities); copyright year, Terms of Use, Privacy Policy. The four blocks sit in one row from 64rem; below that the logo block takes a full row and the three link lists sit two to a row. On phones (up to 48rem) the footer type is `--text-sm`, the same for links, headings and the bottom row. All labels come from the dictionaries, so they follow the page
-language. The header has no language switch; on the right it streams a **Get Started** chip (links to `/login`) for
+language. The header's **ID / EN** switch (`language-switch.tsx`; beside the account on every screen size; next to the Get Started chip, screens up to 27rem wide show only the logo's shield) sets the `lang` cookie for a year, reloads the page and sets `<html lang>`. The pages without a header have it too: top right on the sign-in pages (`AuthCard`), and beside "Sign in" on the first step of Get Started. On the right the header streams a **Get Started** chip (links to `/login`) for
 signed-out visitors, or the signed-in member's account menu (Dashboard — only for people who can open the admin app, linking to `ADMIN_URL` —
 Profile, Account, Log out). The
 sign-in, sign-up and password-reset pages are the exception: one centred column, no box (`AuthCard` in
@@ -30,22 +30,22 @@ held makes the scene a containing block and drops `position: fixed` dropdown pan
 key `ppidk.signup-draft`, `src/lib/signup-draft.ts`: 7 days, "Start over" clears it, nothing goes to the server). The stepper's brand fill is a `::after` layer over each segment's track: the current segment fills from the left going forward; going back, the segment just left (`data-leaving`) empties right to left first, then the previous one fills from the right (`data-dir` on `.story-progress`). Every block of a scene (the direct children of `.story-form` and the Finish title) slides in 180 ms after the one before, 35 ms apart (the scene itself does not animate, so nothing slides twice). Finish → sign-up happens on black: the Finish screen fades out and shrinks a little in its last 500 ms (`.story:has(.story-finish)`, timed to `FINISH_MS` = 2400 in `story.tsx`; keep the two in step), then the sign-up's globe fades in (1.2 s) and its card rises 300 ms later; reduced motion makes it a plain cut. The Finish and Join scenes sit in the vertical middle of the free height (`.story-stage[data-center]`). The last scene is the sign-in page itself: `story.tsx` renders `.auth-page` with `AuthArt` (the globe and its
 sky) and the sign-in card (`.story-join` on an `.auth-card`, with the logo, and "Have an account? Sign in" under it as on
 /signup), with no top bar or steps (`.story-page:has(> .auth-page)` drops the page padding); the Privacy
-Policy tick (stored in the draft as `accepted`) sits under "Continue with email" (the `children` of `SignUpForm`), and the sign-up buttons stay locked (`locked`) until it is ticked. After the first sign-in `auth-form.tsx` sends a visitor
-with a draft to `/settings/profile`; `ProfileForm` loads the draft once (only when the member has no profile yet), saves it with the consent and
+Policy tick (stored in the draft as `accepted`) sits under "Continue with email" (the `children` of `SignUpForm`), and the sign-up buttons stay locked (`locked`) until it is ticked. After a sign-in without a page to return to (`next`), `auth-form.tsx` opens `/settings/start`, which sends a person without a complete profile (new, or the Privacy Policy changed) to `/settings/profile` and everyone else to `/settings/account` (`src/server/after-sign-in.ts`); the link of the e-mail confirmation page goes there too. On the profile page `ProfileForm` loads the draft once (only when the member has no profile yet), saves it with the consent and
 clears it. A member whose e-mail is not verified yet sees the verify step first; the draft waits. The country/province/city
 actions are public for this (static data, no personal data). Visitors
-read the site in English unless the `lang` cookie says `id` (kept for a year); `<html lang>` is `en`. Home
+read the site in English unless the `lang` cookie says `id` (kept for a year); `<html lang>` is `en` until the header's script sets the visitor's language. Home
 keeps the purpose statement, the newsletter sign-up and the Google data notice (Google's OAuth
 review fetches "/" as a guest) around the design sections; About, Terms and Privacy are
 static pages. Home also lists the 6 latest news as a sideways row of tall photo cards on the dark universe (hidden while there is no news). Like Our Past Events its heading row has a "View News" button (to `/news`) beside the arrows, and its cards show the category tag, title, date and "Read more"; only the look differs (black band, tall cards).
 
 **Our Past Events** (Home, `PastEvents` in `src/app/page.tsx`): a light band with a left-aligned heading, a
-"View Events" button (to `/events`) and arrows on the right, and a row of wide photo cards (event banner,
+"View Events" button (to `/events`) and arrows on the right (on phones, here and in Latest News, the button sits under the
+heading), and a row of wide photo cards (event banner,
 type tag, title and date bottom-left, "Read more" bottom-right) that runs on to the screen edge to show there is
 more. The arrows (`src/components/card-rail.tsx`) move it one card at a time (the cards are 63rem wide at
 most, 85% of the row on small screens). The events are the published ones that have ended and were not
 cancelled, newest first, at most 9 (`pastEvents` in `src/lib/event-query.ts`); the date is a range for
-multi-day events ("Apr 20 - 27") and weekday + time for one-day ones (`formatEventCardDate` in
+multi-day events ("Apr 20 - 27", Indonesian "20 - 27 Apr") and weekday + time for one-day ones (`formatEventCardDate` in
 `src/lib/event-time.ts`). The whole card links to `/events/[slug]`. Only real events are shown: until one has
 ended the row lists the coming ones (soonest first) under "Upcoming Events" (`homeEvents`), and with no
 event at all the section is left out. Tests: `tests/unit/web-events.test.ts`.
@@ -105,7 +105,7 @@ filtered like `/events`: the event-type chips, the period, a search and "PPI Neg
 (`?ppi=<chapter id>`, the active chapters). The PPI is read from the album's event at request time
 (`chapterOf` in `pageOfAlbums`), so an album follows its event when the admin changes the event's PPI;
 an album whose event is not public matches no PPI;
-`/gallery/[slug]` shows the featured images and **See all
+`/gallery/[slug]` shows the first paragraph of the event's description, the featured images and **See all
 photos** (external album, new tab, `rel="noopener noreferrer"`). Rules:
 `packages/domain/docs/gallery.md`.
 
@@ -175,8 +175,8 @@ show "Uploading… n%" (`useUpload` in `src/lib/use-upload.ts` + `UploadBar` fro
 confirmations use `ConfirmDialog` (`src/components/site-dialog.tsx`), never `window.confirm`.
 See [docs/shared-features.md](../../../docs/shared-features.md).
 
-**Map**: `/map` has the black news page frame, the title "Map PPI Negara Kawasan
-Asia Oseania" with the shared tagline, then a two-column block. Left: an
+**Map**: `/map` has the black news page frame, the title "Map of PPI Associations in Asia and
+Oceania" with the shared tagline, then a two-column block. Left: an
 **interactive SVG map** (`CountryMap` from `@website/ui`, wrapped by `app/map/chapter-map.tsx`) of the countries of
 UN Asia (without Western Asia) and Oceania only — one `<path>` per country, from
 `packages/ui/src/map-countries.ts` (Natural Earth, public domain, Mercator: 1:50m simplified to
@@ -203,7 +203,7 @@ list. All data is the admin chapters list (active chapters only,
 of a row is automatic from the chapter's country (`chapterRegion`,
 `packages/domain/docs/organization.md`; unknown countries go under Others). Below 64rem the map column shrinks; below 56rem the boxes stack. The old
 static images in `public/map/` (`asia-oseania-design.*`, `asia-oceania.svg`,
-`side-list.svg`) are no longer used.
+`side-list.svg`) were removed.
 
 **Chapter card** (`app/map/chapter-details.tsx`, the map page's information
 panel). The separate chapter page `/map/[slug]` was removed (user: "the ppi data should
@@ -298,7 +298,7 @@ the first colon into the initial, the slogan in `<strong>` (its first letter in 
 `scroll-motion.tsx` pins it where the whole chart fits the screen (80rem wide and up, section no taller than the window): the camera pulls back from the top while the lines are drawn level by level and the directorates fan out last;
 smaller screens slide each unit in); Texts are the static dictionary ones (`about.*`, id + en). The old
 banner (`/about/banner.svg`, deleted with the placeholders) is no longer referenced.
-**About hero and the News look on the list pages**: Events, Gallery, News, Universities, Opportunities, Sponsors, Donate ("Support Us"), Inventory and Documents open with the same hero as About (`PageHero` in `components/page-hero.tsx`: the `.site-about__hero` markup and CSS, pinned title and pointer parallax via `PageHeroMotion`; the cue text is `about.scrollCue`). It holds the page's only h1 (the title the page had before), and the pages have no sub heading under it. The hero fades into the page's black with an eased, oklab gradient (`.site-about__story::after`: 16rem on these pages, 12rem on About, which fades into the black footer). Every one of these pages is a `ListPage` (`components/list-filters.tsx`: `main.site-lists.site-lists--news.site-lists--dark`, the hero and one inner column): black page, filter bar with no card (`.site-lists__bar`: dropdowns and category chips sit directly on the black page; no divider line, "Category:" label or result count; it is a `next/form` and the chips are `next/link`, both with `scroll={false}`, so applying a filter swaps the list in place without a reload or a scroll jump), borderless cards (`.site-cards`). `.site-lists--dark` turns the shared colour tokens dark inside, so plain text, links, forms and tables need no extra style, and turns them light again inside the filter bar. Events, Gallery, News, Universities and Opportunities build their filters from the same file (`FilterBar`, `FilterChoice`, `FilterSearch`, `FilterInput`; Events and Gallery share `eventCategoryPills`; Events, Gallery and News list their results with `ListResults`), so a page only supplies its options and data, Opportunities, Inventory and Documents (`/documents`, title "Documents" / "Dokumen", one card per document series) list their items as cards; Sponsors and Donate keep their own structure (partner logos sit on white tiles). About keeps its own copy of the hero markup inside the story.
+**About hero and the News look on the list pages**: Events, Gallery, News, Universities, Opportunities, Sponsors, Donate ("Support Us"), Inventory and Documents open with the same hero as About (`PageHero` in `components/page-hero.tsx`: the `.site-about__hero` markup and CSS, pinned title and pointer parallax via `PageHeroMotion`; the cue text is `about.scrollCue`). It holds the page's only h1 (the title the page had before), and the pages have no sub heading under it. The hero fades into the page's black with an eased, oklab gradient (`.site-about__story::after`: 16rem on these pages, 12rem on About, which fades into the black footer). On phones (up to 48rem) the hero is half a screen high, its fade 8rem, and it is not pinned (`pageHero` in `scroll-motion.tsx`), so the filters are close to the first screen; filter fields use 16px text there, because iPhones zoom in on smaller ones. Every one of these pages is a `ListPage` (`components/list-filters.tsx`: `main.site-lists.site-lists--news.site-lists--dark`, the hero and one inner column): black page, filter bar with no card (`.site-lists__bar`, one field per row up to 40rem wide: dropdowns and category chips sit directly on the black page; no divider line, "Category:" label or result count; it is a `next/form` and the chips are `next/link`, both with `scroll={false}`, so applying a filter swaps the list in place without a reload or a scroll jump), borderless cards (`.site-cards`). `.site-lists--dark` turns the shared colour tokens dark inside, so plain text, links, forms and tables need no extra style, and turns them light again inside the filter bar. Events, Gallery, News, Universities and Opportunities build their filters from the same file (`FilterBar`, `FilterChoice`, `FilterSearch`, `FilterInput`; Events and Gallery share `eventCategoryPills`; Events, Gallery and News list their results with `ListResults`), so a page only supplies its options and data, Opportunities, Inventory and Documents (`/documents`, title "Documents" / "Dokumen", one card per document series) list their items as cards; Sponsors and Donate keep their own structure (partner logos sit on white tiles). About keeps its own copy of the hero markup inside the story.
 
 **Content area while a page loads**: the root layout wraps `{children}` in `<Suspense fallback={<main aria-busy="true" />}>`, so the shell always has a content area, and `body > main` has `min-height: calc(100dvh - var(--footer-height))` (`--footer-height` is measured by `FooterHeight`, in the footer), so the footer stays at the bottom of the screen instead of jumping up when the content streams in. Pages keep their own Suspense/skeletons for lists; Universities has its Suspense inside `main` (it used to wrap the whole page, so nothing showed until it loaded). **Universities** lists 25 universities per page (`lib/university-query.ts`, `SitePager`; a country that straddles a page break shows on both pages with its full count; filters keep their query in the page links).
 
@@ -325,6 +325,16 @@ interactive Asia–Oceania dot map (`ChapterMap`) still exists for them. Rules:
 - News: cached reads `src/server/news.ts` (`publicNews`, `publicNewsBySlug`), list query
   `src/lib/news-query.ts`, cards `src/components/news-cards.tsx`; rules in
   `packages/domain/docs/content.md`.
+- Search engines: `/sitemap.xml` (`src/app/sitemap.ts`, list in `src/server/sitemap.ts`) holds the public pages and every
+  published event, article, album and recruitment, built at request time from the cached reads with `WEB_URL` as the
+  address; a new public page is added to `PAGES` there. Pages behind an account, a code or a token stay out. `/robots.txt`
+  (`src/app/robots.ts`) allows everything and names the sitemap; on the live site Cloudflare adds its own rules for
+  AI crawlers above it.
+- Link previews (WhatsApp, LINE, Facebook, X): `shareCard` in `src/lib/share.ts`, set in the root layout: the event banner,
+  article image or album cover, else `public/share.png` (1200 × 630, the logo on the site's dark red). A page that
+  sets its own `openGraph` starts from `shareCard(image)`, because Next.js replaces the parent's as a whole.
+- One `h1` per page: article, newsletter and opportunity bodies go through `articleHtml` (`packages/security/src/html.ts`),
+  which moves their headings one level down when the body uses `h1`. The stored text does not change.
 - Page views: `src/components/page-view-tracker.tsx` (in the root layout; calls the server action
   `src/app/page-view-action.ts` on every path change), `src/server/page-views.ts` (`pageViewHit`:
   path check, bot filter, device, external referrer host, visitor = HMAC of UTC day + IP + user
@@ -334,7 +344,7 @@ interactive Asia–Oceania dot map (`ChapterMap`) still exists for them. Rules:
 - Tests: `tests/unit/web-news.test.ts`,
   `tests/unit/web-events.test.ts`, `tests/integration/web-registration.test.ts`,
   `tests/integration/event-registration.test.ts`, `tests/security/captcha.test.ts`,
-  `tests/integration/news.test.ts` (public reader), `tests/e2e/web.spec.ts`.
+  `tests/integration/news.test.ts` (public reader), `tests/security/sitemap.test.ts`, `tests/e2e/web.spec.ts`.
 
 ## How to use it
 
@@ -353,9 +363,10 @@ completeness test fail until both exist.
   Google's OAuth review see); the cookie's language streams in at request time. Nothing personal
   is read in these components.
 - `/` never redirects and always contains the purpose statement and the Google data notice.
-- Content from the database (news, events) is shown in the language it was written in.
+- Content from the database (news, events) is shown in the language it was written in; its dates and times follow the page
+  language (`locale` in the dictionaries, `src/lib/event-time.ts`).
 - Names: public channels use `PUBLIC_NAME` (`@website/domain/shared`): "PPI Dunia Kawasan Asia dan Oseania", short "PPIDK Asiania". E-mails, WhatsApp bot, passkey and calendar feed use `PUBLIC_NAME.short`; letters, finance reports and PDF metadata keep the old name on purpose (official documents).
-- Page title and description follow the visitor's language: `meta` in the dictionaries (one entry per page, the layout uses `meta.home`), read by `generateMetadata` through `pageMetadata("<page>")` (`i18n/localized.tsx`). Visitors and bots without the `lang` cookie get the default language (English). A new indexable page needs its own `meta` entry in both languages; private pages stay `noindex`.
+- Page title and description follow the visitor's language: `meta` in the dictionaries (one entry per page, the layout uses `meta.home`), read by `generateMetadata` through `pageMetadata("<page>")` (`i18n/localized.tsx`). Visitors and bots without the `lang` cookie get the default language (English). A new indexable page needs its own `meta` entry in both languages; private pages stay `noindex` (`unlistedMetadata` for those opened from a link or a code: attendance, certificates, letter archive, document verification).
 - The sign-in pages (login, sign-up, forgot / reset password, confirm e-mail) are translated too: their words are `auth` in the dictionaries. Each page wraps `AuthCard` in `Localized` and passes `t.auth` as `text`; the client forms read it with `useAuthText()`. Errors are keys of `auth.errors` (`authErrorKey`, `schemaErrorKey` in `lib/auth-errors.ts`), never English sentences, and the tab titles come from `authMetadata()` (`noindex`). A new sign-in screen string goes into both languages of `auth`.
 - `Localized` has no fallback copy: the HTML holds one copy of the header, footer and page text in the visitor's language (checked on a production build: 1 header, 1 footer, 1 h1). Pages that already run at request time (Home's slider and welcome) use `currentDictionary()` directly.
 - `LEGAL_VERSION` is the "last updated" date of Terms and Privacy: change it with the text. Bumping it (= `PRIVACY_POLICY_VERSION`) makes every member agree again on the profile gate.
@@ -366,9 +377,15 @@ completeness test fail until both exist.
   `SOCIAL` (`site-frame.tsx`).
 - The copyright year comes from a cached component (`"use cache"`, `cacheLife("days")`): the
   prerendered shell may not read the clock directly.
-- News reads are cached for minutes (`cacheTag("news")`, `cacheLife("minutes")`): an admin change
-  or a scheduled article shows up within a few minutes (admin is a separate app and cannot
-  revalidate the web cache). The list holds the newest 300 visible articles.
+- Public reads are cached with a tag and `cacheLife("minutes")`. After an admin change the admin server
+  calls `POST /api/revalidate` with the changed tags (`WEB_CACHE_TAGS`,
+  `packages/security/src/web-refresh.ts`; signed with `SESSION_SECRET`, valid one minute), so the
+  next visitor gets fresh data. If that call is lost (`web_refresh_failed` in the admin log), or
+  another web process holds its own copy, old data is gone within 5 minutes (`cacheLife.minutes` in
+  `next.config.ts`). A scheduled article shows up the same way, within 5 minutes. A page a visitor
+  already has open changes when they reload it. A new cached read needs its tag in `WEB_CACHE_TAGS`
+  and in the admin action that changes it (`refreshPages`).
+- The news list (`cacheTag("news")`) holds the newest 300 visible articles.
 - Events are cached the same way (`cacheTag("events")`); the register action reads the event
   uncached and checks the deadline inside the registration transaction (capacity counter
   `eventCounters/{eventId}`).
@@ -417,9 +434,11 @@ Finance > Donations page. Code: `apps/web/src/server/donations.ts`, `donation-up
 ## Universities directory
 
 `/universities` (footer link) lists the approved campuses (`universities`, status `approved`) of
-every active chapter's country, grouped by country, each country linking to its card on the map
-(`/map?country=JP`). A country filter and a name/city search are plain GET parameters read on the
-server (the page stays small; no list of thousands of names is sent to the browser). Pending and
+every active chapter's country, one row per country with its number of campuses. A row opens its first 50 campuses, a link to
+its card on the map (`/map?country=JP`) and "Show more" (50 more each time); several countries can be open. What is open is
+in the URL (`?open=JP.100,AU`, `universitySections` in `src/lib/university-query.ts`), so the rows are plain links and no
+list of thousands of names is sent to the browser. A country filter and a name/city search are GET parameters read on the
+server too; they open every country that matches. Pending and
 rejected proposals are never listed and no member counts are shown (small groups). Cached for
 minutes (`cacheTag("universities")`). Code: `apps/web/src/server/universities-directory.ts`.
 
@@ -450,7 +469,7 @@ gets a sign-in link. A "Find a mentor" button links the account form chosen in t
 ## Configuration
 
 `NEXT_PUBLIC_RECAPTCHA_SITE_KEY`, `RECAPTCHA_SECRET_KEY`, `RECAPTCHA_MIN_SCORE` (captcha);
-`MESSAGING_MODE`, `MESSAGING_TEST_RECIPIENTS`, `RESEND_API_KEY`, `EMAIL_FROM_TRANSACTIONAL`
+`MESSAGING_MODE`, `MESSAGING_TEST_RECIPIENTS`, `GATEWAY_URL`, `GATEWAY_API_KEY`
 (confirmation e-mails, same meaning as in admin).
 
 ## Scroll effects (GSAP ScrollTrigger)
@@ -460,7 +479,10 @@ work whatever the devices are"). With `prefers-reduced-motion: reduce` it runs c
 there"; `gsap.matchMedia` passes `calm` and follows the setting live): no blur (hero title and profile letters only
 fade), no big zooms (the hero title and glow, the tally's 14x zero, the org chart's pull-back), no ripple on the mission
 rows, no tilt on the AD/ART document, no pointer lean or pan
-instead of flying at the camera. **About** (`AboutStory`, all set up in page order so each pin
+instead of flying at the camera. On phones (up to 48rem; `gsap.matchMedia` passes `phone`) every effect still plays, but
+without filters, which are redrawn on every scroll frame and made the motion lag there: the hero title and the profile
+letters do not blur (they still swell, rise and fade) and the mission rows slide in without the ripple; the tally's
+orbiting logos are layers of their own (`will-change: transform`), so moving them repaints nothing. **About** (`AboutStory`, all set up in page order so each pin
 measures the pins above it): the hero is pinned while the title swells and blurs away and the outline word
 slides (on a fine pointer every `[data-depth]` layer also leans with the mouse); headings
 (`.site-about__reveal`) rise in; the profile is pinned while its letters come out of a blur one after another (`blurLetters`: each letter from faded, 12 px blur and 10 px low to sharp, as in the "BlurReveal" component the user pasted; rebuilt with GSAP and played by the scroll instead of adding `motion`; `Letters` in `about/page.tsx` renders one span per letter inside an unbreakable span per word, hidden from screen readers, plus the whole text in `.story-sr`); VISI comes up the screen in two layers (the title starts a quarter of a screen higher and the text an eighth, both closing up as the section reaches the top, so they show early; off with reduced motion), then is pinned for 75% of a screen while its words light up one by one (`lightWords`; user: "make the vision appear faster"); the tally (`aboutTally`) is pinned as soon as it fills the screen (hidden until then, so no cut edge slides in), four screens of scroll: the number opens as a zero scaled 14x, so large it fills the screen, and shrinks to size; it counts up; then
@@ -506,7 +528,7 @@ is off screen; glass blur is applied from 48rem up only.
 `src/components/globe.tsx` draws a dotted 3D globe of Asia-Oceania on a `<canvas class="globe">`
 inside a framed stage, after the scroll-story sites it was modelled on (one 3D scene, very large
 light type, a list that lights up as you scroll). Land dots come from the country outlines in
-`@website/ui/map-countries` (loaded on demand, rasterised once into small masks, 160k points on the sphere, about the same number over the ocean as before,
+`@website/ui/map-countries` (loaded on demand, rasterised once into small masks, 160k points on the sphere (60k on phones, up to 48rem, where the globe is about 0.6× as wide: the same dot spacing, a third of the drawing per frame), about the same number over the ocean as before,
 a black body with a lightly feathered edge and a soft two-layer white halo (4× and 2.5× the radius) around its rim, no other fill): Indonesia is
 gold, PPI countries white, other land rose. Gold arcs fly from Jakarta to every country of the
 active chapters: Home passes `activeChapters()` (the map page's list) to `<Globe codes>`, and
@@ -527,7 +549,7 @@ region, so a new PPI appears on the globe by itself. The mouse can drag the glob
   (about 3,000 points a frame; glows are pre-drawn sprites). A CSS shooting star (`.auth-art::before`) crosses every 14 s.
 
 - **Home** (`.home-flight`): the stage is sticky and the section is three quarters of a screen
-  per step of `STEPS` (`--flight-steps`): the hero, then each region that has a chapter (South East,
+  (40% on phones) per step of `STEPS` (`--flight-steps`): the hero, then each region that has a chapter (South East,
   East, South and Central Asia, Oceania, then "Others" for any other country) followed by each of its countries, then all of them. One
   large region title (Lora regular, as the About section titles; user: "make the region tittle font change to lora") shows at a time (`is-active`, labels `t.map.regions`), left-aligned at the same inset as
   the cards (`--card-x` / `--card-y` on the stage); it leaves when the region's country cards arrive. On each country step the camera closes on it and its two cards glide up over

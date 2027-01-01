@@ -1,9 +1,11 @@
 import type { Database, Query } from "./store";
 import type { Snapshot } from "@website/audit";
 import type { FeaturedImage } from "@website/domain/content";
-import type { EventType } from "@website/domain/events";
+import { isLive, type EventType } from "@website/domain/events";
 import { toPublicAlbum, type Album, type PublicAlbum } from "@website/domain/gallery";
 import { safeId } from "@website/security/validation";
+import { getDocumentsByIds } from "./batch";
+import { toEvent } from "./events";
 import { createSluggedStore, toDate } from "./slugged";
 
 export type AlbumFields = Omit<Album, "id" | "version" | "createdAt" | "updatedAt">;
@@ -56,15 +58,40 @@ const galleries = (db: Database) =>
     fixed: () => ({}),
   });
 
+/** The albums with their event as it is now; an event that is not online keeps the details saved with the album. */
+async function withCurrentEvents(db: Database, albums: readonly Album[]): Promise<Album[]> {
+  const events = await getDocumentsByIds<Record<string, unknown>>(
+    db,
+    "events",
+    albums.map((a) => a.eventId),
+  );
+  const now = new Date();
+  return albums.map((album) => {
+    const data = events.get(album.eventId);
+    const event = data ? toEvent(album.eventId, data) : null;
+    if (!event || !isLive(event, now)) return album;
+    return {
+      ...album,
+      eventTitle: event.title,
+      eventType: event.type,
+      eventStartsAt: event.startsAt,
+      eventTimezone: event.timezone,
+      eventLocation: event.location,
+      eventDescription: event.description,
+    };
+  });
+}
+
 export function createSqlGalleryStore(db: Database) {
   const store = galleries(db);
 
   return {
     async listForAdmin(limit = 500): Promise<Album[]> {
       const snapshot = await store.docs.orderBy("updatedAt", "desc").limit(limit).get();
-      return snapshot.docs
+      const albums = snapshot.docs
         .map((doc) => store.read(doc.id, doc.data()))
         .filter((a) => a.deletedAt === null);
+      return withCurrentEvents(db, albums);
     },
     get: store.get,
     write: store.write,
@@ -90,11 +117,12 @@ export type SqlGalleryStore = ReturnType<typeof createSqlGalleryStore>;
 
 export function createSqlGalleryReader(db: Database) {
   const store = galleries(db);
-  const published = async (query: Query) =>
-    (await query.get()).docs
+  const published = async (query: Query) => {
+    const albums = (await query.get()).docs
       .map((doc) => store.read(doc.id, doc.data()))
-      .filter((a) => a.deletedAt === null)
-      .map(toPublicAlbum);
+      .filter((a) => a.deletedAt === null);
+    return (await withCurrentEvents(db, albums)).map(toPublicAlbum);
+  };
 
   return {
     listPublished: (limit = 300): Promise<PublicAlbum[]> =>
@@ -104,7 +132,8 @@ export function createSqlGalleryReader(db: Database) {
 
     async findPublishedBySlug(slug: string): Promise<PublicAlbum | null> {
       const album = await store.findBySlugKey(slug);
-      return album?.published ? toPublicAlbum(album) : null;
+      const found = await withCurrentEvents(db, album?.published ? [album] : []);
+      return found.map(toPublicAlbum)[0] ?? null;
     },
 
     async findPublishedByEvent(eventId: string): Promise<PublicAlbum | null> {

@@ -12,7 +12,7 @@ const setup = () => {
 };
 const first = new Date("2026-10-16T01:00:00Z");
 const later = new Date("2026-10-17T09:30:00Z");
-const ana = { uid: "uid-ana", email: "ana@example.org", name: "Ana" };
+const ana = { uid: "uid-ana", email: "ana@ppiasiania.example", name: "Ana" };
 
 describe("first sign-in record (users/{uid})", () => {
   it("creates the record once with the default role; later sign-ins only update lastSignInAt", async () => {
@@ -20,7 +20,7 @@ describe("first sign-in record (users/{uid})", () => {
     await users.recordSignIn(ana, first);
     const created = docs.get("users/uid-ana");
     expect(created).toMatchObject({
-      email: "ana@example.org",
+      email: "ana@ppiasiania.example",
       name: "Ana",
       status: "active",
       roleAssignments: DEFAULT_ROLE_ASSIGNMENTS,
@@ -152,11 +152,11 @@ describe("principal from the database (admin user directory)", () => {
 describe("accounts by uid (one batched read)", () => {
   it("returns the found accounts by uid, skips missing and invalid ids, reads once", async () => {
     const { db, docs, getAll } = setup();
-    docs.set("users/uid-ana", { uid: "uid-ana", email: "ana@example.org", name: "Ana" });
+    docs.set("users/uid-ana", { uid: "uid-ana", email: "ana@ppiasiania.example", name: "Ana" });
     const accounts = createSqlAccountStore(db as unknown as Db);
     const many = await accounts.getMany(["uid-ana", "uid-missing", "../x", "uid-ana"]);
     expect([...many.keys()]).toEqual(["uid-ana"]);
-    expect(many.get("uid-ana")).toMatchObject({ name: "Ana", email: "ana@example.org" });
+    expect(many.get("uid-ana")).toMatchObject({ name: "Ana", email: "ana@ppiasiania.example" });
     expect(getAll).toHaveBeenCalledTimes(1);
     expect((await accounts.getMany([])).size).toBe(0);
   });

@@ -1,12 +1,12 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { getAuditContext, getPrincipal } from "@/server/context";
+import { refreshPages } from "@/server/refresh";
 import { inventoryActions, inventoryFlowActions, loanActions } from "@/server/wiring";
 
 const done = <T extends { ok: boolean }>(result: T): T => {
   if (result.ok) {
-    revalidatePath("/inventory");
+    refreshPages("/inventory", ["inventory"]);
   }
   return result;
 };
@@ -28,7 +28,7 @@ export async function deleteItemAction(input: unknown) {
 }
 
 const loanDone = <T extends { ok: boolean }>(result: T): T => {
-  if (result.ok) revalidatePath("/inventory");
+  if (result.ok) refreshPages("/inventory", ["inventory"]);
   return result;
 };
 
@@ -50,7 +50,7 @@ export async function takeBackLoanAction(input: unknown) {
 
 const flows = () => inventoryFlowActions();
 const flowDone = <T extends { ok: boolean }>(result: T): T => {
-  if (result.ok) revalidatePath("/inventory");
+  if (result.ok) refreshPages("/inventory", ["inventory"]);
   return result;
 };
 

@@ -60,7 +60,7 @@ export function feedStatusLine(feed: FeedRun): string {
   return `Failed ${formatUtc(feed.attemptedAt)}: ${feed.error}${last}`;
 }
 
-const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
+export const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
 
 function utcOffset(timeZone: string): string {
   const name = new Intl.DateTimeFormat("en", { timeZone, timeZoneName: "longOffset" })

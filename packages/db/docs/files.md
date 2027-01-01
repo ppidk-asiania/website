@@ -42,9 +42,12 @@ const image = useImageUpload("banner");
 - `POST /api/uploads/<preset>`: same origin (request guard), staff only, the page's edit
   permission (`banner`/`speaker` → `events.edit`, `thumbnail` → `articles.edit`, `gallery` →
   `gallery.edit`, `logo`/`scenery` → `organizations.edit`, `cabinet` → `structure.edit`, `ktm` →
-  `members.edit`) checked before the body
+  `members.edit`, `sponsor` → `sponsors.edit`, `donation` → `finance.donations`, `item` →
+  `inventory.edit`, `opportunity` → `opportunities.edit`) checked before the body
   is read; body > 5 MB → 413 "Maximum file size is 5 MB"; real type from the bytes (SVG, GIF and
   broken files → 400 "File type not supported").
+- Each admin page uses a preset with its own permission; never reuse another page's preset, or people
+  who may edit only that page cannot upload. Images uploaded under an older preset keep their path.
 - Browser: `checkImageFile` first (nothing is uploaded when it fails), then the native canvas
   shrinks the image to WebP (no library); the server re-encodes anyway.
 - Web and admin keep files in the MySQL `files` collection (`createDbFileStorage`, id `public/<path>` or `private/<path>`, bytes as base64), so no folder or `FILE_STORAGE_DIR` is needed. The ops scripts that copy or import files (`import-ppidk-{documents,programs,recruitment}.mjs --files`) write through the same adapter, so what they copy is served immediately. `createDiskFileStorage` (folder `public/<path>` and `private/<path>`) is kept for tests and a possible return to disk storage; nothing in production uses it.

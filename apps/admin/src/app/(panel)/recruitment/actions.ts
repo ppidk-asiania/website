@@ -1,7 +1,7 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { getAuditContext, getPrincipal } from "@/server/context";
+import { refreshPages } from "@/server/refresh";
 import {
   analysisActions,
   applicationActions,
@@ -13,25 +13,25 @@ import {
 
 export async function saveRecruitmentAction(input: unknown) {
   const result = await recruitmentActions().save(getPrincipal, getAuditContext)(input);
-  if (result.ok) revalidatePath("/recruitment");
+  if (result.ok) refreshPages("/recruitment", ["recruitment"]);
   return result;
 }
 
 export async function setRecruitmentPublishedAction(input: unknown) {
   const result = await recruitmentActions().setPublished(getPrincipal, getAuditContext)(input);
-  if (result.ok) revalidatePath("/recruitment");
+  if (result.ok) refreshPages("/recruitment", ["recruitment"]);
   return result;
 }
 
 export async function saveInterviewRubricAction(input: unknown) {
   const result = await recruitmentActions().saveRubric(getPrincipal, getAuditContext)(input);
-  if (result.ok) revalidatePath("/recruitment", "layout");
+  if (result.ok) refreshPages("/recruitment", ["recruitment"]);
   return result;
 }
 
 export async function saveWaGroupAction(input: unknown) {
   const result = await recruitmentActions().saveWaGroup(getPrincipal, getAuditContext)(input);
-  if (result.ok) revalidatePath("/recruitment", "layout");
+  if (result.ok) refreshPages("/recruitment", ["recruitment"]);
   return result;
 }
 
@@ -41,12 +41,12 @@ export async function testWaGroupAction(input: unknown) {
 
 export async function removeRecruitmentAction(input: unknown) {
   const result = await recruitmentActions().remove(getPrincipal, getAuditContext)(input);
-  if (result.ok) revalidatePath("/recruitment");
+  if (result.ok) refreshPages("/recruitment", ["recruitment"]);
   return result;
 }
 
 const queued = <T extends { ok: boolean }>(result: T): T => {
-  if (result.ok) revalidatePath("/recruitment", "layout");
+  if (result.ok) refreshPages("/recruitment", ["recruitment"]);
   return result;
 };
 

@@ -1,13 +1,13 @@
 import { cookies } from "next/headers";
-import { Suspense } from "react";
+import Link from "next/link";
+import { Suspense, type ReactNode } from "react";
 import { PageHero } from "@/components/page-hero";
 import { FilterBar, FilterChoice, FilterSearch, ListPage } from "@/components/list-filters";
-import { SitePager } from "@/components/site-pager";
 import { CardsSkeleton } from "@/components/site-skeleton";
 import { DICTIONARIES, LANG_COOKIE, languageFrom } from "@/i18n/dictionaries";
 import { Localized, pageMetadata } from "@/i18n/localized";
 import { countryName } from "@/lib/country-names";
-import { pageOfUniversities } from "@/lib/university-query";
+import { universitySections } from "@/lib/university-query";
 import { universityDirectory } from "@/server/universities-directory";
 
 export const generateMetadata = () => pageMetadata("universities");
@@ -33,7 +33,7 @@ export default function UniversitiesPage({ searchParams }: PageProps<"/universit
 
 async function Directory({ searchParams }: Pick<PageProps<"/universities">, "searchParams">) {
   const language = languageFrom((await cookies()).get(LANG_COOKIE)?.value);
-  const t = DICTIONARIES[language].universities;
+  const { universities: t, locale } = DICTIONARIES[language];
   const params = await searchParams;
   const directory = await universityDirectory();
   const country = first(params["country"]).toUpperCase();
@@ -49,14 +49,15 @@ async function Directory({ searchParams }: Pick<PageProps<"/universities">, "sea
     }))
     .filter((c) => c.campuses.length > 0)
     .sort((a, b) => a.name.localeCompare(b.name, language));
-  const { visible, pages, page } = pageOfUniversities(shown, Number(first(params["page"])));
-  const hrefOf = (n: number) => {
-    const search = new URLSearchParams();
-    if (country) search.set("country", country);
-    if (query) search.set("q", query);
-    if (n > 1) search.set("page", String(n));
-    const text = search.toString();
-    return text ? `/universities?${text}` : "/universities";
+  const filtered = country !== "" || query !== "";
+  const sections = universitySections(shown, first(params["open"]), filtered);
+  const hrefOf = (open: string) => {
+    const search = new URLSearchParams({
+      ...(country && { country }),
+      ...(query && { q: query }),
+      ...(open && { open }),
+    });
+    return search.size > 0 ? `/universities?${search}` : "/universities";
   };
 
   return (
@@ -73,23 +74,58 @@ async function Directory({ searchParams }: Pick<PageProps<"/universities">, "sea
         />
         <FilterSearch label={t.search} maxLength={100} defaultValue={query} />
       </FilterBar>
-      {visible.length === 0 ? <p>{t.empty}</p> : null}
-      {visible.map((c) => (
-        <section key={c.countryCode}>
-          <h2>
-            <a href={`/map?country=${c.countryCode}`}>{c.name}</a> <small>({c.total})</small>
-          </h2>
-          <ul>
-            {c.campuses.map((u) => (
-              <li key={u.id}>
-                {u.name}
-                {u.city ? <small> · {u.city}</small> : null}
-              </li>
-            ))}
-          </ul>
-        </section>
-      ))}
-      {pages > 1 && <SitePager page={page} pages={pages} hrefOf={hrefOf} label={t.pagination} />}
+      {sections.length === 0 && <p>{t.empty}</p>}
+      <div className="campus-list">
+        {sections.map((c) => (
+          <section key={c.countryCode}>
+            <h2>
+              <CountryHeading href={filtered ? null : hrefOf(c.toggle)} open={c.open}>
+                {c.name} <small>{c.total.toLocaleString(locale)}</small>
+              </CountryHeading>
+            </h2>
+            {c.open && (
+              <div className="campus-list__body">
+                <a href={`/map?country=${c.countryCode}`}>{t.onMap}</a>
+                <ul>
+                  {c.campuses.map((u) => (
+                    <li key={u.id}>
+                      {u.name}
+                      {u.city && <small> · {u.city}</small>}
+                    </li>
+                  ))}
+                </ul>
+                {c.more && (
+                  <p>
+                    <Link
+                      className="campus-list__more"
+                      href={hrefOf(c.more)}
+                      replace
+                      scroll={false}
+                      prefetch={false}
+                    >
+                      {t.more}
+                    </Link>{" "}
+                    <small>
+                      {c.campuses.length.toLocaleString(locale)} / {c.total.toLocaleString(locale)}{" "}
+                      {t.shown}
+                    </small>
+                  </p>
+                )}
+              </div>
+            )}
+          </section>
+        ))}
+      </div>
     </>
+  );
+}
+
+/** Opens or closes the country; with a filter (`href` null) every match is open and there is nothing to toggle. */
+function CountryHeading(props: { href: string | null; open: boolean; children: ReactNode }) {
+  if (!props.href) return props.children;
+  return (
+    <Link href={props.href} aria-expanded={props.open} replace scroll={false} prefetch={false}>
+      {props.children}
+    </Link>
   );
 }

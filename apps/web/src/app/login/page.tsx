@@ -14,8 +14,8 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 export default function LoginPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <Localized
-      render={(t) => (
-        <AuthCard text={t.auth}>
+      render={(t, language) => (
+        <AuthCard text={t.auth} language={language}>
           <Suspense fallback={<LoginForm next={null} />}>
             <LoginWithReturn searchParams={searchParams} />
           </Suspense>

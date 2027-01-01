@@ -17,6 +17,8 @@ interface Section {
 }
 
 const id = {
+  /** How dates and times are written. */
+  locale: "id-ID",
   siteName: "PPIDK Asiania",
   meta: {
     home: {
@@ -58,6 +60,11 @@ const id = {
       title: "Peluang",
       description:
         "Informasi beasiswa, magang, lomba, dan peluang lain untuk pelajar Indonesia di Asia dan Oseania.",
+    },
+    opportunitiesArchive: {
+      title: "Arsip Peluang",
+      description:
+        "Beasiswa, magang, lomba, dan peluang lain yang sudah ditutup untuk pelajar Indonesia di Asia dan Oseania.",
     },
     sponsorship: {
       title: "Sponsor dan Kemitraan",
@@ -148,7 +155,7 @@ const id = {
   footer: {
     explore: "Jelajahi",
     services: "Layanan",
-    store: "Store",
+    store: "Toko",
     community: "Komunitas Kami",
     social: "Media sosial",
     rights: "Hak cipta dilindungi",
@@ -259,6 +266,8 @@ const id = {
     to: "Sampai",
     clear: "Hapus filter",
     empty: "Belum ada acara.",
+    noUpcoming: "Belum ada acara mendatang saat ini.",
+    noMatch: "Tidak ada yang cocok dengan filter ini.",
     when: "Waktu",
     where: "Tempat",
     eventTime: "waktu setempat",
@@ -283,6 +292,8 @@ const id = {
       committeeEval: "Evaluasi panitia",
     },
     ended: "Acara ini sudah selesai.",
+    previewNotice:
+      "Pratinjau untuk pengurus: begini tampilan acara ini bagi pengunjung. Tombol pendaftaran belum aktif di sini.",
     attendance: "Peserta",
     recap: "Rangkuman acara",
     yourData: "Datamu",
@@ -350,7 +361,6 @@ const id = {
     empty: "Belum ada album.",
     eventAlbum: "Album foto acara ini",
     viewAlbum: "Lihat Album Lengkap di Google Drive",
-    brief: "Gambaran singkat sorotan acara. Lorem ipsum.",
   },
   map: {
     title: "Peta PPI Negara Kawasan Asia Oseania",
@@ -595,7 +605,9 @@ const id = {
     search: "Cari kampus atau kota",
     searchButton: "Cari",
     empty: "Tidak ada kampus yang cocok.",
-    pagination: "Navigasi halaman",
+    onMap: "Lihat di peta",
+    more: "Tampilkan lagi",
+    shown: "ditampilkan",
   },
   sponsorship: {
     title: "Sponsor dan Kemitraan",
@@ -635,12 +647,13 @@ const id = {
     title: "Peluang",
     intro:
       "Magang, pekerjaan, kerja sukarela, dan beasiswa yang dibagikan oleh PPIDK Asiania dan mitranya.",
-    empty: "Belum ada peluang yang dibuka.",
+    empty: "Belum ada peluang yang dibuka saat ini.",
     emptyArchive: "Belum ada peluang di arsip.",
     type: "Jenis",
     country: "Negara",
     allTypes: "Semua jenis",
     allCountries: "Semua negara",
+    anywhere: "Online / negara mana saja",
     types: {
       internship: "Magang",
       full_time: "Penuh waktu",
@@ -1504,7 +1517,7 @@ const id = {
       {
         heading: "10. Penerima dan pihak ketiga",
         paragraphs: [
-          "Kami tidak menjual atau menyewakan data Anda. Kami memakai penyedia berikut sebagai pemroses data sebatas yang diperlukan: DomaiNesia (hosting situs, basis data, dan penyimpanan berkas); Google (Masuk dengan Google, reCAPTCHA, arsip rekaman rapat di Google Drive, dan Gemini); Resend (pengiriman email); Meta WhatsApp Cloud API dan gerbang WhatsApp (WAHA) untuk pesan WhatsApp; Zoom (rapat daring); dan Anthropic (bantuan AI sebagaimana dijelaskan di atas).",
+          "Kami tidak menjual atau menyewakan data Anda. Kami memakai penyedia berikut sebagai pemroses data sebatas yang diperlukan: DomaiNesia (hosting situs, basis data, dan penyimpanan berkas); Google (Masuk dengan Google, reCAPTCHA, pengiriman email melalui Google Workspace, arsip rekaman rapat di Google Drive, dan Gemini); Meta WhatsApp Cloud API dan gerbang WhatsApp (WAHA) untuk pesan WhatsApp; Zoom (rapat daring); dan Anthropic (bantuan AI sebagaimana dijelaskan di atas).",
           "Di luar itu data Anda tidak dibagikan kepada pihak lain, kecuali bila diwajibkan hukum atau perintah pihak berwenang. Bila kami melibatkan penyedia baru, kebijakan ini diperbarui.",
         ],
       },
@@ -1519,7 +1532,7 @@ const id = {
       {
         heading: "12. Transfer data ke luar Indonesia",
         paragraphs: [
-          "Sebagian penyedia kami (misalnya Google, Resend, Meta, Zoom, dan Anthropic) dapat memproses data di luar wilayah Indonesia. Kami hanya mengirim data yang diperlukan dan memilih penyedia yang menerapkan perlindungan memadai sesuai Pasal 56 UU PDP.",
+          "Sebagian penyedia kami (misalnya Google, Meta, Zoom, dan Anthropic) dapat memproses data di luar wilayah Indonesia. Kami hanya mengirim data yang diperlukan dan memilih penyedia yang menerapkan perlindungan memadai sesuai Pasal 56 UU PDP.",
         ],
       },
       {
@@ -1585,6 +1598,7 @@ const id = {
 export type Dictionary = typeof id;
 
 const en: Dictionary = {
+  locale: "en-US",
   siteName: "PPIDK Asiania",
   meta: {
     home: {
@@ -1626,6 +1640,11 @@ const en: Dictionary = {
       title: "Opportunities",
       description:
         "Scholarships, internships, competitions and other opportunities for Indonesian students in Asia and Oceania.",
+    },
+    opportunitiesArchive: {
+      title: "Opportunity archive",
+      description:
+        "Closed scholarships, internships, competitions and other opportunities for Indonesian students in Asia and Oceania.",
     },
     sponsorship: {
       title: "Sponsors & Partners",
@@ -1771,7 +1790,7 @@ const en: Dictionary = {
     },
   },
   pages: {
-    news: "Blog & Article",
+    news: "Blog & Articles",
     events: "Events",
     gallery: "Our Gallery",
     map: "Map",
@@ -1828,6 +1847,8 @@ const en: Dictionary = {
     to: "To",
     clear: "Clear filters",
     empty: "No events yet.",
+    noUpcoming: "No upcoming events right now.",
+    noMatch: "Nothing matches these filters.",
     when: "When",
     where: "Where",
     eventTime: "local time",
@@ -1852,6 +1873,8 @@ const en: Dictionary = {
       committeeEval: "Committee evaluation",
     },
     ended: "This event has ended.",
+    previewNotice:
+      "Staff preview: visitors see the event like this. The registration button does not work here.",
     attendance: "Attendance",
     recap: "Event recap",
     yourData: "Your details",
@@ -1918,12 +1941,11 @@ const en: Dictionary = {
     empty: "No albums yet.",
     eventAlbum: "Photo album of this event",
     viewAlbum: "View Full Album on Google Drive",
-    brief: "A brief description of the event highlights. Lorem ipsum.",
   },
   map: {
-    title: "Map PPI Negara Kawasan Asia Oseania",
+    title: "Map of PPI Associations in Asia and Oceania",
     tagline:
-      "Connecting Indonesian across Asia-Oceania through collaboration, culture, and community.",
+      "Connecting Indonesians across Asia & Oceania through collaboration, culture, and community.",
     regions: {
       oceania: "OCEANIA",
       southeastAsia: "SOUTH EAST ASIA",
@@ -2163,10 +2185,12 @@ const en: Dictionary = {
     search: "Search campus or city",
     searchButton: "Search",
     empty: "No campus matches.",
-    pagination: "Page navigation",
+    onMap: "See on the map",
+    more: "Show more",
+    shown: "shown",
   },
   sponsorship: {
-    title: "Sponsors & Partner",
+    title: "Sponsors & Partners",
     intro:
       "PPIDK Asiania reaches Indonesian students across Asia and Oceania through events, communities and media. Work with us.",
     workWithUs:
@@ -2209,6 +2233,7 @@ const en: Dictionary = {
     country: "Country",
     allTypes: "All types",
     allCountries: "All countries",
+    anywhere: "Online / any country",
     types: {
       internship: "Internship",
       full_time: "Full time",
@@ -3071,7 +3096,7 @@ const en: Dictionary = {
       {
         heading: "10. Recipients and third parties",
         paragraphs: [
-          "We do not sell or rent your data. We use the following providers as data processors, only as far as needed: DomaiNesia (website hosting, database and file storage); Google (Sign in with Google, reCAPTCHA, the meeting recording archive on Google Drive, and Gemini); Resend (sending e-mail); the Meta WhatsApp Cloud API and a WhatsApp gateway (WAHA) for WhatsApp messages; Zoom (online meetings); and Anthropic (AI assistance as described above).",
+          "We do not sell or rent your data. We use the following providers as data processors, only as far as needed: DomaiNesia (website hosting, database and file storage); Google (Sign in with Google, reCAPTCHA, sending e-mail through Google Workspace, the meeting recording archive on Google Drive, and Gemini); the Meta WhatsApp Cloud API and a WhatsApp gateway (WAHA) for WhatsApp messages; Zoom (online meetings); and Anthropic (AI assistance as described above).",
           "Beyond these, your data is not shared with anyone unless the law or an order of a competent authority requires it. If we involve a new provider, this policy is updated.",
         ],
       },
@@ -3086,7 +3111,7 @@ const en: Dictionary = {
       {
         heading: "12. Transfers outside Indonesia",
         paragraphs: [
-          "Some of our providers (for example Google, Resend, Meta, Zoom and Anthropic) may process data outside Indonesia. We send only the data that is needed and choose providers that apply adequate protection in line with Article 56 of the PDP Law.",
+          "Some of our providers (for example Google, Meta, Zoom and Anthropic) may process data outside Indonesia. We send only the data that is needed and choose providers that apply adequate protection in line with Article 56 of the PDP Law.",
         ],
       },
       {

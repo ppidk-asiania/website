@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  ANYWHERE,
   ApplicationInputSchema,
   applicationId,
   assertCanApplyOnPlatform,
@@ -18,7 +19,7 @@ import {
 const input = {
   title: "Summer internship",
   organization: "Acme",
-  country: "Japan",
+  country: "JP",
   city: "Tokyo",
   type: "internship",
   description: "<p>Work with us</p>",
@@ -38,7 +39,7 @@ const post = (extra: Partial<Opportunity> = {}): Opportunity => ({
   deletedAt: null,
   title: "Summer internship",
   organization: "Acme",
-  country: "Japan",
+  country: "JP",
   city: "Tokyo",
   type: "internship",
   description: "",
@@ -107,15 +108,22 @@ describe("opportunities (N6.1)", () => {
     ]);
   });
 
+  it("takes the country from the list (or online / any country), never as typed text", () => {
+    const withCountry = (country: string) =>
+      OpportunityInputSchema.safeParse({ ...input, country }).success;
+    expect(["JP", "DE", ANYWHERE].map(withCountry)).toEqual([true, true, true]);
+    expect(["Japan", "jp", "ZZ", ""].map(withCountry)).toEqual([false, false, false, false]);
+  });
+
   it("filters by type and country", () => {
     const rows = [
       post({ id: "a" }),
       post({ id: "b", type: "scholarship" }),
-      post({ id: "c", country: "China" }),
+      post({ id: "c", country: "CN" }),
     ];
     const ids = (f: Parameters<typeof filterBoard>[1]) => filterBoard(rows, f).map((o) => o.id);
     expect(ids({ type: "scholarship", country: null })).toEqual(["b"]);
-    expect(ids({ type: null, country: "China" })).toEqual(["c"]);
+    expect(ids({ type: null, country: "CN" })).toEqual(["c"]);
     expect(ids({ type: null, country: null })).toEqual(["a", "b", "c"]);
   });
 

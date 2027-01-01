@@ -1,6 +1,7 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
 import { cacheLife, cacheTag } from "next/cache";
+import { connection } from "next/server";
 import { lazyEnv } from "@website/config/env";
 import {
   createSqlFormWebStore,
@@ -59,6 +60,7 @@ async function allPostings(): Promise<Opportunity[]> {
 
 /** What the board (open and greyed postings) or the archive (closed ones) lists. */
 export async function opportunitiesFor(list: "board" | "archive"): Promise<PublicOpportunity[]> {
+  await connection(); // the clock is read per request, never while prerendering
   const day = today();
   return boardOf(await allPostings(), day, list).map((o) => toPublicOpportunity(o, day));
 }

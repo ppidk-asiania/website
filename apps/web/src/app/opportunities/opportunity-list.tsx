@@ -1,20 +1,30 @@
-import { sanitizeRichText } from "@website/security/html";
-import type { PublicOpportunity } from "@website/domain/opportunities";
-import type { Dictionary } from "@/i18n/dictionaries";
+import { articleHtml } from "@website/security/html";
+import { ANYWHERE, type PublicOpportunity } from "@website/domain/opportunities";
+import { COUNTRY_CODES } from "@website/domain/shared";
+import type { Dictionary, Language } from "@/i18n/dictionaries";
+import { countryName } from "@/lib/country-names";
 import { ApplyForm } from "./apply-form";
 
 type Labels = Dictionary["opportunities"];
+
+/** The country in the visitor's language; older postings hold a typed name, shown as it is. */
+export function postingCountry(country: string, labels: Labels, language: Language): string {
+  if (country === ANYWHERE) return labels.anywhere;
+  return COUNTRY_CODES.includes(country) ? countryName(country, language) : country;
+}
 
 /** One list of postings, shared by the board and the archive. A past one is greyed and has no button. */
 export function OpportunityList({
   items,
   labels,
+  language,
   empty,
   signedIn = false,
   applied = new Map(),
 }: {
   items: readonly PublicOpportunity[];
   labels: Labels;
+  language: Language;
   empty: string;
   signedIn?: boolean;
   /** Posting id → status of this account's application. */
@@ -38,7 +48,7 @@ export function OpportunityList({
           <p className="site-card__meta">
             {o.organization}
             <span aria-hidden="true">•</span>
-            {[o.city, o.country].filter(Boolean).join(", ")}
+            {[o.city, postingCountry(o.country, labels, language)].filter(Boolean).join(", ")}
           </p>
           <p className="site-card__meta">
             {labels.deadline}:{" "}
@@ -52,12 +62,12 @@ export function OpportunityList({
             <details>
               <summary>{labels.description}</summary>
               {o.description ? (
-                <div dangerouslySetInnerHTML={{ __html: sanitizeRichText(o.description) }} />
+                <div dangerouslySetInnerHTML={{ __html: articleHtml(o.description) }} />
               ) : null}
               {o.requirements ? (
                 <>
                   <h4>{labels.requirements}</h4>
-                  <div dangerouslySetInnerHTML={{ __html: sanitizeRichText(o.requirements) }} />
+                  <div dangerouslySetInnerHTML={{ __html: articleHtml(o.requirements) }} />
                 </>
               ) : null}
             </details>

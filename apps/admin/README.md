@@ -4,9 +4,11 @@ Staff administration for content, events, organisations, people and roles, and a
 
 ## Responsibilities
 
-- CMS: news, articles, pages, galleries, events, organization and chapters
+- CMS: articles, galleries, events, newsletter, forms, sponsors, opportunities, home page texts
+- Organization: periods, units, chapters, recruitment, letters and certificates, documents, inventory
+- Planning: OKR, programmes, LPJ, finance, meetings, Zoom bookings
 - Role Manager (people, invites and roles), audit log and 14-day revert
-- Tools: QR codes, Zoom meeting requests, calendar feed
+- Tools: QR codes, short links, calendar feed; API keys for the gateway
 
 ## Structure
 
@@ -23,11 +25,10 @@ Staff administration for content, events, organisations, people and roles, and a
 | `src/server/accounts.ts`, `roles.ts` | Role Manager actions: people, invites, roles (rules + audit), see [docs/users-and-roles.md](docs/users-and-roles.md).                                          |
 | `src/server/stores.ts`, `wiring.ts`  | MySQL stores, files and sign-in account operations, wired once per process.                                                                                    |
 | `src/server/user-directory.ts`       | uid → account status + roles from MySQL (`@website/db`); no record or no staff role = no access.                                                               |
-| `src/data/mock/`                     | Placeholder data for the UI-only pages (nothing is saved), see [docs/admin-shell.md](docs/admin-shell.md).                                                     |
 
 ## Rules
 
-- Domain `admin.example.org`, local port **3001**.
+- Domain `admin.ppiasiania.id`, local port **3001**.
 - Only accounts with a staff role (`admin.access`) get in; members and customers are refused.
 - Every mutation: authenticate → validate → authorize → domain logic → audit (same transaction).
 - Never reads or writes the database from the browser.

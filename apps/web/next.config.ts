@@ -11,6 +11,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   reactStrictMode: true,
   cacheComponents: true,
+  // Admin changes arrive at once (/api/revalidate); if that call is lost, old content is gone within 5 minutes.
+  cacheLife: { minutes: { stale: 300, revalidate: 60, expire: 300 } },
   experimental: { authInterrupts: true },
   transpilePackages: TRANSPILE_PACKAGES,
   serverExternalPackages: ["mysql2"],

@@ -10,8 +10,13 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 export default function ResetPasswordPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <Localized
-      render={(t) => (
-        <AuthCard text={t.auth} title={t.auth.newTitle} subtitle={t.auth.newSubtitle}>
+      render={(t, language) => (
+        <AuthCard
+          text={t.auth}
+          language={language}
+          title={t.auth.newTitle}
+          subtitle={t.auth.newSubtitle}
+        >
           <Suspense fallback={<ResetPasswordForm token="" />}>
             <WithToken searchParams={searchParams} />
           </Suspense>

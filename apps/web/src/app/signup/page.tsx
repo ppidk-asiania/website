@@ -10,8 +10,8 @@ export default function SignUpPage() {
   const form = <SignUpForm />;
   return (
     <Localized
-      render={(t) => (
-        <AuthCard text={t.auth}>
+      render={(t, language) => (
+        <AuthCard text={t.auth} language={language}>
           <Suspense fallback={form}>
             <GuestOnly>{form}</GuestOnly>
           </Suspense>

@@ -11,7 +11,8 @@ job.
 
 - Rules and form schema: `packages/domain/src/content/index.ts` (`NewsInputSchema`,
   `publishState`, `slugify`, `normalizeTags`, `formatNewsDate`, `NEWS_CATEGORIES`)
-- Rich-text allowlist: `packages/security/src/html.ts` (`sanitizeRichText`)
+- Rich-text allowlist: `packages/security/src/html.ts` (`sanitizeRichText`; pages show a body with
+  `articleHtml`, the same allowlist with `h1` moved below the page title)
 - Database: `packages/db/src/sql/content.ts` (`content/{id}`, slug index
   `contentSlugs/{kind}_{slug}`)
 - Admin actions: `apps/admin/src/server/news.ts`; page `apps/admin/src/app/(panel)/articles/`
@@ -37,11 +38,14 @@ job.
   field: a new article gets the staff member's name (else e-mail), an edit keeps its byline.
   The Author column shows that byline; Last Modified shows who made the newest audited change.
 - Status: **Save draft** → `draft`; **Publish** → `published` (a past date) or `scheduled` when
-  the date is in the future. The row menu **Publish / Make Private** works immediately
-  (published now / back to draft).
+  the date is in the future. While a published or scheduled article is edited the draft button reads
+  **Save and make private**: it takes the article offline (audited as UNPUBLISH). The row menu **Publish / Make Private** works immediately
+  (back to draft). Publish keeps a date that was already reached, so an
+  article published again does not move to the top; otherwise the date becomes now.
 - Permissions: `articles.read` to see the page, `articles.edit` to add, edit and delete,
-  `articles.publish` to publish, schedule or unpublish (also when saving an already published
-  article). Checked on the server by `createGuardedAction`; the page only hides buttons.
+  `articles.publish` to publish, schedule or unpublish (also when saving or deleting an already published
+  or scheduled article, as a draft too). Checked on the server by `createGuardedAction` and `save` in
+  `news.ts`; the page only hides or disables buttons.
 - Body HTML is sanitised on save **and** again on render. Allowed: paragraphs, headings, bold,
   italic, underline, strike, quotes, lists, links (http/https/mailto, `rel="noopener noreferrer"`),
   https images (plain http only from localhost/127.0.0.1, where local development serves uploads),
@@ -62,4 +66,4 @@ job.
 
 ## Configuration
 
-Image uploads need `FILE_STORAGE_DIR`.
+None for image uploads: they are stored in MySQL (`packages/db/docs/files.md`).

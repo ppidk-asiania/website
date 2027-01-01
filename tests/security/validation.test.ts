@@ -26,6 +26,12 @@ describe("input sanitization", () => {
     expect(safeText(10).safeParse("").success).toBe(false);
   });
 
+  it("safeText says in plain words what is wrong", () => {
+    const message = (value: string) => safeText(10).safeParse(value).error?.issues[0]?.message;
+    expect(message("  ")).toBe("This field is required.");
+    expect(message("x".repeat(11))).toBe("Use at most 10 characters.");
+  });
+
   it("safeText keeps line breaks only when multiline", () => {
     expect(safeText(50, { multiline: true }).parse("a\nb")).toBe("a\nb");
     expect(safeText(50).parse("a\nb")).toBe("a b");
