@@ -6,27 +6,33 @@ import { formatMoney, isValidSlug } from "@website/domain/shared";
 import { DICTIONARIES, LANG_COOKIE, languageFrom } from "@/i18n/dictionaries";
 import { cityOf, formatEventDays, formatEventTimeRange } from "@/lib/event-time";
 import { shareCard } from "@/lib/share";
-import { eventFormLinks, publicEventBySlug } from "@/server/events";
+import { eventFormLinks, previewedEvent, publicEventBySlug } from "@/server/events";
 import { publicAlbumForEvent } from "@/server/gallery";
 import { getSignedInUser } from "@/server/session";
 import { RegisterButton } from "./register-button";
 
 export const instant = false;
 
-const find = async (slug: string) => (isValidSlug(slug) ? publicEventBySlug(slug) : null);
+/** `?preview=` holds the signed link of the admin's Preview button: it shows a draft too. */
+async function find({ params, searchParams }: PageProps<"/events/[slug]">) {
+  const [{ slug }, { preview }] = await Promise.all([params, searchParams]);
+  if (typeof preview === "string") return { event: await previewedEvent(preview), preview: true };
+  return { event: isValidSlug(slug) ? await publicEventBySlug(slug) : null, preview: false };
+}
 
-export async function generateMetadata({ params }: PageProps<"/events/[slug]">): Promise<Metadata> {
-  const event = await find((await params).slug);
+export async function generateMetadata(props: PageProps<"/events/[slug]">): Promise<Metadata> {
+  const { event, preview } = await find(props);
   if (!event) return {};
   return {
+    ...(preview && { robots: { index: false, follow: false } }),
     title: event.title,
     description: event.description.slice(0, 200) || undefined,
     openGraph: { ...shareCard(event.bannerImage), title: event.title },
   };
 }
 
-export default async function EventPage({ params }: PageProps<"/events/[slug]">) {
-  const event = await find((await params).slug);
+export default async function EventPage(props: PageProps<"/events/[slug]">) {
+  const { event, preview } = await find(props);
   if (!event) notFound();
   const language = languageFrom((await cookies()).get(LANG_COOKIE)?.value);
   const t = DICTIONARIES[language];
@@ -37,9 +43,9 @@ export default async function EventPage({ params }: PageProps<"/events/[slug]">)
   );
   const past = isPast(event, now);
   const [user, album, calls] = await Promise.all([
-    open && !event.registrationUrl && !event.registration ? getSignedInUser() : null,
+    open && !preview && !event.registrationUrl && !event.registration ? getSignedInUser() : null,
     open ? null : publicAlbumForEvent(event.id),
-    event.cancelledAt ? [] : eventFormLinks(event.id, now),
+    event.cancelledAt || preview ? [] : eventFormLinks(event.id, now),
   ]);
   const hasRecap = event.finalAttendance !== null || event.attendanceNote || event.recapUrl;
 
@@ -72,6 +78,11 @@ export default async function EventPage({ params }: PageProps<"/events/[slug]">)
             {formatEventTimeRange(event.startsAt, event.endsAt, event.timezone, t.locale)}
           </p>
 
+          {preview && (
+            <p className="site-event__notice" role="status">
+              {t.events.previewNotice}
+            </p>
+          )}
           {event.cancelledAt && (
             <p className="site-event__notice" role="status">
               <strong>{t.events.cancelled}</strong>
@@ -82,6 +93,10 @@ export default async function EventPage({ params }: PageProps<"/events/[slug]">)
           <div className="site-event__actions">
             {past ? (
               <p className="site-muted site-event__closed">{t.events.ended}</p>
+            ) : preview && open ? (
+              <button className="site-event__button" type="button" disabled>
+                {t.events.register}
+              </button>
             ) : !open ? (
               <>
                 <button className="site-event__button" type="button" disabled aria-disabled="true">

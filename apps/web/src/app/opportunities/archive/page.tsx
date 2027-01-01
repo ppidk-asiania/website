@@ -9,14 +9,15 @@ export const generateMetadata = (): Promise<Metadata> => pageMetadata("opportuni
 export const instant = false;
 
 export default async function OpportunityArchivePage() {
-  const labels =
-    DICTIONARIES[languageFrom((await cookies()).get(LANG_COOKIE)?.value)].opportunities;
+  const language = languageFrom((await cookies()).get(LANG_COOKIE)?.value);
+  const labels = DICTIONARIES[language].opportunities;
   return (
     <main className="ui-shell">
       <h1 className="ui-shell-title">{labels.archiveTitle}</h1>
       <OpportunityList
         items={await opportunitiesFor("archive")}
         labels={labels}
+        language={language}
         empty={labels.emptyArchive}
       />
       <p>

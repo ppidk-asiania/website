@@ -60,6 +60,12 @@ export function sanitizeRichText(html: string): string {
   return sanitizeHtml(html, OPTIONS);
 }
 
+/** `sanitizeRichText`, and "" when nothing would show: an editor box left empty is still a `<div>`. */
+export function richTextOrEmpty(html: string): string {
+  const clean = sanitizeRichText(html);
+  return clean.includes("<img") || htmlToText(clean) !== "" ? clean : "";
+}
+
 /** Rich text shown under a page's own h1: a body that uses h1 has its headings moved one level down. */
 export function articleHtml(html: string): string {
   const clean = sanitizeRichText(html);

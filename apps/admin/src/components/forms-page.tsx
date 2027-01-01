@@ -43,6 +43,7 @@ import {
 } from "@/components/ui/list-controls";
 import { Select } from "@/components/ui/select";
 import { ToastBanner, useToastMessage } from "@/components/ui/toast";
+import { useUnsavedGuard } from "@/components/ui/unsaved-guard";
 import {
   FORM_USAGE_LABELS,
   label,
@@ -153,6 +154,7 @@ function FormsList({
   const [editing, setEditing] = useState<FormItem | null>(null);
   const [zone, setZone] = useState("UTC");
   const [draft, setDraft] = useState<FormDraft>(EMPTY_FORM);
+  const unsaved = useUnsavedGuard(view === "form", draft);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -599,7 +601,12 @@ function FormsList({
 
           {errorFor("questions")}
           <div className="admin-form-actions admin-form-grid__full">
-            <Button variant="outline" size="sm" icon="chevronLeft" onClick={() => setView("list")}>
+            <Button
+              variant="outline"
+              size="sm"
+              icon="chevronLeft"
+              onClick={() => unsaved.leave(() => setView("list"))}
+            >
               Back
             </Button>
             <div className="admin-form-actions__right">
@@ -617,6 +624,7 @@ function FormsList({
           </div>
         </form>
 
+        {unsaved.dialog}
         <ToastBanner message={toast.message} />
       </div>
     );

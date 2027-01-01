@@ -292,6 +292,8 @@ const id = {
       committeeEval: "Evaluasi panitia",
     },
     ended: "Acara ini sudah selesai.",
+    previewNotice:
+      "Pratinjau untuk pengurus: begini tampilan acara ini bagi pengunjung. Tombol pendaftaran belum aktif di sini.",
     attendance: "Peserta",
     recap: "Rangkuman acara",
     yourData: "Datamu",
@@ -651,6 +653,7 @@ const id = {
     country: "Negara",
     allTypes: "Semua jenis",
     allCountries: "Semua negara",
+    anywhere: "Online / negara mana saja",
     types: {
       internship: "Magang",
       full_time: "Penuh waktu",
@@ -1870,6 +1873,8 @@ const en: Dictionary = {
       committeeEval: "Committee evaluation",
     },
     ended: "This event has ended.",
+    previewNotice:
+      "Staff preview: visitors see the event like this. The registration button does not work here.",
     attendance: "Attendance",
     recap: "Event recap",
     yourData: "Your details",
@@ -2228,6 +2233,7 @@ const en: Dictionary = {
     country: "Country",
     allTypes: "All types",
     allCountries: "All countries",
+    anywhere: "Online / any country",
     types: {
       internship: "Internship",
       full_time: "Full time",

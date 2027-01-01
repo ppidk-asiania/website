@@ -1,11 +1,11 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { getAuditContext, getPrincipal } from "@/server/context";
+import { refreshPages } from "@/server/refresh";
 import { donationActions } from "@/server/wiring";
 
 const refreshed = <T extends { ok: boolean }>(result: T): T => {
-  if (result.ok) revalidatePath("/finance/donations");
+  if (result.ok) refreshPages("/finance/donations", ["supporters"]);
   return result;
 };
 

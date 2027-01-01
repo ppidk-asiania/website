@@ -52,6 +52,7 @@ export default async function OrganizationsRoute({
       countries: countries.map(([code, name]) => ({ code, name })),
       approved: (approved.get(country) ?? []).map((u) => ({
         id: u.id,
+        version: u.version,
         name: u.name,
         city: u.city,
         source: u.source,

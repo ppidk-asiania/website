@@ -42,6 +42,7 @@ import {
   type RichTextBlock,
 } from "@/components/ui/rich-text-box";
 import { ToastBanner, useToastMessage } from "@/components/ui/toast";
+import { useUnsavedGuard } from "@/components/ui/unsaved-guard";
 import { timeAgo } from "@/components/format";
 import { countText } from "./list-model";
 import type { CampaignItem as NewsletterItem, SubscriberItem } from "./newsletter-model";
@@ -211,6 +212,7 @@ function NewsletterList({
   const [formMode, setFormMode] = useState<"create" | "edit">("create");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<NewsletterForm>(EMPTY_FORM);
+  const unsaved = useUnsavedGuard(view === "form", form);
 
   const [tab, setTab] = useState<"campaign" | "subscriber">("campaign");
   const [query, setQuery] = useState("");
@@ -970,7 +972,12 @@ function NewsletterList({
           </div>
 
           <div className="admin-form-actions">
-            <Button variant="outline" size="sm" icon="chevronLeft" onClick={() => setView("list")}>
+            <Button
+              variant="outline"
+              size="sm"
+              icon="chevronLeft"
+              onClick={() => unsaved.leave(() => setView("list"))}
+            >
               Back
             </Button>
             <div className="admin-form-actions__right">
@@ -1017,6 +1024,7 @@ function NewsletterList({
         </form>
 
         {popups}
+        {unsaved.dialog}
         <ToastBanner message={toast.message} />
       </div>
     );

@@ -377,9 +377,15 @@ completeness test fail until both exist.
   `SOCIAL` (`site-frame.tsx`).
 - The copyright year comes from a cached component (`"use cache"`, `cacheLife("days")`): the
   prerendered shell may not read the clock directly.
-- News reads are cached for minutes (`cacheTag("news")`, `cacheLife("minutes")`): an admin change
-  or a scheduled article shows up within a few minutes (admin is a separate app and cannot
-  revalidate the web cache). The list holds the newest 300 visible articles.
+- Public reads are cached with a tag and `cacheLife("minutes")`. After an admin change the admin server
+  calls `POST /api/revalidate` with the changed tags (`WEB_CACHE_TAGS`,
+  `packages/security/src/web-refresh.ts`; signed with `SESSION_SECRET`, valid one minute), so the
+  next visitor gets fresh data. If that call is lost (`web_refresh_failed` in the admin log), or
+  another web process holds its own copy, old data is gone within 5 minutes (`cacheLife.minutes` in
+  `next.config.ts`). A scheduled article shows up the same way, within 5 minutes. A page a visitor
+  already has open changes when they reload it. A new cached read needs its tag in `WEB_CACHE_TAGS`
+  and in the admin action that changes it (`refreshPages`).
+- The news list (`cacheTag("news")`) holds the newest 300 visible articles.
 - Events are cached the same way (`cacheTag("events")`); the register action reads the event
   uncached and checks the deadline inside the registration transaction (capacity counter
   `eventCounters/{eventId}`).

@@ -46,6 +46,7 @@ import {
 } from "@/components/ui/rich-text-box";
 import { Select } from "@/components/ui/select";
 import { ToastBanner, useToastMessage } from "@/components/ui/toast";
+import { useUnsavedGuard } from "@/components/ui/unsaved-guard";
 import { label, NEWS_CATEGORY_LABELS } from "@/labels";
 import {
   matchesArticleTab,
@@ -159,6 +160,7 @@ function ArticleList({
   const [formMode, setFormMode] = useState<"create" | "edit">("create");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [form, setForm] = useState<ArticleForm>(EMPTY_FORM);
+  const unsaved = useUnsavedGuard(view === "form", form);
   const bannerInputRef = useRef<HTMLInputElement>(null);
 
   const filtered = useMemo(() => {
@@ -785,7 +787,7 @@ function ArticleList({
                 variant="outline"
                 size="sm"
                 icon="chevronLeft"
-                onClick={() => setView("list")}
+                onClick={() => unsaved.leave(() => setView("list"))}
               >
                 Back
               </Button>
@@ -825,6 +827,7 @@ function ArticleList({
             </div>
           </form>
 
+          {unsaved.dialog}
           <ToastBanner message={toast.message} />
         </div>
         {settingsPanel}

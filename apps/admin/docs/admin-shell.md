@@ -39,7 +39,8 @@ next to the existing components, rather than in `packages/ui`: only admin uses t
 src/app/(panel)/things/page.tsx          list   (server component, requireAdminViewer + can)
 src/app/(panel)/things/[id]/page.tsx     add/edit ("new" = add), loads the record + version
 src/app/(panel)/things/thing-form.tsx    "use client" form: calls the server actions
-src/app/(panel)/things/actions.ts        "use server": run the guarded action, revalidatePath
+src/app/(panel)/things/actions.ts        "use server": run the guarded action, then refreshPages (data the
+                                         public site shows) or revalidatePath
 src/server/things.ts                     createGuardedAction(...) definitions (rules + audit)
 ```
 
@@ -228,6 +229,10 @@ router.push("/things"); router.refresh();
   - `SearchBox` (keeps its own text until **Search**/Enter — change its `key` to clear it),
     `Tabs`, `SelectCheckbox`, `RowMenu` + `MenuItem` + `MenuDivider` (the `⋯`
     menu keeps its own open state and closes when an item is clicked).
+  - `useUnsavedGuard(open, value)` (`ui/unsaved-guard.tsx`): asks "Leave without saving?" when a
+    changed form is left with **Back**, a link in the panel or the browser's own Back button, and lets the browser ask when the tab
+    is closed or reloaded. Used by Articles, Events, Gallery, Forms, Newsletter and Opportunities. A
+    browser without the Navigation API does not ask on its own Back button.
   - `ConfirmDialog` takes an `icon`; `DELETE_HINT` is the shared "you can revert it" text.
 
   Typing in the search box or opening a row menu re-renders only that part, not the whole table.
@@ -252,8 +257,8 @@ router.push("/things"); router.refresh();
 - **Public Page** (`/public-page`, Content group, `public_page.read` / `public_page.edit`): edits what
   the home page shows. First section: the welcome message (Sambutan), a photo (`welcome` upload
   preset), a name and one text for both languages (a blank line starts a paragraph). Saved in
-  `settings/publicPage` (`createSqlPublicPageStore`), audited; empty fields keep the built-in text
-  from the dictionary. `src/server/public-page.ts`; tests: `tests/integration/public-page.test.ts`.
+  `settings/publicPage` (`createSqlPublicPageStore`), audited. Without a text the home page hides
+  the section; the photo and the name are optional. `src/server/public-page.ts`; tests: `tests/integration/public-page.test.ts`.
 - **Letter** (`/letters`, `letters.read`): one page with the tabs Outgoing and Incoming
   (`?tab=incoming`, needs `incoming.read`), laid out like Newsletter: header (`Letter > Outgoing`)
   with the buttons, the Status dropdown (`StatusMenu`), sort and search, then the tabs, then the

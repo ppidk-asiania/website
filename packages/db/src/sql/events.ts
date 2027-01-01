@@ -228,6 +228,12 @@ export function createSqlEventReader(db: Database) {
       return event && isLive(event, now) ? toPublicEvent(event) : null;
     },
 
+    /** Any event that is not deleted, also a draft: only behind a signed preview link. */
+    async findForPreview(id: string): Promise<PublicEvent | null> {
+      const event = await store.get(id);
+      return event && event.deletedAt === null ? toPublicEvent(event) : null;
+    },
+
     /** An event for the ticket page of someone registered for it: its fee (null = free) and what the ticket prints (N1.4). */
     async findTicketEvent(
       slug: string,

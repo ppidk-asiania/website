@@ -39,6 +39,7 @@ import {
   SortMenu,
 } from "@/components/ui/list-controls";
 import { ToastBanner, useToastMessage } from "@/components/ui/toast";
+import { useUnsavedGuard } from "@/components/ui/unsaved-guard";
 import { EVENT_TYPE_LABELS, label } from "@/labels";
 import { moveItem } from "./list-model";
 import {
@@ -229,6 +230,7 @@ function EventsList({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [registration, setRegistration] = useState(registrationSetupOf());
   const [form, setForm] = useState<EventForm>(EMPTY_FORM);
+  const unsaved = useUnsavedGuard(view === "form", { form, registration, after });
   const bannerInputRef = useRef<HTMLInputElement>(null);
 
   const filtered = useMemo(() => {
@@ -369,6 +371,14 @@ function EventsList({
   const copyLink = (e: EventItem) => {
     void navigator.clipboard?.writeText(`${publicBase}${EVENT_PATH}${e.url}`);
     toast.show(`Link for "${e.title}" copied`);
+  };
+
+  const openPreview = (id: string | null) => {
+    if (!id) {
+      toast.show("Save the draft first, then preview it");
+      return;
+    }
+    window.open(`/events/${id}/preview`, "_blank", "noopener");
   };
 
   const toForm = (mode: "create" | "edit", ev?: EventItem) => {
@@ -701,6 +711,9 @@ function EventsList({
                 </MenuItem>
               </>
             ) : null}
+            <MenuItem icon="eye" onClick={() => openPreview(r.id)}>
+              Preview
+            </MenuItem>
             <MenuItem icon="copy" onClick={() => copyLink(r)}>
               Copy<span className="admin-long"> Link</span>
             </MenuItem>
@@ -1345,10 +1358,18 @@ function EventsList({
           ) : null}
 
           <div className="admin-form-actions admin-form-grid__full">
-            <Button variant="outline" size="sm" icon="chevronLeft" onClick={() => setView("list")}>
+            <Button
+              variant="outline"
+              size="sm"
+              icon="chevronLeft"
+              onClick={() => unsaved.leave(() => setView("list"))}
+            >
               Back
             </Button>
             <div className="admin-form-actions__right">
+              <Button variant="outline" size="sm" icon="eye" onClick={() => openPreview(editingId)}>
+                Preview
+              </Button>
               <Button
                 type="submit"
                 formNoValidate
@@ -1391,6 +1412,7 @@ function EventsList({
           </div>
         </form>
 
+        {unsaved.dialog}
         <ToastBanner message={toast.message} />
       </div>
     );

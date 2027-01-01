@@ -27,6 +27,7 @@ const getGuard = lazyEnv(() => {
     secret: env.RATE_LIMIT_SECRET,
     mode: "same-site",
     privatePrefixes: ["/api/", "/settings"],
+    signedWebhookPaths: ["/api/revalidate"], // called by the admin server, checked by its signature
     extraLimits: [
       {
         // password sign-in, sign-up and reset links: slow down guessing and mail bombing
