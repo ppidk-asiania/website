@@ -8,7 +8,7 @@ import {
 } from "@website/domain/opportunities";
 import { RuleViolationError } from "@website/domain/shared";
 import type { ResourceContext } from "@website/permissions";
-import { sanitizeRichText } from "@website/security/html";
+import { richTextOrEmpty } from "@website/security/html";
 import { safeId } from "@website/security/validation";
 import { createGuardedAction, type AuditBuilder } from "./guarded-action";
 
@@ -71,8 +71,8 @@ export function createOpportunityActions(deps: OpportunityDeps) {
         null,
         () => ({
           ...input,
-          description: sanitizeRichText(description),
-          requirements: sanitizeRichText(requirements),
+          description: richTextOrEmpty(description),
+          requirements: richTextOrEmpty(requirements),
           postedBy: principal.userId,
           deletedAt: null,
         }),
@@ -94,8 +94,8 @@ export function createOpportunityActions(deps: OpportunityDeps) {
         (current) => ({
           ...(current as Opportunity),
           ...input,
-          description: sanitizeRichText(description),
-          requirements: sanitizeRichText(requirements),
+          description: richTextOrEmpty(description),
+          requirements: richTextOrEmpty(requirements),
         }),
         opportunityAudit(audit, "UPDATE"),
         deps.now(),

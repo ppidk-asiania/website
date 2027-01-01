@@ -44,7 +44,7 @@ const ALLOWED = {
     "security",
     "ui",
   ],
-  gateway: ["apikeys", "config", "contracts", "db", "domain", "observability", "security"],
+  gateway: ["apikeys", "config", "contracts", "db", "domain", "email", "observability", "security"],
   config: [],
   security: [],
   contracts: ["security"],

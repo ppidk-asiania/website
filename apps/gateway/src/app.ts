@@ -9,6 +9,7 @@ import { requireIdempotencyKey } from "./middleware/idempotency";
 import { requestGuard } from "./middleware/request-guard";
 import { requestId } from "./middleware/request-id";
 import { slowRequests } from "./middleware/slow-requests";
+import { emailRoutes } from "./routes/email";
 import { eventRoutes } from "./routes/events";
 import { healthRoutes } from "./routes/health";
 import type { GatewayDeps, GatewayVariables } from "./types";
@@ -54,8 +55,10 @@ export function createGatewayApp(deps: GatewayDeps) {
 
   const v1 = `/${CURRENT_API_VERSION}`;
   app.use(`${v1}/events/*`, requireApiKey(deps), requireScope("events.read"));
+  app.use(`${v1}/email`, requireApiKey(deps), requireScope("email.send"));
   app.use(`${v1}/*`, requireIdempotencyKey);
   app.route(v1, eventRoutes(deps));
+  app.route(v1, emailRoutes(deps));
 
   app.notFound((c) => problem(c, "notFound"));
   app.onError((error, c) => {

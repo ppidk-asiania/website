@@ -112,4 +112,17 @@ describe("gateway environment", () => {
     });
     expect(dev.keyEnvironment).toBe("test");
   });
+
+  it("relays e-mail only when the SMTP account and the sender address are set", () => {
+    const dev = { APP_ENV: "development", API_KEY_PEPPER: production.API_KEY_PEPPER };
+    expect(createDepsFromEnv(dev).email).toBeUndefined();
+    const mail = createDepsFromEnv({
+      ...dev,
+      MAIL_USERNAME: "bot@ppiasiania.id",
+      MAIL_PASSWORD: "app-password",
+      EMAIL_FROM_TRANSACTIONAL: "PPIDK (noreply) <bot@ppiasiania.id>",
+      MAIL_REPLY_TO_ADDRESS: "kesekretariatan@ppiasiania.id",
+    });
+    expect(mail.email?.from).toBe("PPIDK (noreply) <bot@ppiasiania.id>");
+  });
 });

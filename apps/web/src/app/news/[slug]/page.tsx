@@ -2,10 +2,11 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { notFound } from "next/navigation";
 import { isValidSlug } from "@website/domain/shared";
-import { sanitizeRichText } from "@website/security/html";
+import { articleHtml } from "@website/security/html";
 import { NewsCards } from "@/components/news-cards";
 import { DICTIONARIES, LANG_COOKIE, languageFrom } from "@/i18n/dictionaries";
 import { formatEventDate } from "@/lib/event-time";
+import { shareCard } from "@/lib/share";
 import { publicNews, publicNewsBySlug } from "@/server/news";
 
 export const instant = false;
@@ -18,11 +19,7 @@ export async function generateMetadata({ params }: PageProps<"/news/[slug]">): P
   return {
     title: item.title,
     description: item.summary || undefined,
-    openGraph: {
-      title: item.title,
-      description: item.summary || undefined,
-      images: item.featuredImage ? [item.featuredImage.url] : [],
-    },
+    openGraph: { ...shareCard(item.featuredImage), title: item.title },
   };
 }
 
@@ -40,7 +37,7 @@ export default async function NewsArticlePage({ params }: PageProps<"/news/[slug
         </a>
         <h1 className="site-lists__title">{item.title}</h1>
         <p className="site-article__meta">
-          {formatEventDate(item.publishAt, "UTC")}
+          {formatEventDate(item.publishAt, "UTC", t.locale)}
           <span aria-hidden="true">•</span>
           {t.news.categories[item.category]}
         </p>
@@ -56,7 +53,7 @@ export default async function NewsArticlePage({ params }: PageProps<"/news/[slug
         )}
         <div
           className="site-article__body"
-          dangerouslySetInnerHTML={{ __html: sanitizeRichText(item.body) }}
+          dangerouslySetInnerHTML={{ __html: articleHtml(item.body) }}
         />
         {recent.length > 0 && (
           <section className="site-article__recent">

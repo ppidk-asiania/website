@@ -3,11 +3,10 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { normalizeVerificationCode } from "@website/domain/documents";
 import { DICTIONARIES, LANG_COOKIE, languageFrom } from "@/i18n/dictionaries";
+import { unlistedMetadata } from "@/i18n/localized";
 
-export const metadata: Metadata = {
-  title: "Verifikasi Dokumen",
-  robots: { index: false, follow: false },
-};
+export const generateMetadata = (): Promise<Metadata> =>
+  unlistedMetadata((t) => t.verification.title);
 export const instant = false;
 
 export default async function VerifyPage({ searchParams }: PageProps<"/verify">) {

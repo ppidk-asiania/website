@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
+import { unlistedMetadata } from "@/i18n/localized";
 import { AttendPage } from "../attend-page";
 
-export const metadata: Metadata = { title: "Presensi", robots: { index: false, follow: false } };
+export const generateMetadata = (): Promise<Metadata> => unlistedMetadata((t) => t.attend.title);
 export const instant = false;
 
 export default async function Page({ params }: { params: Promise<{ code: string }> }) {

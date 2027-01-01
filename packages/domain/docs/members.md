@@ -73,7 +73,8 @@ Schema and validation: `packages/domain/src/members/profile.ts` (Zod, shared by 
   backup e-mail: a 6-digit code is sent to the number on WhatsApp and typed back, the same flow as
   the backup e-mail (`requestCode` / `confirmCode` with `kind: "whatsapp"` in
   `apps/web/src/server/own-account.ts`; `packages/auth/docs/authentication.md`). A saved profile is
-  needed; the number is then saved with `whatsappVerifiedAt` by `verifyWhatsapp`
+  needed (until then the card's Add button is disabled and a link to the profile says why); the
+  number is then saved with `whatsappVerifiedAt` by `verifyWhatsapp`
   (`packages/db/src/sql/member-profiles.ts`), audited with the number redacted. A number verified
   on another account is refused.
 - Linking by message still works: rules in `packages/domain/src/members/whatsapp-link.ts` (code
@@ -162,6 +163,11 @@ fixed, note, by, at }`. Only `updateProof` / `proofsOf` (`packages/db/src/sql/me
   `universities.read` / `universities.edit`). It lists the approved campuses of one PPI country
   (`?view=universities&country=JP`). **Add University** lists a campus right away (`approved`,
   `source: "manual"`, same duplicate check; audited `CREATE`, not revertible).
+- A listed campus can be corrected (name, city; the profiles that chose it get the new name) or
+  deleted, one or several at a time: it becomes `rejected` with the note "Removed from the list",
+  leaves the public list and the picker, and its members keep the typed name (`universityId` null)
+  and can choose again. Audited, not revertible (add it again instead). The ROR import leaves every
+  row staff changed (`version` above 1) as it is.
 - Review queue: the tab's **Requested** button opens it in a popup. Accept;
   merge into a listed campus of the same country (the proposal is kept as `rejected` with
   `mergedInto`, and every profile pointing at it moves to that campus); or reject with a reason

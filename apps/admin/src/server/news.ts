@@ -27,6 +27,14 @@ const RefInput = z.object({ id: safeId, version: z.number().int().min(1) }).stri
 
 const PUBLISH_NEEDED =
   "You can save drafts; publishing needs the Publish permission on the Article page.";
+const LIVE_NEEDS_PUBLISH =
+  "This article is published or scheduled; changing it needs the Publish permission on the Article page.";
+
+const DELETE_NEEDS_PUBLISH =
+  "This article is published or scheduled; deleting it needs the Publish permission on the Article page.";
+
+const isPublicOrScheduled = (item: ContentItem, now: Date) =>
+  isPubliclyVisible(item, now) || item.status === "scheduled";
 
 const newsAudit =
   (
@@ -58,21 +66,23 @@ export function createNewsActions(deps: NewsDeps) {
     permission: "articles.edit",
     input: SaveInput,
     handler: async (input, principal: Principal, audit) => {
-      if (input.intent === "publish" && !can(principal, "articles.publish")) {
-        throw new RuleViolationError(PUBLISH_NEEDED);
-      }
+      const canPublish = can(principal, "articles.publish");
+      if (input.intent === "publish" && !canPublish) throw new RuleViolationError(PUBLISH_NEEDED);
       const slug = input.slug;
       const now = deps.now();
       const { status, publishAt } = publishState(input.intent, input.publishAt, now);
-      let action: "CREATE" | "UPDATE" | "PUBLISH" = "CREATE";
+      let action: "CREATE" | "UPDATE" | "PUBLISH" | "UNPUBLISH" = "CREATE";
       let revertible = true;
       const saved = await deps.content.write(
         input.id ?? null,
         input.version,
         (current) => {
           if (current) {
-            const wasPublic = isPubliclyVisible(current, now) || current.status === "scheduled";
-            action = input.intent === "publish" && !wasPublic ? "PUBLISH" : "UPDATE";
+            const wasPublic = isPublicOrScheduled(current, now);
+            // Saving a public article as a draft takes it offline: the same step as Make Private.
+            if (wasPublic && !canPublish) throw new RuleViolationError(LIVE_NEEDS_PUBLISH);
+            const publish = input.intent === "publish";
+            action = publish === wasPublic ? "UPDATE" : publish ? "PUBLISH" : "UNPUBLISH";
             revertible = current.slug === slug;
           }
           return {
@@ -107,10 +117,13 @@ export function createNewsActions(deps: NewsDeps) {
       const saved = await deps.content.write(
         id,
         version,
-        (current) => ({
-          ...(current as ContentItem),
-          ...(published ? { status: "published", publishAt: now } : { status: "draft" }),
-        }),
+        (current) => {
+          const item = current as ContentItem;
+          if (!published) return { ...item, status: "draft" };
+          // A date already reached stays, so publishing again does not move the article to the top.
+          const publishAt = item.publishAt && item.publishAt <= now ? item.publishAt : now;
+          return { ...item, status: "published", publishAt };
+        },
         newsAudit(audit, published ? "PUBLISH" : "UNPUBLISH"),
         now,
       );
@@ -121,12 +134,18 @@ export function createNewsActions(deps: NewsDeps) {
   const remove = createGuardedAction({
     permission: "articles.edit",
     input: RefInput,
-    handler: async ({ id, version }, _principal, audit) => {
+    handler: async ({ id, version }, principal, audit) => {
       const now = deps.now();
+      const canPublish = can(principal, "articles.publish");
       await deps.content.write(
         id,
         version,
-        (current) => ({ ...(current as ContentItem), deletedAt: now }),
+        (current) => {
+          const item = current as ContentItem;
+          if (!canPublish && isPublicOrScheduled(item, now))
+            throw new RuleViolationError(DELETE_NEEDS_PUBLISH);
+          return { ...item, deletedAt: now };
+        },
         newsAudit(audit, "DELETE"),
         now,
       );

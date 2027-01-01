@@ -14,6 +14,9 @@ admin actions `apps/admin/src/server/opportunities.ts`, pages `/opportunities` (
   `hidden`. No deadline means open until closed.
 - **Board and archive:** `/opportunities` lists open and past postings (open first, nearest deadline
   first) with filters by type and country. `/opportunities/archive` lists the closed ones.
+- **Country:** chosen from the ISO list (`COUNTRY_CODES`, `shared/countries.ts`) or `ANYWHERE` (online /
+  any country) and stored as the code; the site shows the name in the visitor's language. A name typed
+  before the list existed is shown as it is until the posting is edited.
 - **Texts:** the description and the requirements are article HTML, sanitised when saved and again when shown.
 - **Apply link:** an https link, or empty = apply on the platform (see Applications). The browser never
   receives the link: the button goes to `/opportunities/{id}/apply`, which needs a signed-in account,

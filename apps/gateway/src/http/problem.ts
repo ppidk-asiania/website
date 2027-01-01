@@ -12,10 +12,14 @@ const TITLES: Record<ProblemKey, string> = {
   notFound: "Resource not found",
   rateLimited: "Rate limit exceeded",
   idempotencyKeyRequired: "Idempotency-Key header required",
+  unprocessable: "The e-mail server refused the message",
+  badGateway: "The e-mail server failed",
+  unavailable: "E-mail is not configured",
+  gatewayTimeout: "The e-mail server did not answer in time",
   internal: "Internal server error",
 };
 
-const STATUS: Record<ProblemKey, 400 | 401 | 403 | 404 | 429 | 500> = {
+const STATUS: Record<ProblemKey, 400 | 401 | 403 | 404 | 422 | 429 | 500 | 502 | 503 | 504> = {
   validation: 400,
   unauthorized: 401,
   forbidden: 403,
@@ -23,15 +27,20 @@ const STATUS: Record<ProblemKey, 400 | 401 | 403 | 404 | 429 | 500> = {
   notFound: 404,
   rateLimited: 429,
   idempotencyKeyRequired: 400,
+  unprocessable: 422,
+  badGateway: 502,
+  unavailable: 503,
+  gatewayTimeout: 504,
   internal: 500,
 };
 
-export function problem(
+/** The body only: OpenAPI route handlers answer through `c.json` so their responses stay typed. */
+export function problemBody(
   c: Context<{ Variables: GatewayVariables }>,
   key: ProblemKey,
   extra: Partial<Pick<ProblemDetails, "detail" | "errors">> = {},
-): Response {
-  const body: ProblemDetails = {
+): ProblemDetails {
+  return {
     type: ProblemTypes[key],
     title: TITLES[key],
     status: STATUS[key],
@@ -39,5 +48,14 @@ export function problem(
     requestId: c.get("requestId"),
     ...extra,
   };
-  return c.body(JSON.stringify(body), STATUS[key], { "Content-Type": PROBLEM_CONTENT_TYPE });
+}
+
+export function problem(
+  c: Context<{ Variables: GatewayVariables }>,
+  key: ProblemKey,
+  extra: Partial<Pick<ProblemDetails, "detail" | "errors">> = {},
+): Response {
+  return c.body(JSON.stringify(problemBody(c, key, extra)), STATUS[key], {
+    "Content-Type": PROBLEM_CONTENT_TYPE,
+  });
 }

@@ -1,6 +1,6 @@
 import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
-export const API_SCOPES = ["events.read"] as const;
+export const API_SCOPES = ["events.read", "email.send"] as const;
 export type ApiScope = (typeof API_SCOPES)[number];
 
 export type KeyEnvironment = "live" | "test";

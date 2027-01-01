@@ -44,6 +44,7 @@ if (!values.apply) {
 const now = new Date();
 const docs = db.collection("universities");
 let created = 0;
+let kept = 0;
 for (let i = 0; i < rows.length; i += 400) {
   const chunk = rows.slice(i, i + 400);
   const refs = chunk.map((row) => docs.doc(row.id));
@@ -51,7 +52,9 @@ for (let i = 0; i < rows.length; i += 400) {
   const batch = db.batch();
   chunk.forEach(({ id: _id, ...row }, j) => {
     const fields = { ...row, source: "ror", status: "approved", updatedAt: now };
-    if (existing[j].exists) {
+    if (existing[j].exists && existing[j].data().version > 1) {
+      kept++; // staff corrected it or took it off the list: their change stays
+    } else if (existing[j].exists) {
       batch.update(refs[j], fields);
     } else {
       created++;
@@ -70,5 +73,7 @@ for (let i = 0; i < rows.length; i += 400) {
   });
   await batch.commit();
 }
-console.log(`Done: ${created} new, ${rows.length - created} updated.`);
+console.log(
+  `Done: ${created} new, ${rows.length - created - kept} updated, ${kept} kept as staff left them.`,
+);
 await db.close();

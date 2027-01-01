@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { htmlToText, sanitizeRichText } from "@website/security/html";
+import { articleHtml, htmlToText, sanitizeRichText } from "@website/security/html";
 
 describe("rich text sanitiser (news body, campaigns): allowlist on write AND render", () => {
   it("keeps headings, paragraphs, emphasis, lists, links and https images", () => {
@@ -87,5 +87,26 @@ describe("plain-text part of an e-mail", () => {
         '<h2>Halo</h2><p>Isi <a href="https://a.example">tautan</a></p><script>x()</script>',
       ),
     ).toBe("HaloIsi tautan");
+  });
+});
+
+describe("rich text under a page title (articleHtml)", () => {
+  it("moves the headings one level down when the body uses h1, so the page keeps one h1", () => {
+    expect(
+      articleHtml(
+        '<h1 style="text-align:center">A</h1><h2>B</h2><h3>C</h3><h4>D</h4><p>teks</p><h1>E</h1>',
+      ),
+    ).toBe(
+      '<h2 style="text-align:center">A</h2><h3>B</h3><h4>C</h4><h4>D</h4><p>teks</p><h2>E</h2>',
+    );
+  });
+
+  it("leaves the headings alone when the body has no h1, also when the text mentions one", () => {
+    const html = "<h2>B</h2><p>&lt;h1&gt;</p><h3>C</h3>";
+    expect(articleHtml(html)).toBe(html);
+  });
+
+  it("is as strict as sanitizeRichText", () => {
+    expect(articleHtml('<h1 onclick="x()">A</h1><script>alert(1)</script>')).toBe("<h2>A</h2>");
   });
 });

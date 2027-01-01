@@ -76,7 +76,9 @@ export default async function SponsorshipPage() {
                   <td>
                     <a href={`/events/${row.slug}`}>{row.title}</a>
                   </td>
-                  <td>{formatEventDate(row.startsAt, row.timezone)}</td>
+                  <td>
+                    {formatEventDate(row.startsAt, row.timezone, DICTIONARIES[language].locale)}
+                  </td>
                   <td>{row.attendance ?? t.unknown}</td>
                 </tr>
               ))}

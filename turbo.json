@@ -20,6 +20,12 @@
     "dev": {
       "cache": false,
       "persistent": true,
+      "passThroughEnv": ["*"],
+      "with": ["//#db:tunnel"]
+    },
+    "//#db:tunnel": {
+      "cache": false,
+      "persistent": true,
       "passThroughEnv": ["*"]
     },
     "start": {

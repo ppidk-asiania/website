@@ -158,6 +158,58 @@ describe("News CMS: save draft, publish, schedule", () => {
     expect(auditEntries().map((e) => e["action"])).toEqual(["CREATE", "PUBLISH", "UNPUBLISH"]);
   });
 
+  it("publishing again keeps the date of an article that was already public", async () => {
+    const created = await actions().save(...as(publisher))({
+      ...article,
+      version: null,
+      intent: "publish",
+    });
+    const id = created.ok ? created.data.id : "";
+    now = new Date("2026-11-18T05:00:00Z");
+    const toggle = (version: number, published: boolean) =>
+      actions().setPublished(...as(publisher))({ id, version, published });
+    await toggle(1, true); // "Publish" on a selection that holds a public article
+    await toggle(2, false);
+    await toggle(3, true);
+    expect(await store.get(id)).toMatchObject({
+      status: "published",
+      publishAt: new Date(article.publishAt),
+    });
+  });
+
+  it("Publish on a scheduled article makes it public now", async () => {
+    const scheduled = await actions().save(...as(publisher))({
+      ...article,
+      publishAt: "2026-10-19T00:00:00.000Z",
+      version: null,
+      intent: "publish",
+    });
+    const id = scheduled.ok ? scheduled.data.id : "";
+    await actions().setPublished(...as(publisher))({ id, version: 1, published: true });
+    expect(await store.get(id)).toMatchObject({ status: "published", publishAt: now });
+  });
+
+  it.each(["2026-10-18T04:00:00.000Z", "2026-10-19T00:00:00.000Z"])(
+    "deleting a published or scheduled article (%s) needs the Publish permission",
+    async (publishAt) => {
+      const created = await actions().save(...as(publisher))({
+        ...article,
+        publishAt,
+        version: null,
+        intent: "publish",
+      });
+      const id = created.ok ? created.data.id : "";
+      expect(await actions().remove(...as(editor))({ id, version: 1 })).toMatchObject({
+        error: "refused",
+        issues: [expect.stringContaining("Publish permission")],
+      });
+      expect((await store.get(id))?.deletedAt).toBeNull();
+      expect(await actions().remove(...as(publisher))({ id, version: 1 })).toMatchObject({
+        ok: true,
+      });
+    },
+  );
+
   it("delete moves the article to trash (soft delete, revertible from the Audit Log)", async () => {
     const created = await actions().save(...as(editor))({
       ...article,
@@ -244,6 +296,46 @@ describe("News CMS: published articles", () => {
     const id = created.ok ? created.data.id : "";
     await actions().save(...as(publisher))({ ...article, id, version: 1, intent: "publish" });
     expect(auditEntries().map((e) => e["action"])).toEqual(["CREATE", "PUBLISH"]);
+  });
+});
+
+describe("News CMS: saving a public or scheduled article as a draft", () => {
+  it.each([
+    ["published", "2026-10-18T04:00:00.000Z"],
+    ["scheduled", "2026-10-19T00:00:00.000Z"],
+  ])("a %s article stays as it is without the Publish permission", async (status, publishAt) => {
+    const created = await actions().save(...as(publisher))({
+      ...article,
+      publishAt,
+      version: null,
+      intent: "publish",
+    });
+    const id = created.ok ? created.data.id : "";
+    expect(
+      await actions().save(...as(editor))({
+        ...article,
+        title: "Changed",
+        publishAt,
+        id,
+        version: 1,
+        intent: "draft",
+      }),
+    ).toMatchObject({ error: "refused", issues: [expect.stringContaining("Publish permission")] });
+    expect(await store.get(id)).toMatchObject({ status, title: article.title, version: 1 });
+    expect(auditEntries().map((e) => e["action"])).toEqual(["CREATE"]);
+  });
+
+  it("with the Publish permission it goes back to draft and is audited as UNPUBLISH", async () => {
+    const created = await actions().save(...as(publisher))({
+      ...article,
+      version: null,
+      intent: "publish",
+    });
+    const id = created.ok ? created.data.id : "";
+    expect(
+      await actions().save(...as(publisher))({ ...article, id, version: 1, intent: "draft" }),
+    ).toMatchObject({ ok: true, data: { status: "draft" } });
+    expect(auditEntries().map((e) => e["action"])).toEqual(["CREATE", "UNPUBLISH"]);
   });
 });
 

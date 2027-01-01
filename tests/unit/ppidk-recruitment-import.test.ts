@@ -24,7 +24,7 @@ const base: Omit<PpidkRecruitmentTables, "interview_assessments"> = {
   users: tsv(
     ["id", "email"],
     [
-      ["1", "ana@example.org"],
+      ["1", "ana@ppiasiania.example"],
       ["2", "rio@example.org"],
       ["9", "NULL"],
     ],

@@ -1,13 +1,12 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { DICTIONARIES, LANG_COOKIE, languageFrom } from "@/i18n/dictionaries";
+import { unlistedMetadata } from "@/i18n/localized";
 import { verification } from "@/server/verification-wiring";
 import { LetterContent } from "./letter-content";
 
-export const metadata: Metadata = {
-  title: "Verifikasi Dokumen",
-  robots: { index: false, follow: false },
-};
+export const generateMetadata = (): Promise<Metadata> =>
+  unlistedMetadata((t) => t.verification.title);
 export const instant = false;
 
 const ZONE = "Asia/Jakarta";

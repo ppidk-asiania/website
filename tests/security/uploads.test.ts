@@ -160,4 +160,28 @@ describe("image upload route (POST /api/uploads/<preset>)", () => {
     const body = (await response.json()) as { path: string };
     expect(body.path).toMatch(/^home\/welcome_/);
   });
+
+  it.each([
+    ["sponsor", "sponsors.edit", "sponsors", "sponsors"],
+    ["donation", "finance.donations", "donations/channels", "finance"],
+    ["item", "inventory.edit", "inventory/items", "inventory"],
+    ["opportunity", "opportunities.edit", "opportunities/images", "opportunities"],
+  ])(
+    "%s images need the permission of their own page (%s), not the event or article one",
+    async (preset, permission, folder, module) => {
+      const png = await sharp({
+        create: { width: 10, height: 10, channels: 3, background: "#000" },
+      })
+        .png()
+        .toBuffer();
+      const others = staff(["events.edit", "articles.edit"]);
+      expect((await asEditor(preset, post(png), others)).status).toBe(403);
+      const response = await asEditor(preset, post(png), staff([permission]));
+      expect(response.status).toBe(201);
+      const body = (await response.json()) as { path: string; url: string | null };
+      expect(body.path.startsWith(`${folder}/${preset}_`)).toBe(true);
+      expect(body.url).toEqual(expect.any(String));
+      expect(audit).toEqual([expect.objectContaining({ action: "UPLOAD", module })]);
+    },
+  );
 });

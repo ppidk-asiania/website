@@ -165,6 +165,9 @@ export const EventInputSchema = z
     title: safeText(200).pipe(z.string().min(3, "Enter a title (at least 3 characters).")),
     type: z.enum(EVENT_TYPES, { error: "Choose an event type." }),
     startsAt: z.coerce.date({ error: "Enter the event date and time." }),
+    endsAt: z.iso
+      .datetime({ error: "Enter when the event ends." })
+      .transform((value) => new Date(value)),
     timezone: TimezoneSchema,
     registrationClosesAt: z.coerce.date().nullable(),
     location: safeText(300).pipe(z.string().min(2, "Enter the location.")),
@@ -208,6 +211,10 @@ export const EventInputSchema = z
   .refine((e) => e.registrationClosesAt === null || e.registrationClosesAt <= e.startsAt, {
     path: ["registrationClosesAt"],
     message: "The deadline must be on or before the event date.",
+  })
+  .refine((e) => e.endsAt > e.startsAt, {
+    path: ["endsAt"],
+    message: "The end must be after the start.",
   });
 export type EventInput = z.infer<typeof EventInputSchema>;
 

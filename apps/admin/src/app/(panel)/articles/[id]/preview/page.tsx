@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { formatNewsDate } from "@website/domain/content";
-import { sanitizeRichText } from "@website/security/html";
+import { articleHtml } from "@website/security/html";
 import { safeId } from "@website/security/validation";
 import { ArticleView } from "@website/ui";
 import { AccessMessage } from "@/components/access-message";
@@ -28,7 +28,7 @@ export default async function ArticlePreviewPage({ params }: { params: Promise<{
         date={formatNewsDate(item.publishAt ?? item.updatedAt, "id")}
         category={label(NEWS_CATEGORY_LABELS, item.category, "id")}
         image={item.featuredImage}
-        safeHtml={sanitizeRichText(item.body)}
+        safeHtml={articleHtml(item.body)}
         tags={item.tags.map((tag) => ({
           label: tag,
           href: `${web}/news?tag=${encodeURIComponent(tag)}`,

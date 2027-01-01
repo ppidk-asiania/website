@@ -59,7 +59,8 @@ function NavMenu({
   home,
   pathname,
 }: Props & { pathname: string }) {
-  const [collapsed, setCollapsed] = useState(false);
+  // null until measured: the server cannot know the width, so globals.css picks the row or the burger by screen size.
+  const [collapsed, setCollapsed] = useState<boolean | null>(null);
   const [open, setOpen] = useState(false);
   // The sliding underline: shown under the hovered/focused link, parked under the current page's link otherwise (the
   // CSS mark on that link is the resting underline, so it is there before this script runs). It animates only after
@@ -226,6 +227,7 @@ function NavMenu({
       aria-label={label}
       className="site-header__menu"
       data-collapsed={collapsed || undefined}
+      data-unmeasured={collapsed === null || undefined}
     >
       <div className="site-header__row">
         <ul
@@ -271,7 +273,7 @@ function NavMenu({
           style={{ "--x": `${line.x}px`, "--w": `${line.w}px` } as CSSProperties}
         />
       </div>
-      {collapsed && (
+      {collapsed !== false && (
         <button
           ref={burgerRef}
           type="button"

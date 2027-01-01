@@ -14,7 +14,7 @@ automatically by this repository. Start with:
 - [ ] `SESSION_SECRET` (≥ 32 characters), the same in web, admin and store, kept only in the cPanel **Setup Node.js App** screens and the password manager
 - [ ] The old Firebase project: delete it (or at least its service-account keys) once nobody needs its accounts list
 - [ ] cPanel MySQL: one database, one MySQL user per app (`../../docs/deployment.md` → One-time setup)
-- [ ] Files folder `FILE_STORAGE_DIR` outside the app folders; nightly dump + files backup and a weekly off-server copy (`../../docs/disaster-recovery.md`)
+- [ ] Nightly database dump (uploaded files included) and a weekly off-server copy (`../../docs/disaster-recovery.md`)
 - [ ] DomaiNesia cPanel: four Node.js apps, domains + AutoSSL, env vars per app, Cron Jobs (`../../docs/deployment.md`)
-- [ ] Resend: verified sending subdomains, SPF/DKIM/DMARC
+- [ ] E-mail: Google Workspace mailbox and App Password on the gateway (`../../docs/deployment.md`), SPF/DKIM/DMARC for `ppiasiania.id`
 - [ ] Budget alerts on GCP

@@ -12,8 +12,8 @@ test("web home responds with security headers", async ({ request }) => {
 test("public pages are available without signing in", async ({ request }) => {
   for (const [path, title] of [
     ["/", "Asia dan Oseania"],
-    ["/news", "Blog &amp; Article"],
-    ["/map", "Map PPI Negara"],
+    ["/news", "Blog &amp; Articles"],
+    ["/map", "Map of PPI Associations"],
     ["/events", "Events"],
     ["/gallery", "Our Gallery"],
     ["/about", "About us"],
@@ -24,6 +24,16 @@ test("public pages are available without signing in", async ({ request }) => {
     expect(response.status(), path).toBe(200);
     expect(await response.text(), path).toContain(title);
   }
+});
+
+test("search engines find the sitemap; links carry a preview image", async ({ request }) => {
+  expect(await (await request.get("/robots.txt")).text()).toContain("/sitemap.xml");
+  const sitemap = await request.get("/sitemap.xml");
+  expect(sitemap.status()).toBe(200);
+  expect(await sitemap.text()).toContain("/about</loc>");
+  expect(await (await request.get("/about")).text()).toMatch(
+    /property="og:image" content="[^"]+\/share\.png"/,
+  );
 });
 
 test("old /articles links go to /news; unknown articles show the 404 page", async ({ request }) => {

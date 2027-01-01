@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import type { Database } from "./store";
+import type { Database, Transaction } from "./store";
 import type { AuditEvent, Snapshot } from "@website/audit";
 import {
   normalizeUniversityName,
@@ -25,6 +25,7 @@ function toUniversity(id: string, data: Record<string, unknown>): University {
 
 const reviewSnapshot = (u: University): Snapshot => ({
   name: u.name,
+  city: u.city,
   status: u.status,
   mergedInto: u.mergedInto,
   reviewNote: u.reviewNote,
@@ -37,12 +38,88 @@ export type UniversityDecision =
 
 const PROFILE_LIMIT = 400;
 
+type ChangeAudit = (
+  before: Snapshot,
+  after: Snapshot,
+  current: University,
+  next: University,
+) => AuditEvent;
+
 export function createSqlUniversityStore(db: Database) {
   const docs = db.collection("universities");
   const profiles = db.collection("memberProfiles");
   const auditLog = createSqlAuditWriter(db);
   const read = (id: string, data: unknown) => toUniversity(id, data as Record<string, unknown>);
   const byName = (a: University, b: University) => a.name.localeCompare(b.name);
+
+  async function refuseDuplicate(
+    tx: Transaction,
+    countryCode: string,
+    normalizedName: string,
+    except: string | null,
+  ): Promise<void> {
+    const sameCountry = docs.where("countryCode", "==", countryCode);
+    const [sameName, sameAlias] = await Promise.all([
+      tx.get(sameCountry.where("normalizedName", "==", normalizedName)),
+      tx.get(sameCountry.where("aliasesNormalized", "array-contains", normalizedName)),
+    ]);
+    const existing = [...sameName.docs, ...sameAlias.docs]
+      .map((doc) => read(doc.id, doc.data()))
+      .filter((u) => u.status !== "rejected" && u.id !== except)
+      .sort((a, b) => Number(b.status === "approved") - Number(a.status === "approved"))[0];
+    if (existing) {
+      throw new RuleViolationError(
+        existing.status === "approved"
+          ? `This campus is already listed as "${existing.name}". Choose it from the list.`
+          : "This campus was already proposed and is waiting for review.",
+      );
+    }
+  }
+
+  async function profilesOf(tx: Transaction, id: string) {
+    const found = await tx.get(profiles.where("universityId", "==", id).limit(PROFILE_LIMIT + 1));
+    if (found.size > PROFILE_LIMIT) {
+      throw new RuleViolationError(`At most ${PROFILE_LIMIT} profiles can move at once.`);
+    }
+    return found.docs;
+  }
+
+  /** Changes a listed campus and the member profiles that point at it, in one transaction. */
+  function changeListed(
+    id: string,
+    expectedVersion: number,
+    change: (
+      current: University,
+      tx: Transaction,
+    ) => Promise<Partial<University>> | Partial<University>,
+    profilePatch: (next: University) => { universityId?: null; university?: string },
+    audit: ChangeAudit,
+    now: Date,
+  ): Promise<University> {
+    const ref = docs.doc(safeId.parse(id));
+    return db.runTransaction(async (tx) => {
+      const snapshot = await tx.get(ref);
+      const current = snapshot.exists ? read(id, snapshot.data()) : null;
+      if (current?.status !== "approved") {
+        throw new RuleViolationError("This campus is not on the list any more.");
+      }
+      if (current.version !== expectedVersion) {
+        throw new ConcurrencyConflictError("universities version changed");
+      }
+      const fields = {
+        ...(await change(current, tx)),
+        version: current.version + 1,
+        updatedAt: now,
+      };
+      const pointing = await profilesOf(tx, id);
+      const next: University = { ...current, ...fields };
+      const log = await auditLog.begin(tx);
+      tx.update(ref, fields);
+      for (const doc of pointing) tx.update(profiles.doc(doc.id), profilePatch(next));
+      log.append(audit(reviewSnapshot(current), reviewSnapshot(next), current, next));
+      return next;
+    });
+  }
 
   function insert(
     status: "pending" | "approved",
@@ -55,29 +132,7 @@ export function createSqlUniversityStore(db: Database) {
     const normalizedName = normalizeUniversityName(name);
     const ref = docs.doc(randomUUID());
     return db.runTransaction(async (tx) => {
-      const [sameName, sameAlias] = await Promise.all([
-        tx.get(
-          docs
-            .where("countryCode", "==", proposal.countryCode)
-            .where("normalizedName", "==", normalizedName),
-        ),
-        tx.get(
-          docs
-            .where("countryCode", "==", proposal.countryCode)
-            .where("aliasesNormalized", "array-contains", normalizedName),
-        ),
-      ]);
-      const existing = [...sameName.docs, ...sameAlias.docs]
-        .map((doc) => read(doc.id, doc.data()))
-        .filter((u) => u.status !== "rejected")
-        .sort((a, b) => Number(b.status === "approved") - Number(a.status === "approved"))[0];
-      if (existing) {
-        throw new RuleViolationError(
-          existing.status === "approved"
-            ? `This campus is already listed as "${existing.name}". Choose it from the list.`
-            : "This campus was already proposed and is waiting for review.",
-        );
-      }
+      await refuseDuplicate(tx, proposal.countryCode, normalizedName, null);
       const approved = status === "approved";
       const fields: Omit<University, "id"> = {
         name,
@@ -151,17 +206,57 @@ export function createSqlUniversityStore(db: Database) {
       return insert("approved", userId, proposal, now, audit);
     },
 
+    /** Corrects the name or the city of a listed campus; its members' profiles get the new name. */
+    update(
+      id: string,
+      expectedVersion: number,
+      input: { readonly name: string; readonly city: string },
+      audit: ChangeAudit,
+      now: Date,
+    ): Promise<University> {
+      return changeListed(
+        id,
+        expectedVersion,
+        async (current, tx) => {
+          const normalizedName = normalizeUniversityName(input.name);
+          await refuseDuplicate(tx, current.countryCode, normalizedName, id);
+          return { name: input.name, normalizedName, city: input.city || null };
+        },
+        (next) => ({ university: next.name }),
+        audit,
+        now,
+      );
+    },
+
+    /** Takes a campus off the list. Members keep the typed name and choose a campus again. */
+    remove(
+      id: string,
+      expectedVersion: number,
+      userId: string,
+      audit: ChangeAudit,
+      now: Date,
+    ): Promise<University> {
+      return changeListed(
+        id,
+        expectedVersion,
+        () => ({
+          status: "rejected",
+          reviewedBy: userId,
+          reviewedAt: now,
+          reviewNote: "Removed from the list",
+        }),
+        () => ({ universityId: null }),
+        audit,
+        now,
+      );
+    },
+
     review(
       id: string,
       expectedVersion: number,
       decision: UniversityDecision,
       reviewerId: string,
-      audit: (
-        before: Snapshot,
-        after: Snapshot,
-        current: University,
-        next: University,
-      ) => AuditEvent,
+      audit: ChangeAudit,
       now: Date,
     ): Promise<University> {
       const ref = docs.doc(safeId.parse(id));
@@ -183,13 +278,7 @@ export function createSqlUniversityStore(db: Database) {
             throw new RuleViolationError("Merge into an approved campus of the same country.");
           }
         }
-        const pointing =
-          decision.type === "approve"
-            ? null
-            : await tx.get(profiles.where("universityId", "==", id).limit(PROFILE_LIMIT + 1));
-        if (pointing && pointing.size > PROFILE_LIMIT) {
-          throw new RuleViolationError(`At most ${PROFILE_LIMIT} profiles can move at once.`);
-        }
+        const pointing = decision.type === "approve" ? [] : await profilesOf(tx, id);
         const next: University = {
           ...current,
           status: decision.type === "approve" ? "approved" : "rejected",
@@ -210,7 +299,7 @@ export function createSqlUniversityStore(db: Database) {
           version: next.version,
           updatedAt: now,
         });
-        for (const doc of pointing?.docs ?? []) {
+        for (const doc of pointing) {
           tx.update(
             profiles.doc(doc.id),
             target ? { universityId: target.id, university: target.name } : { universityId: null },

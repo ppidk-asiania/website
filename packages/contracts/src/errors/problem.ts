@@ -26,5 +26,9 @@ export const ProblemTypes = {
   notFound: "https://api.example.org/problems/not-found",
   rateLimited: "https://api.example.org/problems/rate-limited",
   idempotencyKeyRequired: "https://api.example.org/problems/idempotency-key-required",
+  unprocessable: "https://api.example.org/problems/unprocessable",
+  badGateway: "https://api.example.org/problems/bad-gateway",
+  unavailable: "https://api.example.org/problems/unavailable",
+  gatewayTimeout: "https://api.example.org/problems/gateway-timeout",
   internal: "https://api.example.org/problems/internal",
 } as const;

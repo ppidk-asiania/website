@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { AuthCard } from "@/components/auth-form";
 import { authMetadata, Localized } from "@/i18n/localized";
@@ -12,8 +11,8 @@ type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 export default function VerifyEmailPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <Localized
-      render={(t) => (
-        <AuthCard text={t.auth}>
+      render={(t, language) => (
+        <AuthCard text={t.auth} language={language}>
           <Suspense fallback={<p className="auth-footer">{t.auth.checking}</p>}>
             <Outcome searchParams={searchParams} t={t.auth} />
           </Suspense>
@@ -31,7 +30,7 @@ async function Outcome({ searchParams, t }: { searchParams: SearchParams; t: Dic
       <h1>{verified ? t.confirmed : t.broken}</h1>
       <p>{verified ? t.confirmedText : t.brokenText}</p>
       <p className="auth-footer">
-        <Link href="/settings/account">{t.goAccount}</Link>
+        <a href="/settings/start">{t.goAccount}</a>
       </p>
     </div>
   );

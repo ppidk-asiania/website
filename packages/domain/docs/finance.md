@@ -177,7 +177,7 @@ Imported with the programmes (`packages/domain/docs/programs.md` → Import from
 ## Donations (N5.4)
 
 Money is sent outside the platform (DEC-26). `donationChannels` (label, how to send, QR image,
-currency, published) are managed on the admin Finance > Donations page with the extra
+upload preset `donation`, currency, published) are managed on the admin Finance > Donations page with the extra
 `finance.donations`. A signed-in member opens `/donate`, picks a published channel, types the
 amount (converted to minor units with the channel's currency), an optional message, "show my name"
 and uploads an image or PDF proof (private, up to 5 MB): `donations/{id}` is `pending`. A holder of

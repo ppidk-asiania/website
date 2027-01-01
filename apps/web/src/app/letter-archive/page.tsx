@@ -2,14 +2,13 @@ import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { archiveChip, parseArchiveQuery, type ArchiveQuery } from "@website/domain/documents";
 import { DICTIONARIES, LANG_COOKIE, languageFrom } from "@/i18n/dictionaries";
+import { unlistedMetadata } from "@/i18n/localized";
 import { ARCHIVE_COOKIE } from "@/server/letter-archive";
 import { letterArchive } from "@/server/letter-archive-wiring";
 import { GuestBook } from "./guest-book";
 
-export const metadata: Metadata = {
-  title: "Arsip Surat",
-  robots: { index: false, follow: false },
-};
+export const generateMetadata = (): Promise<Metadata> =>
+  unlistedMetadata((t) => t.letterArchive.title);
 export const instant = false;
 
 const href = (query: ArchiveQuery, change: Partial<ArchiveQuery>) => {

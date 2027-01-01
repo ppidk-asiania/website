@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { isValidSlug } from "@website/domain/shared";
 import { DICTIONARIES, LANG_COOKIE, languageFrom } from "@/i18n/dictionaries";
 import { cityOf } from "@/lib/event-time";
+import { shareCard } from "@/lib/share";
 import { publicAlbumBySlug } from "@/server/gallery";
 
 export const instant = false;
@@ -17,7 +18,8 @@ export async function generateMetadata({
   if (!album) return {};
   return {
     title: album.eventTitle,
-    openGraph: { title: album.eventTitle, images: album.cover ? [album.cover.url] : [] },
+    ...(album.eventDescription ? { description: album.eventDescription.slice(0, 200) } : {}),
+    openGraph: { ...shareCard(album.cover), title: album.eventTitle },
   };
 }
 
@@ -39,6 +41,7 @@ export default async function AlbumPage({ params }: PageProps<"/gallery/[slug]">
   const year = album.eventStartsAt ? String(album.eventStartsAt.getFullYear()) : null;
   const city = album.eventLocation ? cityOf(album.eventLocation) : null;
   const type = album.eventType ? t.events.types[album.eventType] : null;
+  const brief = album.eventDescription?.trim().split(/\n{2,}/)[0];
   const photos = album.images;
   return (
     <main className="site-event site-album">
@@ -60,7 +63,7 @@ export default async function AlbumPage({ params }: PageProps<"/gallery/[slug]">
             {city && <span className="site-album__pill">{city}</span>}
             {type && <span className="site-album__pill">{type}</span>}
           </div>
-          <p className="site-album__brief">{t.gallery.brief}</p>
+          {brief && <p className="site-album__brief">{brief}</p>}
         </header>
 
         <hr className="site-album__divider" />

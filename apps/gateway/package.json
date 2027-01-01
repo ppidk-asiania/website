@@ -18,6 +18,7 @@
     "@website/contracts": "workspace:*",
     "@website/db": "workspace:*",
     "@website/domain": "workspace:*",
+    "@website/email": "workspace:*",
     "@website/observability": "workspace:*",
     "@website/security": "workspace:*",
     "hono": "4.13.23",

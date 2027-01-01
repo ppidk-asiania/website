@@ -43,6 +43,7 @@ const event = {
   title: "Simposium 2026",
   type: "seminar",
   startsAt: "2026-11-20T02:00:00.000Z",
+  endsAt: "2026-11-20T05:00:00.000Z",
   timezone: "Asia/Tokyo",
   registrationClosesAt: null,
   location: "Tokyo",

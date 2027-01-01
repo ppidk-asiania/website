@@ -75,7 +75,7 @@ async function NewsList({ searchParams }: Pick<PageProps<"/news">, "searchParams
 
       <ListResults
         count={items.length}
-        empty={t.news.empty}
+        empty={all.length === 0 ? t.news.empty : t.events.noMatch}
         page={page}
         pages={pages}
         hrefOf={(n) => newsHref(query, n)}
