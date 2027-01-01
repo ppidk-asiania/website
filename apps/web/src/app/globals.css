@@ -752,7 +752,12 @@ body > main {
   }
 
   .site-footer__list {
-    gap: var(--space-3);
+    gap: 0;
+  }
+
+  .site-footer :is(.site-footer__list, .site-footer__legal) a {
+    display: block;
+    padding-block: var(--space-2);
   }
 
   .site-footer__social svg {
@@ -970,6 +975,13 @@ body > main {
   background: var(--color-bg);
   color: var(--color-text);
   font: inherit;
+}
+
+/* iPhones zoom the page in when a field under 16px gets the focus. */
+@media (max-width: 48rem) {
+  .site-lists__bar .ui-input {
+    font-size: var(--text-base);
+  }
 }
 
 .site-lists__bar .ui-input::placeholder {
@@ -1396,6 +1408,12 @@ body:has(.site-unit) .site-footer {
   aspect-ratio: 5 / 1;
   object-fit: cover;
   object-position: center;
+}
+
+@media (max-width: 48rem) {
+  .site-article__banner {
+    aspect-ratio: 16 / 9;
+  }
 }
 
 .site-article__body {
@@ -2333,6 +2351,18 @@ img.home-logos__mark {
   color: inherit;
 }
 
+/* Phones: a finger-sized area around each icon; the icons stay where they are. */
+@media (max-width: 48rem) {
+  .ppi-slider__social {
+    gap: 0;
+    margin: calc(-1 * var(--space-3));
+  }
+
+  .ppi-slider__social a {
+    padding: var(--space-3);
+  }
+}
+
 .ppi-slider__social svg {
   display: block;
   width: var(--space-5);
@@ -2528,6 +2558,21 @@ img.home-logos__mark {
   white-space: nowrap;
   -webkit-text-stroke: 1px var(--story-gold-line);
   pointer-events: none;
+}
+
+/* Phones, list pages: a shorter hero and fade, so the filters are near the first screen (PageHeroMotion does not pin it). */
+@media (max-width: 48rem) {
+  .site-about__story--hero {
+    margin-bottom: calc(var(--space-16) * -1.5);
+  }
+
+  .site-about__story--hero::after {
+    height: calc(var(--space-16) * 2);
+  }
+
+  .site-about__story--hero .site-about__hero {
+    min-height: 50svh;
+  }
 }
 
 .site-about__title {
@@ -3657,6 +3702,13 @@ img.home-logos__mark {
   height: calc((var(--flight-steps) - 1) * 75svh + 100svh);
 }
 
+/* Phones: 40% of a screen per step, or the story is some 18 screens of swiping. */
+@media (max-width: 48rem) {
+  .home-flight {
+    height: calc((var(--flight-steps) - 1) * 40svh + 100svh);
+  }
+}
+
 .home-flight__stage {
   position: sticky;
   top: var(--stage-gap);
@@ -3804,23 +3856,22 @@ img.home-logos__mark {
     white-space: nowrap;
   }
 
-  /* Past events: the title and View Events share one line, and the arrows go (swipe instead). */
+  /* Past events and news: the View button sits under the title, and the arrows go (swipe instead). */
   .home-events .card-rail__arrows {
     display: none;
   }
 
-  .home-events .card-rail__head,
-  .home-events .card-rail__tools {
-    flex-wrap: nowrap;
+  :is(.home-events, .home-news) .card-rail__head {
+    flex-direction: column;
+    align-items: flex-start;
   }
 
   .home-events h2 {
     font-size: var(--text-2xl);
     line-height: var(--leading-2xl);
-    white-space: nowrap;
   }
 
-  .home-events .card-rail__all {
+  :is(.home-events, .home-news) .card-rail__all {
     padding: 0 var(--space-4);
     white-space: nowrap;
   }

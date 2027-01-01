@@ -31,15 +31,21 @@ function useScrollMotion(
   }, [setup]);
 }
 
-/** About hero: pinned while the title swells away (calm: fades) and the layers part; on a mouse, each layer leans with the pointer by its data-depth. */
-function aboutHero(gsap: typeof Gsap, calm = false, phone = false) {
+/** About hero: pinned (unless `pin` is off) while the title swells away (calm: fades) and the layers part; on a mouse, each layer leans with the pointer by its data-depth. */
+function aboutHero(gsap: typeof Gsap, calm = false, phone = false, pin = true) {
   const hero = document.querySelector<HTMLElement>(".site-about__hero");
   if (!hero) return;
   const q = gsap.utils.selector(hero);
   gsap
     .timeline({
       defaults: { ease: "none" },
-      scrollTrigger: { trigger: hero, start: "top top", end: "+=80%", pin: true, scrub: 0.4 },
+      scrollTrigger: {
+        trigger: hero,
+        start: "top top",
+        end: pin ? "+=80%" : "bottom top",
+        pin,
+        scrub: 0.4,
+      },
     })
     .to(
       q(".site-about__title"),
@@ -475,8 +481,12 @@ function aboutOrg(gsap: typeof Gsap, calm: boolean) {
 }
 
 /** The About hero on another page: the pinned title and the pointer parallax, nothing else. */
+/** The hero on the list pages: not pinned on phones, so the list is one swipe away. */
+const pageHero = (gsap: typeof Gsap, calm: boolean, phone: boolean) =>
+  aboutHero(gsap, calm, phone, !phone);
+
 export function PageHeroMotion() {
-  useScrollMotion(aboutHero);
+  useScrollMotion(pageHero);
   return null;
 }
 
