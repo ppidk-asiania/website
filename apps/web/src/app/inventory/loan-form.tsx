@@ -46,21 +46,10 @@ export function LoanForm(props: {
       } else {
         const file = form.get("statement");
         if (!(file instanceof File) || file.size === 0) return setState("failed");
-        const query = new URLSearchParams({
-          item: fields.itemId,
-          quantity: String(fields.quantity),
-          purpose: fields.purpose,
-          place: fields.place,
-          from: fields.from,
-          to: fields.to,
-          name: text("name"),
-          email: text("email"),
-          phone: text("phone"),
-        });
-        response = await fetch(`/api/inventory/outsider?${query}`, {
+        response = await fetch("/api/inventory/outsider", {
           method: "POST",
           headers: { "x-captcha-token": await captchaToken("loan_request") },
-          body: file,
+          body: form, // the personal details travel in the body, never in the address
         });
       }
       if (response.ok) {

@@ -5,6 +5,7 @@ import { MAX_PROOF_BYTES } from "@website/domain/members";
 import type { Message } from "@website/domain/messaging";
 import { isPdf, RuleViolationError } from "@website/domain/shared";
 import { jsonError, readBodyLimited } from "@website/security";
+import { readFormLimited } from "./form-body";
 
 export interface LoanRequestDeps {
   readonly loans: Pick<
@@ -79,26 +80,29 @@ export function createLoanRequests(deps: LoanRequestDeps) {
     return created();
   };
 
-  /** An outsider: the fields travel in the query string, the signed statement (a PDF) is the body. */
+  /** An outsider: a form with their details and the signed statement (a PDF). Nothing personal is in the URL. */
   const outsider = async (request: Request): Promise<Response> => {
-    const query = new URL(request.url).searchParams;
-    const parsed = OutsiderLoanSchema.safeParse({
-      itemId: query.get("item") ?? "",
-      quantity: Number(query.get("quantity")),
-      purpose: query.get("purpose") ?? "",
-      place: query.get("place") ?? "",
-      from: query.get("from") ?? "",
-      to: query.get("to") ?? "",
-      name: query.get("name") ?? "",
-      email: query.get("email") ?? "",
-      phone: query.get("phone") ?? "",
-    });
-    if (!parsed.success) return refused("invalid");
     if (!(await deps.captcha(request.headers.get("x-captcha-token") ?? ""))) {
       return refused("captcha", 403);
     }
-    const bytes = await readBodyLimited(request, MAX_PROOF_BYTES);
-    if (bytes === null) return refused("too_large", 413);
+    const form = await readFormLimited(request, MAX_PROOF_BYTES);
+    if (form === "too_large") return refused("too_large", 413);
+    if (form === "invalid") return refused("invalid");
+    const parsed = OutsiderLoanSchema.safeParse({
+      itemId: form.get("item"),
+      quantity: Number(form.get("quantity")),
+      purpose: form.get("purpose"),
+      place: form.get("place"),
+      from: form.get("from"),
+      to: form.get("to"),
+      name: form.get("name"),
+      email: form.get("email"),
+      phone: form.get("phone"),
+    });
+    const statement = form.get("statement");
+    if (!parsed.success || !(statement instanceof File)) return refused("invalid");
+    if (statement.size > MAX_PROOF_BYTES) return refused("too_large", 413);
+    const bytes = new Uint8Array(await statement.arrayBuffer());
     if (!isPdf(bytes)) return refused("not_pdf");
     const id = deps.uuid();
     const path = `inventory/statements/${id}.pdf`;
