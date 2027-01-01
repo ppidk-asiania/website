@@ -42,7 +42,7 @@ export function Modal({
   const dialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (open && !dialog.current?.open) dialog.current?.showModal();
-  }, [open]);
+  }); // after every render: Escape closes the native dialog, also when the parent keeps the popup open
 
   if (!open) return null;
 

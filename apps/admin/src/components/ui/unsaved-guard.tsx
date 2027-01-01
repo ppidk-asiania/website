@@ -42,9 +42,25 @@ export function useUnsavedGuard(
       event.stopPropagation();
       setPending({ run: () => router.push(href) });
     };
+    // The browser's Back and Forward inside the panel. A browser without the Navigation API just leaves.
+    const history = "navigation" in window ? window.navigation : null;
+    let agreed = false;
+    const onTraverse = (event: NavigateEvent) => {
+      if (agreed || event.navigationType !== "traverse" || !event.cancelable) return;
+      event.preventDefault();
+      const { key } = event.destination;
+      setPending({
+        run: () => {
+          agreed = true;
+          history?.traverseTo(key);
+        },
+      });
+    };
+    history?.addEventListener("navigate", onTraverse);
     window.addEventListener("beforeunload", onUnload);
     document.addEventListener("click", onClick, true);
     return () => {
+      history?.removeEventListener("navigate", onTraverse);
       window.removeEventListener("beforeunload", onUnload);
       document.removeEventListener("click", onClick, true);
     };

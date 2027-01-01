@@ -230,9 +230,9 @@ router.push("/things"); router.refresh();
     `Tabs`, `SelectCheckbox`, `RowMenu` + `MenuItem` + `MenuDivider` (the `⋯`
     menu keeps its own open state and closes when an item is clicked).
   - `useUnsavedGuard(open, value)` (`ui/unsaved-guard.tsx`): asks "Leave without saving?" when a
-    changed form is left with **Back** or a link in the panel, and lets the browser ask when the tab
-    is closed or reloaded. Used by Articles, Events, Gallery, Forms and Newsletter. The browser's own
-    Back button is not covered.
+    changed form is left with **Back**, a link in the panel or the browser's own Back button, and lets the browser ask when the tab
+    is closed or reloaded. Used by Articles, Events, Gallery, Forms, Newsletter and Opportunities. A
+    browser without the Navigation API does not ask on its own Back button.
   - `ConfirmDialog` takes an `icon`; `DELETE_HINT` is the shared "you can revert it" text.
 
   Typing in the search box or opening a row menu re-renders only that part, not the whole table.

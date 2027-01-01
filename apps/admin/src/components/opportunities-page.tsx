@@ -43,6 +43,7 @@ import {
 } from "@/components/ui/rich-text-box";
 import { Select } from "@/components/ui/select";
 import { ToastBanner, useToastMessage } from "@/components/ui/toast";
+import { useUnsavedGuard } from "@/components/ui/unsaved-guard";
 import { UploadBar } from "@website/ui";
 
 export const TYPE_LABELS: Record<OpportunityType, string> = {
@@ -145,6 +146,8 @@ export function OpportunitiesPage(props: {
   const inline = useImageUpload("opportunity");
   const [editing, setEditing] = useState<OpportunityRow | "new" | null>(null);
   const [form, setForm] = useState<Form>(emptyForm(""));
+  const unsaved = useUnsavedGuard(editing !== null, form);
+  const close = () => unsaved.leave(() => setEditing(null));
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [query, setQuery] = useState("");
@@ -411,10 +414,10 @@ export function OpportunitiesPage(props: {
         asForm
         open={editing !== null}
         title={editing === "new" ? "Add Posting" : "Edit Posting"}
-        onClose={() => setEditing(null)}
+        onClose={close}
         footer={
           <div className="admin-modal__footer-row">
-            <Button variant="outline" icon="chevronLeft" onClick={() => setEditing(null)}>
+            <Button variant="outline" icon="chevronLeft" onClick={close}>
               Back
             </Button>
             <Button
@@ -638,6 +641,7 @@ export function OpportunitiesPage(props: {
           </Select>
         </div>
       </Modal>
+      {unsaved.dialog}
       <ToastBanner message={toast.message} />
     </div>
   );
