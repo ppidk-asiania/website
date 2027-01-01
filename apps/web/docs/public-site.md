@@ -426,8 +426,7 @@ Above the statutes card, while at least one recruitment is open (`isRecruitmentO
 
 `/donate` (footer link): a signed-in member sees the published donation channels with their
 payment details (never cached, never shown to visitors), a form (channel, amount, message, "show my
-name", proof file) that posts to `/api/donations` (query string plus the file as body, like the event
-proof), and the donor gets a receipt e-mail. Everyone sees the Supporters wall (names or
+name", proof file) that posts to `/api/donations` (one multipart form), and the donor gets a receipt e-mail. Everyone sees the Supporters wall (names or
 "Anonymous", no amounts; cached for minutes, `cacheTag("supporters")`). Managed on the admin
 Finance > Donations page. Code: `apps/web/src/server/donations.ts`, `donation-upload.ts`.
 
@@ -447,9 +446,9 @@ minutes (`cacheTag("universities")`). Code: `apps/web/src/server/universities-di
 `/inventory` (footer link) lists the equipment the organisation lends: published items that are
 not retired, each with "N available" (or "All out on loan"). Hidden, retired and deleted items are
 never listed. Cached for minutes (`cacheTag("inventory")`). Below the list a request form: a signed-in member
-posts JSON to `/api/inventory/loans` (complete profile needed); anyone else posts the fields in the
-query string and a signed statement (PDF) as the body to `/api/inventory/outsider` with a reCAPTCHA
-token (action `loan_request`). A signed-in member also sees "Your requests" with Ask to return and
+posts JSON to `/api/inventory/loans` (complete profile needed); anyone else posts a multipart form
+with the fields and a signed statement (PDF) to `/api/inventory/outsider` (never the query string: addresses
+end up in server logs) with a reCAPTCHA token (action `loan_request`). A signed-in member also sees "Your requests" with Ask to return and
 Cancel (`/api/inventory/loans/{id}?do=return|cancel`, only the member's own rows). A signed-in member
 can also offer an item to give or lend (`POST /api/inventory/offers`, JSON, complete profile needed) and
 sees the state of their offers below the form. Code: `apps/web/src/server/inventory.ts`,

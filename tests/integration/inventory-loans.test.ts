@@ -92,7 +92,8 @@ const outsiderRequest = (
   file: Uint8Array = PDF,
   token = "good",
 ) => {
-  const q = new URLSearchParams({
+  const form = new FormData();
+  const fields = {
     item: "item1",
     quantity: "1",
     purpose: "Wedding",
@@ -103,11 +104,13 @@ const outsiderRequest = (
     email: "budi@x.org",
     phone: "+62811111",
     ...over,
-  });
-  return new Request(`https://web.example/api/inventory/outsider?${q.toString()}`, {
+  };
+  for (const [key, value] of Object.entries(fields)) form.set(key, value);
+  form.set("statement", new File([file as unknown as ArrayBuffer], "statement.pdf"));
+  return new Request("https://web.example/api/inventory/outsider", {
     method: "POST",
     headers: { "x-captcha-token": token },
-    body: file as unknown as ArrayBuffer,
+    body: form,
   });
 };
 const item = (id = "item1") => fake.docs.get(`inventoryItems/${id}`) as Record<string, unknown>;
@@ -249,6 +252,33 @@ describe("borrowing (N7.2)", () => {
     expect(
       (await loanActions().openStatement("loan1", principal("x", ["inventory.read"]))).status,
     ).toBe(403);
+  });
+
+  it("an outsider's details are read from the form only, never from the address", async () => {
+    const send = (query: string, body: BodyInit) =>
+      web().outsider(
+        new Request(`https://web.example/api/inventory/outsider${query}`, {
+          method: "POST",
+          headers: { "x-captcha-token": "good" },
+          body,
+        }),
+      );
+    const query =
+      "?item=item1&quantity=1&purpose=Wedding&place=Hotel&from=2026-12-01&to=2026-12-03&name=Budi&email=budi@x.org&phone=%2B62811111";
+    expect((await send(query, PDF as unknown as ArrayBuffer)).status).toBe(400);
+    const onlyFile = new FormData();
+    onlyFile.set("statement", new File([PDF], "statement.pdf"));
+    expect((await send(query, onlyFile)).status).toBe(400);
+    const noFile = await outsiderRequest().formData();
+    noFile.delete("statement");
+    expect((await send("", noFile)).status).toBe(400);
+    expect(
+      (await web().outsider(outsiderRequest({}, new Uint8Array(5 * 1024 * 1024 + 1)))).status,
+    ).toBe(413);
+    expect(
+      (await web().outsider(outsiderRequest({}, new Uint8Array(6 * 1024 * 1024)))).status,
+    ).toBe(413);
+    expect(stored.size).toBe(0);
   });
 
   it("lists a member's own loans with their item names, loading the items in one query", async () => {

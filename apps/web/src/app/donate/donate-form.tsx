@@ -30,20 +30,11 @@ export function DonateForm(props: {
     const form = new FormData(event.currentTarget);
     const file = form.get("proof");
     if (!(file instanceof File) || file.size === 0) return setState("failed");
-    const text = (key: string) => {
-      const value = form.get(key);
-      return typeof value === "string" ? value : "";
-    };
-    const query = new URLSearchParams({
-      channel: text("channel"),
-      amount: text("amount"),
-      message: text("message"),
-      ...(form.get("name") ? { name: "1" } : {}),
-    });
     const formElement = event.currentTarget;
     setBusy(true);
+    setState("idle");
     try {
-      const response = await sending.send(`/api/donations?${query}`, file);
+      const response = await sending.send("/api/donations", form);
       setState(response.ok ? "sent" : "failed");
       if (response.ok) formElement.reset();
     } catch {
@@ -55,10 +46,10 @@ export function DonateForm(props: {
 
   const { labels } = props;
   return (
-    <form onSubmit={(event) => void send(event)}>
+    <form className="ui-form site-form" onSubmit={(event) => void send(event)}>
       <div className="ui-field">
         <label htmlFor="donation-channel">{labels.channel}</label>
-        <select id="donation-channel" name="channel" required>
+        <select id="donation-channel" className="ui-input" name="channel" required>
           {props.channels.map((c) => (
             <option key={c.id} value={c.id}>
               {c.label} ({c.currency})
@@ -68,19 +59,32 @@ export function DonateForm(props: {
       </div>
       <div className="ui-field">
         <label htmlFor="donation-amount">{labels.amount}</label>
-        <input id="donation-amount" name="amount" inputMode="decimal" required />
+        <input
+          id="donation-amount"
+          className="ui-input"
+          name="amount"
+          inputMode="decimal"
+          required
+        />
       </div>
       <div className="ui-field">
         <label htmlFor="donation-message">{labels.message}</label>
-        <textarea id="donation-message" name="message" maxLength={300} rows={3} />
+        <textarea
+          id="donation-message"
+          className="ui-input"
+          name="message"
+          maxLength={300}
+          rows={4}
+        />
       </div>
-      <label>
-        <input type="checkbox" name="name" /> {labels.showName}
+      <label className="site-choice">
+        <input type="checkbox" name="name" value="1" /> {labels.showName}
       </label>
       <div className="ui-field">
         <label htmlFor="donation-proof">{labels.proof}</label>
         <input
           id="donation-proof"
+          className="ui-input"
           name="proof"
           type="file"
           accept="image/jpeg,image/png,image/webp,application/pdf"
