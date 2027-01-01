@@ -23,6 +23,21 @@ export function formatEventDate(date: Date, timeZone: string, locale = "en-US"):
   }).format(date);
 }
 
+/** The day of an event, or its first to last day: "November 10 – 12, 2026". */
+export function formatEventDays(
+  startsAt: Date,
+  endsAt: Date | null,
+  timeZone: string,
+  locale = "en-US",
+): string {
+  return new Intl.DateTimeFormat(locale, {
+    timeZone,
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+  }).formatRange(startsAt, endsAt ?? startsAt);
+}
+
 /**
  * Home card date: "Apr 20 - 27" for a multi-day event, "Tue, Jun 16 at 1:00 PM" for a one-day one
  * (Indonesian: "20 - 27 Apr", "Sel, 16 Jun pukul 13.00").

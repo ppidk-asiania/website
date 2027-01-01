@@ -115,6 +115,7 @@ interface EventForm {
   title: string;
   type: EventType;
   start: string;
+  end: string;
   deadline: string;
   timezone: string;
   location: string;
@@ -133,6 +134,7 @@ const EMPTY_FORM: EventForm = {
   title: "",
   type: EVENT_TYPES[0],
   start: "",
+  end: "",
   deadline: "",
   timezone: "UTC",
   location: "",
@@ -177,6 +179,7 @@ function formFrom(ev: EventItem): EventForm {
     title: ev.title,
     type: ev.type,
     start: utcToWallTime(new Date(ev.startsAt), ev.timezone),
+    end: ev.endsAt ? utcToWallTime(new Date(ev.endsAt), ev.timezone) : "",
     deadline: ev.registrationClosesAt
       ? utcToWallTime(new Date(ev.registrationClosesAt), ev.timezone)
       : "",
@@ -394,6 +397,7 @@ function EventsList({
       title: form.title,
       type: form.type,
       startsAt: wallTimeToUtc(form.start, form.timezone)?.toISOString() ?? "",
+      endsAt: wallTimeToUtc(form.end, form.timezone)?.toISOString() ?? "",
       timezone: form.timezone,
       registrationClosesAt: wallTimeToUtc(form.deadline, form.timezone)?.toISOString() ?? null,
       location: form.location,
@@ -852,7 +856,7 @@ function EventsList({
 
             <div className="admin-field">
               <label className="admin-field__label" htmlFor="event-date">
-                Event Date &amp; Time *
+                Starts *
               </label>
               <input
                 id="event-date"
@@ -864,6 +868,23 @@ function EventsList({
                 {...errorProps("startsAt")}
               />
               {errorFor("startsAt")}
+            </div>
+
+            <div className="admin-field">
+              <label className="admin-field__label" htmlFor="event-end">
+                Ends *
+              </label>
+              <input
+                id="event-end"
+                required
+                className="admin-input admin-input--datetime"
+                type="datetime-local"
+                min={form.start}
+                value={form.end}
+                onChange={(e) => setForm({ ...form, end: e.target.value })}
+                {...errorProps("endsAt")}
+              />
+              {errorFor("endsAt")}
             </div>
 
             <div className="admin-field">

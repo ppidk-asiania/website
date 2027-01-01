@@ -29,6 +29,7 @@ export interface EventItem {
   type: EventType;
   typeLabel: string;
   startsAt: string;
+  endsAt: string | null;
   timezone: string;
   registrationClosesAt: string | null;
   location: string;
@@ -113,7 +114,8 @@ export function matchesTab(e: EventItem, tab: EventTab, nowIso: string): boolean
   if (tab === "all") return true;
   if (tab === "drafts") return e.status === "draft";
   if (e.status === "draft") return false;
-  return tab === "upcoming" ? e.startsAt >= nowIso : e.startsAt < nowIso;
+  const past = (e.endsAt ?? e.startsAt) <= nowIso;
+  return tab === "past" ? past : !past;
 }
 
 export function countdownLabel(startsAt: string, now: number): string | null {
@@ -134,6 +136,7 @@ export function toEventItem(
     type: e.type,
     typeLabel: label(EVENT_TYPE_LABELS, e.type),
     startsAt: e.startsAt.toISOString(),
+    endsAt: e.endsAt?.toISOString() ?? null,
     timezone: e.timezone,
     registrationClosesAt: e.registrationClosesAt?.toISOString() ?? null,
     location: e.location ?? "",

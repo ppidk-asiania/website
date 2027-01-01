@@ -4,6 +4,7 @@ import type { PublicAlbum } from "@website/domain/gallery";
 import {
   formatEventCardDate,
   formatEventDate,
+  formatEventDays,
   formatEventTimeRange,
 } from "../../apps/web/src/lib/event-time";
 import {
@@ -109,6 +110,17 @@ describe("public events list query (/events?category&q&ppi&time&from&to&page)", 
     expect(at("week")).toEqual(["dec29", "dec31"]);
     expect(at("month")).toEqual(["dec29", "dec31"]);
     expect(at("year")).toEqual(["jan", "dec1", "dec29", "dec31"]);
+  });
+
+  it("an event of several days stays listed until its last day", () => {
+    const all = [
+      event("long", "2026-11-03T02:00:00Z", { endsAt: new Date("2026-11-05T08:00:00Z") }),
+    ];
+    const on = (day: string) =>
+      pageOfEvents(all, { ...off, time: "upcoming" }, new Date(`${day}T03:00:00Z`)).items.length;
+    expect([on("2026-11-04"), on("2026-11-05"), on("2026-11-06")]).toEqual([1, 1, 0]);
+    const range = { ...off, from: "2026-11-05", to: "2026-11-30" };
+    expect(pageOfEvents(all, range).items).toHaveLength(1);
   });
 
   it("mid-year the week and month windows behave as rolling ranges", () => {
@@ -242,6 +254,9 @@ describe("event time on the event page", () => {
     const at = (iso: string) => new Date(iso);
     const start = at("2026-08-17T10:00:00Z");
     expect(formatEventDate(start, "Asia/Jakarta", "id-ID")).toBe("17 Agustus 2026");
+    expect(formatEventDays(start, null, "Asia/Jakarta", "id-ID")).toBe("17 Agustus 2026");
+    const end = new Date(start.getTime() + 2 * 86_400_000);
+    expect(formatEventDays(start, end, "Asia/Jakarta", "id-ID")).toMatch(/^17\D+19 Agustus 2026$/);
     expect(formatEventTimeRange(start, at("2026-08-17T12:00:00Z"), "Asia/Jakarta", "id-ID")).toBe(
       "17.00 - 19.00 (WIB)",
     );
