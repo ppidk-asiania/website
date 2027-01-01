@@ -86,7 +86,8 @@ describe("admin API keys", () => {
     });
 
     const stored = JSON.stringify([...fake.docs.entries()]);
-    expect(stored).not.toContain(plaintext.split("_").at(-1));
+    // the secret itself may contain "_"
+    expect(stored).not.toContain(plaintext.slice(`pk_live_${keyId}_`.length));
     const audit = [...fake.docs.entries()].filter(([path]) => path.startsWith("auditLogs/"));
     expect(audit).toHaveLength(1);
     expect(JSON.stringify(audit)).not.toContain("secretHash");
