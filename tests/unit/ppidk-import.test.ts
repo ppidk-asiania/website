@@ -10,7 +10,7 @@ const tables: PpidkTables = {
   users: tsv(
     ["id", "name", "email", "is_active", "timezone"],
     [
-      ["1", "Ana", "Ana@Example.org", "1", "Asia/Tokyo"],
+      ["1", "Ana", "Ana@Ppiasiania.example", "1", "Asia/Tokyo"],
       ["2", "Rio", "rio@example.org", "0", "NULL"],
       ["3", "No Mail", "NULL", "1", "NULL"],
     ],
@@ -288,7 +288,7 @@ describe("PPIDK people import (block J)", () => {
 
   it("imports people by e-mail; rows it cannot place are reported, not guessed", () => {
     expect(plan.people).toEqual([
-      { ppidkId: "1", email: "ana@example.org", name: "Ana", active: true },
+      { ppidkId: "1", email: "ana@ppiasiania.example", name: "Ana", active: true },
       { ppidkId: "2", email: "rio@example.org", name: "Rio", active: false },
     ]);
     expect(plan.skipped).toEqual([
@@ -352,7 +352,7 @@ describe("PPIDK people import (block J)", () => {
 
   it("maps profiles (incomplete until the member agrees again) and gives appointment roles", () => {
     expect(doc("memberProfiles/account-ana")).toMatchObject({
-      email: "ana@example.org",
+      email: "ana@ppiasiania.example",
       gender: "female",
       ppiCountry: "JP",
       university: "The University of Tokyo",

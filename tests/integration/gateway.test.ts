@@ -155,7 +155,12 @@ describe("gateway", () => {
   });
 
   describe("POST /v1/email (relay for web and admin)", () => {
-    const body = { to: "ana@example.org", subject: "Hi", text: "Hello", html: "<p>Hello</p>" };
+    const body = {
+      to: "ana@ppiasiania.example",
+      subject: "Pendaftaran Simposium PPIDK Asiania",
+      text: "Halo Ana, pendaftaranmu untuk Simposium PPIDK Asiania sudah kami terima.",
+      html: "<p>Halo Ana, pendaftaranmu untuk Simposium PPIDK Asiania sudah kami terima.</p>",
+    };
     const post = (
       k: string,
       payload: unknown = body,
@@ -177,8 +182,8 @@ describe("gateway", () => {
       expect(res.status).toBe(200);
       expect(await res.json()).toEqual({ id: "memory-1" });
       expect(memory.sent[0]).toMatchObject({
-        to: "ana@example.org",
-        subject: "Hi",
+        to: "ana@ppiasiania.example",
+        subject: "Pendaftaran Simposium PPIDK Asiania",
         from: "PPIDK (noreply) <noreply@example.org>",
         idempotencyKey: "a".repeat(64),
       });

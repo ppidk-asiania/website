@@ -76,7 +76,7 @@ beforeEach(async () => {
   });
   fake.docs.set("users/boss", { uid: "boss", ...user(["superadmin"]) });
   fake.docs.set("users/manager", { uid: "manager", ...user(["user_manager"]) });
-  fake.docs.set("users/ana", { uid: "ana", ...user(["visitor"]), email: "ana@example.org" });
+  fake.docs.set("users/ana", { uid: "ana", ...user(["visitor"]), email: "ana@ppiasiania.example" });
   methods = {
     ana: { providers: ["google.com"] },
     boss: { providers: ["google.com"] },
@@ -130,7 +130,7 @@ describe("Role Manager: give and remove roles", () => {
       module: "users",
       action: "UPDATE",
       resourceId: "ana",
-      title: "ana@example.org",
+      title: "ana@ppiasiania.example",
       actor: { type: "staff", id: "boss", email: "x@example.org" },
       revertible: false,
     });
@@ -536,7 +536,7 @@ describe("Role Manager → Add New People: give a role, or invite by e-mail", ()
       ok: true,
       data: { invited: false },
     });
-    expect(await add({ person: "ANA@example.org", roleId: "user_manager" })).toEqual({
+    expect(await add({ person: "ANA@ppiasiania.example", roleId: "user_manager" })).toEqual({
       ok: true,
       data: { invited: false },
     });
@@ -547,7 +547,7 @@ describe("Role Manager → Add New People: give a role, or invite by e-mail", ()
     expect(revokeSessions).toHaveBeenCalledWith("ana");
     expect(invitesSent).toEqual([]);
 
-    expect(await add({ person: "ana@example.org", roleId: "user_manager" })).toMatchObject({
+    expect(await add({ person: "ana@ppiasiania.example", roleId: "user_manager" })).toMatchObject({
       error: "refused",
       issues: [expect.stringContaining("already has")],
     });
@@ -573,7 +573,7 @@ describe("Role Manager → Add New People: give a role, or invite by e-mail", ()
     const find = createAccountActions(deps).findPeople(...as("boss"));
     expect(await find({ query: "ANA" })).toEqual({
       ok: true,
-      data: [{ uid: "ana", name: "Ana Putri", email: "ana@example.org" }],
+      data: [{ uid: "ana", name: "Ana Putri", email: "ana@ppiasiania.example" }],
     });
     expect(await find({ query: "ana putri" })).toMatchObject({ data: [{ uid: "ana" }] });
     expect(await find({ query: "An" })).toMatchObject({
@@ -981,7 +981,7 @@ describe("Role Manager → Add New People from a pasted list (N3.3)", () => {
     const result = await preview(
       "boss",
       list(
-        "ana@example.org ; Alumni",
+        "ana@ppiasiania.example ; Alumni",
         "new1@example.org ; Editor",
         "",
         "new2@example.org",
@@ -1007,7 +1007,7 @@ describe("Role Manager → Add New People from a pasted list (N3.3)", () => {
     const before = auditCount();
     const result = await apply(
       "boss",
-      list("ana@example.org ; Alumni", "new1@example.org ; Editor", "new2@example.org"),
+      list("ana@ppiasiania.example ; Alumni", "new1@example.org ; Editor", "new2@example.org"),
     );
     expect(result).toMatchObject({ ok: true });
     expect(

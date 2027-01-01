@@ -79,7 +79,7 @@ const l102 = {
 
 const tables: PpidkDocumentTables = {
   users: table([
-    { id: "1", email: "ana@example.org", name: "Ana" },
+    { id: "1", email: "ana@ppiasiania.example", name: "Ana" },
     { id: "2", email: "rio@example.org", name: "Rio" },
     { id: "9", name: "Tanpa surel" },
   ]),

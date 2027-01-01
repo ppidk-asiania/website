@@ -51,7 +51,7 @@ function googleToken(claims: Record<string, unknown> = {}, header: Record<string
     aud: CLIENT_ID,
     exp: NOW.getTime() / 1000 + 600,
     sub: "1001",
-    email: "Ana@Example.org",
+    email: "Ana@Ppiasiania.example",
     email_verified: true,
     name: "Ana",
     picture: "https://lh3.googleusercontent.com/a",
@@ -104,11 +104,14 @@ function setup(accounts: AuthAccountStore = store().accounts) {
 describe("account store (authAccounts + unique authLogins)", () => {
   it("keeps e-mail addresses and Google accounts unique, case-insensitively", async () => {
     const { accounts } = store();
-    const ana = await accounts.create({ ...blank, uid: "ana", email: "ana@example.org" }, NOW);
-    expect(ana).toMatchObject({ uid: "ana", email: "ana@example.org", createdAt: NOW });
-    expect(await accounts.create({ ...blank, email: "ana@example.org" }, NOW)).toBeNull();
+    const ana = await accounts.create(
+      { ...blank, uid: "ana", email: "ana@ppiasiania.example" },
+      NOW,
+    );
+    expect(ana).toMatchObject({ uid: "ana", email: "ana@ppiasiania.example", createdAt: NOW });
+    expect(await accounts.create({ ...blank, email: "ana@ppiasiania.example" }, NOW)).toBeNull();
     expect(await accounts.create({ ...blank, uid: "ana" }, NOW)).toBeNull();
-    expect((await accounts.findByEmail("ANA@example.org"))?.uid).toBe("ana");
+    expect((await accounts.findByEmail("ANA@ppiasiania.example"))?.uid).toBe("ana");
     const google = { sub: "9", email: "b@example.org", name: null, picture: null };
     const bo = await accounts.create({ ...blank, google }, NOW);
     expect(bo?.uid).toMatch(/^[0-9a-f-]{36}$/);
@@ -120,11 +123,11 @@ describe("account store (authAccounts + unique authLogins)", () => {
 
   it("moves the login keys when the e-mail or Google account changes, never onto another account", async () => {
     const { accounts } = store();
-    await accounts.create({ ...blank, uid: "ana", email: "ana@example.org" }, NOW);
+    await accounts.create({ ...blank, uid: "ana", email: "ana@ppiasiania.example" }, NOW);
     await accounts.create({ ...blank, uid: "bo", email: "bo@example.org" }, NOW);
     expect(await accounts.update("ana", { email: "bo@example.org" })).toBe(false);
     expect(await accounts.update("ana", { email: "new@example.org" })).toBe(true);
-    expect(await accounts.findByEmail("ana@example.org")).toBeNull();
+    expect(await accounts.findByEmail("ana@ppiasiania.example")).toBeNull();
     expect((await accounts.findByEmail("new@example.org"))?.uid).toBe("ana");
     expect(await accounts.update("ana", { name: "Ana" })).toBe(true);
     expect(await accounts.update("gone", { name: "x" })).toBe(false);
@@ -132,9 +135,9 @@ describe("account store (authAccounts + unique authLogins)", () => {
 
   it("finds nothing for a login whose account row is gone, and deletes account and logins together", async () => {
     const { accounts, docs } = store();
-    await accounts.create({ ...blank, uid: "ana", email: "ana@example.org" }, NOW);
+    await accounts.create({ ...blank, uid: "ana", email: "ana@ppiasiania.example" }, NOW);
     docs.delete("authAccounts/ana");
-    expect(await accounts.findByEmail("ana@example.org")).toBeNull();
+    expect(await accounts.findByEmail("ana@ppiasiania.example")).toBeNull();
     await accounts.create({ ...blank, uid: "bo", email: "bo@example.org" }, NOW);
     await accounts.delete("bo");
     await accounts.delete("bo");
@@ -146,11 +149,14 @@ describe("account store (authAccounts + unique authLogins)", () => {
 describe("session cookies (signed, checked against the account on every request)", () => {
   it("round-trips the uid, provider and sign-in time", async () => {
     const { accounts, identity } = setup();
-    await accounts.create({ ...blank, uid: "ana", email: "ana@example.org", name: "Ana" }, NOW);
+    await accounts.create(
+      { ...blank, uid: "ana", email: "ana@ppiasiania.example", name: "Ana" },
+      NOW,
+    );
     const cookie = await identity.createSession("ana", "password", 3600_000);
     expect(await identity.verifySessionCookie(cookie)).toEqual({
       uid: "ana",
-      email: "ana@example.org",
+      email: "ana@ppiasiania.example",
       name: "Ana",
       picture: null,
       emailVerified: false,
@@ -223,10 +229,10 @@ describe("Google sign-in (Google Identity Services ID token)", () => {
     const uid = await signIn.google(googleToken());
     const account = await accounts.get(uid ?? "");
     expect(account).toMatchObject({
-      email: "ana@example.org",
+      email: "ana@ppiasiania.example",
       emailVerified: true,
       name: "Ana",
-      google: { sub: "1001", email: "ana@example.org" },
+      google: { sub: "1001", email: "ana@ppiasiania.example" },
     });
     expect(await signIn.google(googleToken({ name: "Ana B." }))).toBe(uid);
     expect((await accounts.get(uid ?? ""))?.google?.name).toBe("Ana B.");
@@ -260,7 +266,13 @@ describe("Google sign-in (Google Identity Services ID token)", () => {
   it("links Google to the account of the same e-mail; an unproven password is dropped with its sessions", async () => {
     const { signIn, accounts, identity, advance } = setup();
     await accounts.create(
-      { ...blank, uid: "ana", email: "ana@example.org", passwordHash: "scrypt$1$a$b", name: "Old" },
+      {
+        ...blank,
+        uid: "ana",
+        email: "ana@ppiasiania.example",
+        passwordHash: "scrypt$1$a$b",
+        name: "Old",
+      },
       NOW,
     );
     const cookie = await identity.createSession("ana", "password", 3600_000);
@@ -278,7 +290,7 @@ describe("Google sign-in (Google Identity Services ID token)", () => {
       {
         ...blank,
         uid: "ana",
-        email: "ana@example.org",
+        email: "ana@ppiasiania.example",
         emailVerified: true,
         passwordHash: "h",
         disabled: true,
@@ -297,7 +309,7 @@ describe("Google sign-in (Google Identity Services ID token)", () => {
       update: () => Promise.resolve(false),
       create: () => Promise.resolve(null),
     };
-    await base.create({ ...blank, uid: "ana", email: "ana@example.org" }, NOW);
+    await base.create({ ...blank, uid: "ana", email: "ana@ppiasiania.example" }, NOW);
     expect(await setup(refusing).signIn.google(googleToken())).toBeNull();
     expect(
       await setup(refusing).signIn.google(googleToken({ email: "new@example.org" })),
@@ -336,11 +348,11 @@ describe("Google key set", () => {
 describe("e-mail and password", () => {
   it("signs up once per address, sends a verification link and verifies the address with it; a second sign-up mails a reset link", async () => {
     const { signIn, accounts, links } = setup();
-    const uid = (await signIn.signUp(" Ana@Example.org ", "correct horse")) ?? "";
-    expect(await signIn.signUp("ana@example.org", "other pass")).toBeNull();
+    const uid = (await signIn.signUp(" Ana@Ppiasiania.example ", "correct horse")) ?? "";
+    expect(await signIn.signUp("ana@ppiasiania.example", "other pass")).toBeNull();
     expect(links).toEqual([
-      expect.objectContaining({ kind: "verify", to: "ana@example.org" }),
-      expect.objectContaining({ kind: "reset", to: "ana@example.org" }),
+      expect.objectContaining({ kind: "verify", to: "ana@ppiasiania.example" }),
+      expect.objectContaining({ kind: "reset", to: "ana@ppiasiania.example" }),
     ]);
     expect(await signIn.verifyEmail("garbage")).toBe(false);
     expect(await signIn.verifyEmail(links[0]?.token ?? "")).toBe(true);
@@ -351,50 +363,50 @@ describe("e-mail and password", () => {
 
   it("signs in with the right password only, case-insensitively, and never a disabled account", async () => {
     const { signIn, accounts } = setup();
-    const uid = (await signIn.signUp("ana@example.org", "correct horse")) ?? "";
-    expect(await signIn.password("ANA@example.org", "correct horse")).toBe(uid);
-    expect(await signIn.password("ana@example.org", "wrong horse")).toBeNull();
+    const uid = (await signIn.signUp("ana@ppiasiania.example", "correct horse")) ?? "";
+    expect(await signIn.password("ANA@ppiasiania.example", "correct horse")).toBe(uid);
+    expect(await signIn.password("ana@ppiasiania.example", "wrong horse")).toBeNull();
     expect(await signIn.password("nobody@example.org", "correct horse")).toBeNull();
     await accounts.update(uid, { disabled: true });
-    expect(await signIn.password("ana@example.org", "correct horse")).toBeNull();
+    expect(await signIn.password("ana@ppiasiania.example", "correct horse")).toBeNull();
   });
 
   it("resets a password with a one-hour, single-use link that proves the address and ends old sessions", async () => {
     const { signIn, accounts, identity, links, advance } = setup();
-    const uid = (await signIn.signUp("ana@example.org", "old password")) ?? "";
+    const uid = (await signIn.signUp("ana@ppiasiania.example", "old password")) ?? "";
     const cookie = await identity.createSession(uid, "password", 3600_000);
     await signIn.requestPasswordReset("nobody@example.org");
-    await signIn.requestPasswordReset("ana@example.org");
+    await signIn.requestPasswordReset("ana@ppiasiania.example");
     const reset = links.find((l) => l.kind === "reset");
-    expect(reset?.to).toBe("ana@example.org");
+    expect(reset?.to).toBe("ana@ppiasiania.example");
     const verify = links.find((l) => l.kind === "verify")?.token ?? "";
     expect(await signIn.resetPassword(verify, "new password")).toBeNull();
     advance(1);
     expect(await signIn.resetPassword(reset?.token ?? "", "new password")).toBe(uid);
     expect(await signIn.resetPassword(reset?.token ?? "", "third password")).toBeNull();
-    expect(await signIn.password("ana@example.org", "new password")).toBe(uid);
+    expect(await signIn.password("ana@ppiasiania.example", "new password")).toBe(uid);
     expect((await accounts.get(uid))?.emailVerified).toBe(true);
     expect(await identity.verifySessionCookie(cookie)).toBeNull();
-    await signIn.requestPasswordReset("ana@example.org");
+    await signIn.requestPasswordReset("ana@ppiasiania.example");
     advance(3600_001);
     expect(await signIn.resetPassword(links.at(-1)?.token ?? "", "late password")).toBeNull();
   });
 
   it("lets an account created without a password (Role Manager, chatbot) set one by reset", async () => {
     const { signIn, accounts, links } = setup();
-    await accounts.create({ ...blank, uid: "ana", email: "ana@example.org" }, NOW);
-    await signIn.requestPasswordReset("ana@example.org");
+    await accounts.create({ ...blank, uid: "ana", email: "ana@ppiasiania.example" }, NOW);
+    await signIn.requestPasswordReset("ana@ppiasiania.example");
     expect(await signIn.resetPassword(links[0]?.token ?? "", "first password")).toBe("ana");
-    expect(await signIn.password("ana@example.org", "first password")).toBe("ana");
+    expect(await signIn.password("ana@ppiasiania.example", "first password")).toBe("ana");
   });
 
   it("sends no reset link to a disabled account, and a reset that cannot be saved fails", async () => {
     const base = store().accounts;
     const { signIn, links } = setup(base);
-    const uid = (await signIn.signUp("ana@example.org", "old password")) ?? "";
-    await signIn.requestPasswordReset("ana@example.org");
+    const uid = (await signIn.signUp("ana@ppiasiania.example", "old password")) ?? "";
+    await signIn.requestPasswordReset("ana@ppiasiania.example");
     await base.update(uid, { disabled: true });
-    await signIn.requestPasswordReset("ana@example.org");
+    await signIn.requestPasswordReset("ana@ppiasiania.example");
     expect(links.filter((l) => l.kind === "reset")).toHaveLength(1);
     expect(await signIn.resetPassword(links.at(-1)?.token ?? "", "new password")).toBeNull();
     await base.update(uid, { disabled: false });
@@ -407,12 +419,12 @@ describe("e-mail and password", () => {
   it("removes passkeys added while the address was unproven once Google, a reset or the link proves it", async () => {
     for (const prove of ["google", "reset", "verify"] as const) {
       const { signIn, links, passkeys } = setup();
-      const uid = (await signIn.signUp("ana@example.org", "old password")) ?? "";
+      const uid = (await signIn.signUp("ana@ppiasiania.example", "old password")) ?? "";
       await passkeys.add(passkey(uid));
       if (prove === "google") expect(await signIn.google(googleToken())).toBe(uid);
       if (prove === "verify") expect(await signIn.verifyEmail(links[0]?.token ?? "")).toBe(true);
       if (prove === "reset") {
-        await signIn.requestPasswordReset("ana@example.org");
+        await signIn.requestPasswordReset("ana@ppiasiania.example");
         expect(await signIn.resetPassword(links.at(-1)?.token ?? "", "new password")).toBe(uid);
       }
       expect(await passkeys.listByUser(uid), prove).toEqual([]);
@@ -421,10 +433,10 @@ describe("e-mail and password", () => {
 
   it("keeps the passkeys of an address that was already proven", async () => {
     const { signIn, links, passkeys } = setup();
-    const uid = (await signIn.signUp("ana@example.org", "old password")) ?? "";
+    const uid = (await signIn.signUp("ana@ppiasiania.example", "old password")) ?? "";
     await signIn.verifyEmail(links[0]?.token ?? "");
     await passkeys.add(passkey(uid));
-    await signIn.requestPasswordReset("ana@example.org");
+    await signIn.requestPasswordReset("ana@ppiasiania.example");
     await signIn.resetPassword(links.at(-1)?.token ?? "", "new password");
     expect(await signIn.google(googleToken())).toBe(uid);
     expect(await passkeys.listByUser(uid)).toHaveLength(1);
@@ -447,7 +459,14 @@ describe("account admin (Role Manager, web settings) and account creator", () =>
     const { accounts, identity } = setup();
     const google = { sub: "1", email: "g@example.org", name: "G", picture: "p" };
     await accounts.create(
-      { ...blank, uid: "ana", email: "ana@example.org", name: "Ana", google, passwordHash: "h" },
+      {
+        ...blank,
+        uid: "ana",
+        email: "ana@ppiasiania.example",
+        name: "Ana",
+        google,
+        passwordHash: "h",
+      },
       NOW,
     );
     await accounts.create({ ...blank, uid: "bo", email: "bo@example.org" }, NOW);
@@ -458,7 +477,7 @@ describe("account admin (Role Manager, web settings) and account creator", () =>
     expect(await admin.details("ana")).toEqual({
       providers: [
         { providerId: "google.com", email: "g@example.org", name: "G", picture: "p" },
-        { providerId: "password", email: "ana@example.org", name: "Ana", picture: null },
+        { providerId: "password", email: "ana@ppiasiania.example", name: "Ana", picture: null },
       ],
       createdAt: NOW,
     });
@@ -489,15 +508,18 @@ describe("account admin (Role Manager, web settings) and account creator", () =>
   it("finds or creates the account of an address, also when another request created it first", async () => {
     const base = store().accounts;
     const ensure = createAccountCreator(base, () => NOW);
-    const created = await ensure(" Ana@Example.org ", "Ana");
+    const created = await ensure(" Ana@Ppiasiania.example ", "Ana");
     expect(created.created).toBe(true);
-    expect(await ensure("ana@example.org", "Ana")).toEqual({ uid: created.uid, created: false });
+    expect(await ensure("ana@ppiasiania.example", "Ana")).toEqual({
+      uid: created.uid,
+      created: false,
+    });
     let lookups = 0;
     const racing: AuthAccountStore = {
       ...base,
       findByEmail: (email) => (lookups++ === 0 ? Promise.resolve(null) : base.findByEmail(email)),
     };
-    expect(await createAccountCreator(racing)("ana@example.org", "Ana")).toEqual({
+    expect(await createAccountCreator(racing)("ana@ppiasiania.example", "Ana")).toEqual({
       uid: created.uid,
       created: false,
     });
