@@ -14,12 +14,14 @@ export function OfferForm({ labels }: { labels: Labels }) {
 
   const send = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const element = event.currentTarget; // React clears currentTarget before the answer arrives
+    const form = new FormData(element);
     const text = (key: string) => {
       const value = form.get(key);
       return typeof value === "string" ? value : "";
     };
     setBusy(true);
+    setState("idle");
     try {
       const response = await fetch("/api/inventory/offers", {
         method: "POST",
@@ -33,7 +35,8 @@ export function OfferForm({ labels }: { labels: Labels }) {
       });
       if (response.ok) {
         setState("sent");
-        event.currentTarget.reset();
+        element.reset();
+        setMode("give");
         return;
       }
       const body = (await response.json().catch(() => null)) as { error?: string } | null;
@@ -46,16 +49,17 @@ export function OfferForm({ labels }: { labels: Labels }) {
   };
 
   return (
-    <form onSubmit={(event) => void send(event)}>
+    <form className="ui-form site-form" onSubmit={(event) => void send(event)}>
       <p className="site-muted">{labels.hint}</p>
       <div className="ui-field">
         <label htmlFor="offer-name">{labels.name}</label>
-        <input id="offer-name" name="name" required maxLength={120} />
+        <input id="offer-name" className="ui-input" name="name" required maxLength={120} />
       </div>
       <div className="ui-field">
         <label htmlFor="offer-quantity">{labels.quantity}</label>
         <input
           id="offer-quantity"
+          className="ui-input"
           name="quantity"
           type="number"
           min={1}
@@ -65,12 +69,19 @@ export function OfferForm({ labels }: { labels: Labels }) {
       </div>
       <div className="ui-field">
         <label htmlFor="offer-description">{labels.description}</label>
-        <input id="offer-description" name="description" maxLength={500} />
+        <textarea
+          id="offer-description"
+          className="ui-input"
+          name="description"
+          rows={4}
+          maxLength={500}
+        />
       </div>
       <div className="ui-field">
         <label htmlFor="offer-mode">{labels.mode}</label>
         <select
           id="offer-mode"
+          className="ui-input"
           value={mode}
           onChange={(e) => setMode(e.target.value === "lend" ? "lend" : "give")}
         >
@@ -81,7 +92,7 @@ export function OfferForm({ labels }: { labels: Labels }) {
       {mode === "lend" ? (
         <div className="ui-field">
           <label htmlFor="offer-return">{labels.returnOn}</label>
-          <input id="offer-return" name="returnOn" type="date" required />
+          <input id="offer-return" className="ui-input" name="returnOn" type="date" required />
         </div>
       ) : null}
       <button type="submit" className="ui-button" disabled={busy}>
