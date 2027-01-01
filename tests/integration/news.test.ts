@@ -247,6 +247,46 @@ describe("News CMS: published articles", () => {
   });
 });
 
+describe("News CMS: saving a public or scheduled article as a draft", () => {
+  it.each([
+    ["published", "2026-10-18T04:00:00.000Z"],
+    ["scheduled", "2026-10-19T00:00:00.000Z"],
+  ])("a %s article stays as it is without the Publish permission", async (status, publishAt) => {
+    const created = await actions().save(...as(publisher))({
+      ...article,
+      publishAt,
+      version: null,
+      intent: "publish",
+    });
+    const id = created.ok ? created.data.id : "";
+    expect(
+      await actions().save(...as(editor))({
+        ...article,
+        title: "Changed",
+        publishAt,
+        id,
+        version: 1,
+        intent: "draft",
+      }),
+    ).toMatchObject({ error: "refused", issues: [expect.stringContaining("Publish permission")] });
+    expect(await store.get(id)).toMatchObject({ status, title: article.title, version: 1 });
+    expect(auditEntries().map((e) => e["action"])).toEqual(["CREATE"]);
+  });
+
+  it("with the Publish permission it goes back to draft and is audited as UNPUBLISH", async () => {
+    const created = await actions().save(...as(publisher))({
+      ...article,
+      version: null,
+      intent: "publish",
+    });
+    const id = created.ok ? created.data.id : "";
+    expect(
+      await actions().save(...as(publisher))({ ...article, id, version: 1, intent: "draft" }),
+    ).toMatchObject({ ok: true, data: { status: "draft" } });
+    expect(auditEntries().map((e) => e["action"])).toEqual(["CREATE", "UNPUBLISH"]);
+  });
+});
+
 describe("News CMS: articles saved before the image and date were required", () => {
   it("still publish and move to trash from the list (row menu / bulk bar)", async () => {
     const created = await actions().save(...as(publisher))({
