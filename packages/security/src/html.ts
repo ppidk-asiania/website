@@ -60,6 +60,13 @@ export function sanitizeRichText(html: string): string {
   return sanitizeHtml(html, OPTIONS);
 }
 
+/** Rich text shown under a page's own h1: a body that uses h1 has its headings moved one level down. */
+export function articleHtml(html: string): string {
+  const clean = sanitizeRichText(html);
+  if (!clean.includes("<h1")) return clean;
+  return clean.replace(/(<\/?h)([123])(?=[\s>])/g, (_, tag, level) => `${tag}${Number(level) + 1}`);
+}
+
 export function htmlToText(html: string): string {
   return sanitizeHtml(html, { allowedTags: [], allowedAttributes: {} }).trim();
 }

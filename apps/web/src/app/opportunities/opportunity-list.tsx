@@ -1,4 +1,4 @@
-import { sanitizeRichText } from "@website/security/html";
+import { articleHtml } from "@website/security/html";
 import type { PublicOpportunity } from "@website/domain/opportunities";
 import type { Dictionary } from "@/i18n/dictionaries";
 import { ApplyForm } from "./apply-form";
@@ -52,12 +52,12 @@ export function OpportunityList({
             <details>
               <summary>{labels.description}</summary>
               {o.description ? (
-                <div dangerouslySetInnerHTML={{ __html: sanitizeRichText(o.description) }} />
+                <div dangerouslySetInnerHTML={{ __html: articleHtml(o.description) }} />
               ) : null}
               {o.requirements ? (
                 <>
                   <h4>{labels.requirements}</h4>
-                  <div dangerouslySetInnerHTML={{ __html: sanitizeRichText(o.requirements) }} />
+                  <div dangerouslySetInnerHTML={{ __html: articleHtml(o.requirements) }} />
                 </>
               ) : null}
             </details>

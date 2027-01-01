@@ -324,6 +324,16 @@ interactive Asia–Oceania dot map (`ChapterMap`) still exists for them. Rules:
 - News: cached reads `src/server/news.ts` (`publicNews`, `publicNewsBySlug`), list query
   `src/lib/news-query.ts`, cards `src/components/news-cards.tsx`; rules in
   `packages/domain/docs/content.md`.
+- Search engines: `/sitemap.xml` (`src/app/sitemap.ts`, list in `src/server/sitemap.ts`) holds the public pages and every
+  published event, article, album and recruitment, built at request time from the cached reads with `WEB_URL` as the
+  address; a new public page is added to `PAGES` there. Pages behind an account, a code or a token stay out. `/robots.txt`
+  (`src/app/robots.ts`) allows everything and names the sitemap; on the live site Cloudflare adds its own rules for
+  AI crawlers above it.
+- Link previews (WhatsApp, LINE, Facebook, X): `shareCard` in `src/lib/share.ts`, set in the root layout: the event banner,
+  article image or album cover, else `public/share.png` (1200 × 630, the logo on the site's dark red). A page that
+  sets its own `openGraph` starts from `shareCard(image)`, because Next.js replaces the parent's as a whole.
+- One `h1` per page: article, newsletter and opportunity bodies go through `articleHtml` (`packages/security/src/html.ts`),
+  which moves their headings one level down when the body uses `h1`. The stored text does not change.
 - Page views: `src/components/page-view-tracker.tsx` (in the root layout; calls the server action
   `src/app/page-view-action.ts` on every path change), `src/server/page-views.ts` (`pageViewHit`:
   path check, bot filter, device, external referrer host, visitor = HMAC of UTC day + IP + user
@@ -333,7 +343,7 @@ interactive Asia–Oceania dot map (`ChapterMap`) still exists for them. Rules:
 - Tests: `tests/unit/web-news.test.ts`,
   `tests/unit/web-events.test.ts`, `tests/integration/web-registration.test.ts`,
   `tests/integration/event-registration.test.ts`, `tests/security/captcha.test.ts`,
-  `tests/integration/news.test.ts` (public reader), `tests/e2e/web.spec.ts`.
+  `tests/integration/news.test.ts` (public reader), `tests/security/sitemap.test.ts`, `tests/e2e/web.spec.ts`.
 
 ## How to use it
 

@@ -5,6 +5,7 @@ import { isPast, isRegistrationOpen } from "@website/domain/events";
 import { formatMoney, isValidSlug } from "@website/domain/shared";
 import { DICTIONARIES, LANG_COOKIE, languageFrom } from "@/i18n/dictionaries";
 import { cityOf, formatEventDate, formatEventTimeRange } from "@/lib/event-time";
+import { shareCard } from "@/lib/share";
 import { eventFormLinks, publicEventBySlug } from "@/server/events";
 import { publicAlbumForEvent } from "@/server/gallery";
 import { getSignedInUser } from "@/server/session";
@@ -17,15 +18,10 @@ const find = async (slug: string) => (isValidSlug(slug) ? publicEventBySlug(slug
 export async function generateMetadata({ params }: PageProps<"/events/[slug]">): Promise<Metadata> {
   const event = await find((await params).slug);
   if (!event) return {};
-  const description = event.description.slice(0, 200) || undefined;
   return {
     title: event.title,
-    description,
-    openGraph: {
-      title: event.title,
-      description,
-      images: event.bannerImage ? [event.bannerImage.url] : [],
-    },
+    description: event.description.slice(0, 200) || undefined,
+    openGraph: { ...shareCard(event.bannerImage), title: event.title },
   };
 }
 

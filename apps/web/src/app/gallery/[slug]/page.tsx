@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { isValidSlug } from "@website/domain/shared";
 import { DICTIONARIES, LANG_COOKIE, languageFrom } from "@/i18n/dictionaries";
 import { cityOf } from "@/lib/event-time";
+import { shareCard } from "@/lib/share";
 import { publicAlbumBySlug } from "@/server/gallery";
 
 export const instant = false;
@@ -17,7 +18,8 @@ export async function generateMetadata({
   if (!album) return {};
   return {
     title: album.eventTitle,
-    openGraph: { title: album.eventTitle, images: album.cover ? [album.cover.url] : [] },
+    ...(album.eventDescription ? { description: album.eventDescription.slice(0, 200) } : {}),
+    openGraph: { ...shareCard(album.cover), title: album.eventTitle },
   };
 }
 
@@ -39,9 +41,9 @@ export default async function AlbumPage({ params }: PageProps<"/gallery/[slug]">
   const year = album.eventStartsAt ? String(album.eventStartsAt.getFullYear()) : null;
   const city = album.eventLocation ? cityOf(album.eventLocation) : null;
   const type = album.eventType ? t.events.types[album.eventType] : null;
+  const brief = album.eventDescription?.trim().split(/\n{2,}/)[0];
   const photos = album.images;
   return (
-  const brief = album.eventDescription?.trim().split(/\n{2,}/)[0];
     <main className="site-event site-album">
       {album.cover && (
         // eslint-disable-next-line @next/next/no-img-element -- Storage serves sized WebP
