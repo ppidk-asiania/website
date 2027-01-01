@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { DICTIONARIES, LANG_COOKIE, languageFrom } from "@/i18n/dictionaries";
+import { unlistedMetadata } from "@/i18n/localized";
 import { PickupForm } from "./pickup-form";
 
-export const metadata: Metadata = {
-  title: "Ambil Sertifikat",
-  robots: { index: false, follow: false },
-};
+export const generateMetadata = (): Promise<Metadata> =>
+  unlistedMetadata((t) => t.verification.pickupTitle);
 export const instant = false;
 
 export default async function CertificatesPage() {

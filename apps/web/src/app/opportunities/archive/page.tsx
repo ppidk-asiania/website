@@ -1,10 +1,11 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { DICTIONARIES, LANG_COOKIE, languageFrom } from "@/i18n/dictionaries";
+import { pageMetadata } from "@/i18n/localized";
 import { opportunitiesFor } from "@/server/opportunities";
 import { OpportunityList } from "../opportunity-list";
 
-export const metadata: Metadata = { title: "Arsip peluang · Opportunity archive" };
+export const generateMetadata = (): Promise<Metadata> => pageMetadata("opportunitiesArchive");
 export const instant = false;
 
 export default async function OpportunityArchivePage() {

@@ -5209,6 +5209,12 @@ body:has(.site-settings) .site-footer {
   font-size: var(--text-sm);
 }
 
+.site-settings-card__text a {
+  color: var(--color-gold);
+  font-size: var(--text-sm);
+  text-decoration: underline;
+}
+
 .site-settings-status {
   font-size: var(--text-xs);
   font-weight: var(--font-bold);
@@ -5350,8 +5356,8 @@ body:has(.site-settings) .site-footer {
 
 .site-settings-code {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--space-4);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(var(--space-2), 2vw, var(--space-4));
 }
 
 .site-settings-code__digit {

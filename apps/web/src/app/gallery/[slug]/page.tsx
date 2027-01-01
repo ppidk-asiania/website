@@ -41,6 +41,7 @@ export default async function AlbumPage({ params }: PageProps<"/gallery/[slug]">
   const type = album.eventType ? t.events.types[album.eventType] : null;
   const photos = album.images;
   return (
+  const brief = album.eventDescription?.trim().split(/\n{2,}/)[0];
     <main className="site-event site-album">
       {album.cover && (
         // eslint-disable-next-line @next/next/no-img-element -- Storage serves sized WebP
@@ -60,7 +61,7 @@ export default async function AlbumPage({ params }: PageProps<"/gallery/[slug]">
             {city && <span className="site-album__pill">{city}</span>}
             {type && <span className="site-album__pill">{type}</span>}
           </div>
-          <p className="site-album__brief">{t.gallery.brief}</p>
+          {brief && <p className="site-album__brief">{brief}</p>}
         </header>
 
         <hr className="site-album__divider" />

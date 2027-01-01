@@ -12,8 +12,8 @@ test("web home responds with security headers", async ({ request }) => {
 test("public pages are available without signing in", async ({ request }) => {
   for (const [path, title] of [
     ["/", "Asia dan Oseania"],
-    ["/news", "Blog &amp; Article"],
-    ["/map", "Map PPI Negara"],
+    ["/news", "Blog &amp; Articles"],
+    ["/map", "Map of PPI Associations"],
     ["/events", "Events"],
     ["/gallery", "Our Gallery"],
     ["/about", "About us"],
