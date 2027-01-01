@@ -28,6 +28,7 @@ and link to it from the others.
 | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------- |
 | Public site (frame, language ID/EN, Home, News, About, Terms, Privacy) | [apps/web/docs/public-site.md](../apps/web/docs/public-site.md)                             |
 | News CMS (Article page, publish/schedule, rich text, preview)          | [packages/domain/docs/content.md](../packages/domain/docs/content.md)                       |
+| Newsletter (double opt-in, campaigns)                                  | [packages/domain/docs/newsletter.md](../packages/domain/docs/newsletter.md)                 |
 | Member profiles                                                        | [packages/domain/docs/members.md](../packages/domain/docs/members.md)                       |
 | Forms (versioned questions, Forms page)                                | [packages/domain/docs/forms.md](../packages/domain/docs/forms.md)                           |
 | Recruitment (Oprec set-up, applying, seats)                            | [packages/domain/docs/recruitment.md](../packages/domain/docs/recruitment.md)               |
@@ -38,7 +39,7 @@ and link to it from the others.
 | Short links (goppi.id, s.id, silent and interactive modes)             | [packages/domain/docs/links.md](../packages/domain/docs/links.md)                           |
 | Zoom (bookings, capacity, rooms, webhooks, recordings)                 | [packages/domain/docs/zoom.md](../packages/domain/docs/zoom.md)                             |
 | Tasks and calendar (My Tasks, unit boards, .ics feed)                  | [packages/domain/docs/tasks.md](../packages/domain/docs/tasks.md)                           |
-| Image uploads (5 MB, WebP, thumbnail, cPanel disk)                     | [packages/db/docs/files.md](../packages/db/docs/files.md)                                   |
+| Image uploads (5 MB, WebP, thumbnail, stored in MySQL)                 | [packages/db/docs/files.md](../packages/db/docs/files.md)                                   |
 | Database                                                               | [packages/db/docs/database.md](../packages/db/docs/database.md)                             |
 | Authentication (Google, email/password, passkeys, reset)               | [packages/auth/docs/authentication.md](../packages/auth/docs/authentication.md)             |
 | Authorization                                                          | [packages/permissions/docs/authorization.md](../packages/permissions/docs/authorization.md) |

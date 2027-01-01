@@ -9,12 +9,12 @@ Request and response schemas of the public API.
 
 ## Structure
 
-| Folder                           | Contains                           |
-| -------------------------------- | ---------------------------------- |
-| `src/events/`                    | Event DTO, list query, page        |
-| `src/registrations/`             | Registration request/response      |
-| `src/errors/`                    | Problem Details and problem types  |
-| `src/pagination/`, `src/health/` | Cursor pagination, health response |
+| Folder                           | Contains                                         |
+| -------------------------------- | ------------------------------------------------ |
+| `src/events/`                    | Event DTO, list query, page                      |
+| `src/email/`                     | E-mail relay request/response (`POST /v1/email`) |
+| `src/errors/`                    | Problem Details and problem types                |
+| `src/pagination/`, `src/health/` | Cursor pagination, health response               |
 
 ## Rules
 

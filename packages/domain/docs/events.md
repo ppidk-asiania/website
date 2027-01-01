@@ -246,4 +246,4 @@ deadline) → no existing `eventRegistrations/{eventId}_{uid}` → status by
 
 ## Configuration
 
-Uploads need `FILE_STORAGE_DIR`.
+None for uploads: they are stored in MySQL (`packages/db/docs/files.md`).

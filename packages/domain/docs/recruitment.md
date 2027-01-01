@@ -27,7 +27,7 @@ shows ONE next action.
   `/recruitment` goes straight to the recruitment when exactly one is open (`soleOpen`);
   upload route `POST /api/recruitment/[id]/portfolio[?question=q_…]`; logic
   `apps/web/src/server/recruitment.ts`, wiring `recruitment-wiring.ts`.
-- Tests: `tests/unit/recruitment.test.ts`, `tests/unit/admin-recruitment.test.ts`,
+- Tests: `tests/unit/recruitment.test.ts`,
   `tests/integration/recruitment.test.ts`, `tests/integration/selection.test.ts`,
   `tests/integration/interviews.test.ts`, `tests/integration/ratification.test.ts`,
   `tests/unit/personality.test.ts`, `tests/integration/personality.test.ts`,
@@ -281,9 +281,9 @@ storage>] [--apply]` (dry run by default, writes `import-recruitment-report.json
   reported and not imported (the platform sets the seat when it makes the offer);
   `appointment_id` links the application to `ppidk-appointment-<id>`. Personality results keep the scores only.
 - Files: only real PDFs (checked by their first bytes) found under `--files` are referenced and
-  copied privately to `FILE_STORAGE_DIR`; other files are listed in the report as skipped.
+  copied privately to the MySQL `files` collection; other files are listed in the report as skipped.
 
 ## Configuration
 
-`FILE_STORAGE_DIR` on web (portfolio uploads); `ANTHROPIC_API_KEY` and `CRON_SECRET` on admin (AI analysis, cron job `ai-jobs`); `LINK_SIGNING_SECRET` on web (the
+`ANTHROPIC_API_KEY` and `CRON_SECRET` on admin (AI analysis, cron job `ai-jobs`); `LINK_SIGNING_SECRET` on web (the
 personality test links; the same secret signs newsletter links, the purpose keeps them apart).

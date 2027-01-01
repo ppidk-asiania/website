@@ -62,4 +62,4 @@ job.
 
 ## Configuration
 
-Image uploads need `FILE_STORAGE_DIR`.
+None for image uploads: they are stored in MySQL (`packages/db/docs/files.md`).

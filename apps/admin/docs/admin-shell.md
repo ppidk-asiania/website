@@ -11,24 +11,24 @@ Every page has the same dark look: the same popup, table, fields, labels, text a
 
 ## Where it lives
 
-| Part                                | File                                                                       |
-| ----------------------------------- | -------------------------------------------------------------------------- |
-| Table, pagination, sort header      | `src/components/ui/data-table.tsx`                                         |
-| CSV download                        | `src/components/csv.ts`                                                    |
-| Status chip                         | `src/components/ui/badge.tsx` (`Badge`)                                    |
-| Field feedback (requirements)       | `src/components/ui/field-error.tsx` (`FieldError`)                         |
-| Dropdown (Newsletter status menu)   | `src/components/ui/select.tsx` (`Select`, search over 5 options)           |
-| Field and dropdown rules            | `src/components/fields-model.ts` (test: `tests/unit/admin-fields.test.ts`) |
-| Popup                               | `src/components/ui/modal.tsx` (`Modal`)                                    |
-| Dark look (all pages)               | `src/app/globals.css` "Dark admin pages"                                   |
-| Confirm dialog                      | `src/components/ui/confirm-dialog.tsx` (`ConfirmDialog`)                   |
-| Dark list page parts                | `src/components/ui/list-controls.tsx` (`ListCard`, `useListTable`, …)      |
-| Dark list page rules                | `src/components/list-model.ts` (test: `tests/unit/admin-list.test.ts`)     |
-| Rich text editor (type boxes)       | `src/components/ui/rich-text-box.tsx` (`RichTextStack`)                    |
-| Action error text (+ sign in again) | `src/components/action-error.tsx`, `src/components/action-message.ts`      |
-| Labels for stored keys (ID + EN)    | `src/labels.ts` (test: `tests/unit/admin-labels.test.ts`)                  |
-| Mutations                           | `src/server/guarded-action.ts` (`createGuardedAction`)                     |
-| Reference implementation            | Role Manager (`src/app/(panel)/roles`)                                     |
+| Part                                | File                                                                  |
+| ----------------------------------- | --------------------------------------------------------------------- |
+| Table, pagination, sort header      | `src/components/ui/data-table.tsx`                                    |
+| CSV download                        | `src/components/csv.ts`                                               |
+| Status chip                         | `src/components/ui/badge.tsx` (`Badge`)                               |
+| Field feedback (requirements)       | `src/components/ui/field-error.tsx` (`FieldError`)                    |
+| Dropdown (Newsletter status menu)   | `src/components/ui/select.tsx` (`Select`, search over 5 options)      |
+| Field and dropdown rules            | `src/components/fields-model.ts`                                      |
+| Popup                               | `src/components/ui/modal.tsx` (`Modal`)                               |
+| Dark look (all pages)               | `src/app/globals.css` "Dark admin pages"                              |
+| Confirm dialog                      | `src/components/ui/confirm-dialog.tsx` (`ConfirmDialog`)              |
+| Dark list page parts                | `src/components/ui/list-controls.tsx` (`ListCard`, `useListTable`, …) |
+| Dark list page rules                | `src/components/list-model.ts`                                        |
+| Rich text editor (type boxes)       | `src/components/ui/rich-text-box.tsx` (`RichTextStack`)               |
+| Action error text (+ sign in again) | `src/components/action-error.tsx`, `src/components/action-message.ts` |
+| Labels for stored keys (ID + EN)    | `src/labels.ts`                                                       |
+| Mutations                           | `src/server/guarded-action.ts` (`createGuardedAction`)                |
+| Reference implementation            | Role Manager (`src/app/(panel)/roles`)                                |
 
 The presentational parts stay in admin's own UI kit (`src/components/ui`, no data access),
 next to the existing components, rather than in `packages/ui`: only admin uses them.
@@ -114,7 +114,7 @@ router.push("/things"); router.refresh();
   `FieldError`: while the file is sent it shows "Uploading… n%", a bar and an X. X calls
   `cancel()`; `upload()` then returns `null` with no error. One hook (and one bar) per place
   images are added; the request is `sendWithProgress` from `@website/ui` (XMLHttpRequest, because
-  `fetch` cannot report upload progress), shared with web. Test: `tests/unit/browser/upload-progress.test.ts`.
+  `fetch` cannot report upload progress), shared with web.
 - **Dropdowns.** Use `Select` instead of `<select>` (same props and `<option>` children). With
   more than 5 options it opens a list with a search box (case and accents ignored); the native
   select stays hidden in the page, so `name`, `onChange`, `required` and GET forms still work.
@@ -305,8 +305,7 @@ router.push("/things"); router.refresh();
   title `--text-lg`, dropdown and tabs `--text-xs`, chart, tooltip and totals `--text-2xs`.
   Data: `pageViewStats`
   (`packages/db/src/sql/page-views.ts`), recorded by apps/web (`apps/web/docs/public-site.md`).
-  Tests: `tests/integration/page-views.test.ts`, `tests/unit/admin-navigation.test.ts`,
-  `tests/unit/admin-page-views.test.ts`.
+  Tests: `tests/integration/page-views.test.ts`, `tests/unit/admin-navigation.test.ts`.
 - **Site speed** (step 17.2, on the Dashboard, extra `dashboard.speed`; `src/components/site-speed-card.tsx`):
   real visitors' Core Web Vitals of the last 7 days: p75 of LCP, INP, CLS and TTFB per app
   (web, admin, store) in green / amber / red by Google's limits, and the five slowest routes by LCP

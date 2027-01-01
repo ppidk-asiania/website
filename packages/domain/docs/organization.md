@@ -61,7 +61,7 @@ These members are display data for the cabinet page only — not accounts and no
 - Admin: `apps/admin/src/server/chapters.ts`, `src/components/chapter-form.tsx`, the PPI tab in
   `src/components/organizations-page.tsx`, rows in `chapters-model.ts`
 - Web: `apps/web/src/server/chapters.ts`, `src/app/map/…`, About `src/app/about/page.tsx`, map
-  image `apps/web/public/map/asia-oceania.svg` (from PPIDK)
+  `CountryMap` from `@website/ui` (`packages/ui/src/map-countries.ts`)
 - Seat and desk names (step 10.1): see the section below; `deskTitle` is in the same domain file.
 - Periods: `Period`, `PeriodFormSchema`, `periodDatesFromName`, `canChangePeriod`,
   `canActivatePeriod`, `canDeletePeriod` in the same domain file; database `packages/db/src/sql/periods.ts`
@@ -256,4 +256,4 @@ past, uncancelled events of the period with their `finalAttendance` (else the nu
 
 ## Configuration
 
-Logo and member-photo uploads need `FILE_STORAGE_DIR`.
+None for logo and member-photo uploads: they are stored in MySQL (`packages/db/docs/files.md`).

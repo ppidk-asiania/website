@@ -1,6 +1,6 @@
 # gateway
 
-The only public API for third-party systems (`/v1`).
+The only public API for third-party systems (`/v1`), and the e-mail relay of web and admin.
 
 ## Responsibilities
 
@@ -20,7 +20,7 @@ The only public API for third-party systems (`/v1`).
 
 ## Rules
 
-- Domain `api.example.org`, local port **3003**.
+- Domain `api.ppiasiania.id`, local port **3003**.
 - Never imports staff auth, permissions, audit, UI or member personal data (lint-enforced). It does import `@website/email` to relay e-mail (DEC-35); nothing is stored.
 - Responses are explicit DTOs from `@website/contracts`, never database documents.
 - API keys are issued and revoked on the admin API keys page ([`apps/admin/docs/api-keys.md`](../admin/docs/api-keys.md)).

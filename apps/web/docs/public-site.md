@@ -203,7 +203,7 @@ list. All data is the admin chapters list (active chapters only,
 of a row is automatic from the chapter's country (`chapterRegion`,
 `packages/domain/docs/organization.md`; unknown countries go under Others). Below 64rem the map column shrinks; below 56rem the boxes stack. The old
 static images in `public/map/` (`asia-oseania-design.*`, `asia-oceania.svg`,
-`side-list.svg`) are no longer used.
+`side-list.svg`) were removed.
 
 **Chapter card** (`app/map/chapter-details.tsx`, the map page's information
 panel). The separate chapter page `/map/[slug]` was removed (user: "the ppi data should

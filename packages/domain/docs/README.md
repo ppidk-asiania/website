@@ -4,6 +4,7 @@
 | ------------------------------------ | ------------------------------------------------------------ |
 | [members.md](members.md)             | Member profiles: fields, validation, access, personal data   |
 | [content.md](content.md)             | News: fields, publish/schedule, slugs, rich text, admin page |
+| [newsletter.md](newsletter.md)       | Newsletter: double opt-in, campaigns, tracking               |
 | [events.md](events.md)               | Events: form, time zones, deadline, sponsors, admin page     |
 | [gallery.md](gallery.md)             | Gallery albums: event, 1–10 images, external album link      |
 | [organization.md](organization.md)   | Chapters (PPI Negara), the map and member councils           |
