@@ -20,7 +20,8 @@ export function LoanForm(props: {
 
   const send = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const form = new FormData(event.currentTarget);
+    const element = event.currentTarget; // React clears currentTarget before the answer arrives
+    const form = new FormData(element);
     const text = (key: string) => {
       const value = form.get(key);
       return typeof value === "string" ? value : "";
@@ -34,6 +35,7 @@ export function LoanForm(props: {
       to: text("to"),
     };
     setBusy(true);
+    setState("idle");
     try {
       let response: Response;
       if (props.signedIn) {
@@ -63,7 +65,7 @@ export function LoanForm(props: {
       }
       if (response.ok) {
         setState("sent");
-        event.currentTarget.reset();
+        element.reset();
         return;
       }
       const body = (await response.json().catch(() => null)) as { error?: string } | null;
@@ -78,16 +80,16 @@ export function LoanForm(props: {
   const field = (name: string, label: string, props: React.ComponentProps<"input"> = {}) => (
     <div className="ui-field">
       <label htmlFor={`loan-${name}`}>{label}</label>
-      <input id={`loan-${name}`} name={name} required {...props} />
+      <input id={`loan-${name}`} className="ui-input" name={name} required {...props} />
     </div>
   );
 
   return (
-    <form onSubmit={(event) => void send(event)}>
+    <form className="ui-form site-form" onSubmit={(event) => void send(event)}>
       <p className="site-muted">{props.signedIn ? labels.memberHint : labels.outsiderHint}</p>
       <div className="ui-field">
         <label htmlFor="loan-item">{labels.item}</label>
-        <select id="loan-item" name="item" required>
+        <select id="loan-item" className="ui-input" name="item" required>
           {props.items.map((item) => (
             <option key={item.id} value={item.id}>
               {item.name}
@@ -96,8 +98,10 @@ export function LoanForm(props: {
         </select>
       </div>
       {field("quantity", labels.quantity, { type: "number", min: 1, defaultValue: 1 })}
-      {field("from", labels.from, { type: "date" })}
-      {field("to", labels.to, { type: "date" })}
+      <div className="site-form__pair">
+        {field("from", labels.from, { type: "date" })}
+        {field("to", labels.to, { type: "date" })}
+      </div>
       {field("purpose", labels.purpose, { maxLength: 300 })}
       {field("place", labels.place, { maxLength: 120 })}
       {!props.signedIn ? (

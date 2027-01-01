@@ -2179,6 +2179,21 @@ body:has(.site-unit) .site-footer {
   max-width: var(--measure-content);
 }
 
+/* A file input is wider than a phone: let the grid shrink it. */
+.site-form :is(.ui-field, .ui-input) {
+  min-width: 0;
+}
+
+.site-form :is(textarea, input[type="file"]).ui-input {
+  padding-block: var(--space-2);
+}
+
+.site-form__pair {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-3);
+}
+
 .site-choices {
   margin: 0;
   padding: 0;
