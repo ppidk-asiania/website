@@ -45,30 +45,35 @@ export default async function ProfilePage({ searchParams }: { searchParams: Sear
   return (
     <SettingsShell d={d} tab="profile">
       {!user.emailVerified ? (
-        <p role="alert">{t.verifyFirst}</p>
+        <p role="alert">
+          {t.verifyFirst} <a href="/settings/account">{d.account.account}</a>
+        </p>
       ) : (
-        <ProfileForm
-          t={t}
-          language={language}
-          initial={toFormValues(profile)}
-          version={profile?.version ?? null}
-          policyVersion={PRIVACY_POLICY_VERSION}
-          chapters={chapterChoices}
-          next={next}
-          studyExtra={
-            complete &&
-            next === null && (
-              <>
-                {proof && <StudentProofForm t={t.proof} current={proof} />}
-                <GraduationForm
-                  t={t}
-                  version={profile.version}
-                  graduatedOn={profile.graduation.on}
-                />
-              </>
-            )
-          }
-        />
+        <>
+          {!complete && <p>{t.incomplete}</p>}
+          <ProfileForm
+            t={t}
+            language={language}
+            initial={toFormValues(profile)}
+            version={profile?.version ?? null}
+            policyVersion={PRIVACY_POLICY_VERSION}
+            chapters={chapterChoices}
+            next={next}
+            studyExtra={
+              complete &&
+              next === null && (
+                <>
+                  {proof && <StudentProofForm t={t.proof} current={proof} />}
+                  <GraduationForm
+                    t={t}
+                    version={profile.version}
+                    graduatedOn={profile.graduation.on}
+                  />
+                </>
+              )
+            }
+          />
+        </>
       )}
     </SettingsShell>
   );

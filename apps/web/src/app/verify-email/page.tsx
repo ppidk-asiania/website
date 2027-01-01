@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Suspense } from "react";
 import { AuthCard } from "@/components/auth-form";
 import { authMetadata, Localized } from "@/i18n/localized";
@@ -31,7 +30,7 @@ async function Outcome({ searchParams, t }: { searchParams: SearchParams; t: Dic
       <h1>{verified ? t.confirmed : t.broken}</h1>
       <p>{verified ? t.confirmedText : t.brokenText}</p>
       <p className="auth-footer">
-        <Link href="/settings/account">{t.goAccount}</Link>
+        <a href="/settings/start">{t.goAccount}</a>
       </p>
     </div>
   );
