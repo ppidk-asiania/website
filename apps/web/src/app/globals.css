@@ -122,6 +122,35 @@ body > main {
   position: relative;
 }
 
+/* On a narrow phone the logo gives way, so the Get Started chip stays on one line. */
+.site-header .site-logo-link {
+  min-width: 0;
+}
+
+.site-header .site-logo-mark {
+  max-width: 100%;
+  object-fit: contain;
+  object-position: left;
+}
+
+/* Beside the Get Started chip a phone has room for the logo's shield only. */
+@media (max-width: 27rem) {
+  .site-header__inner {
+    gap: var(--space-2);
+  }
+
+  .site-header__inner:has(.site-account-chip) .site-logo-mark {
+    width: calc(var(--space-12) * 0.78);
+    object-fit: cover;
+  }
+}
+
+.site-account,
+.site-account-chip {
+  flex: none;
+  white-space: nowrap;
+}
+
 .site-account-chip,
 .site-account-trigger {
   display: inline-flex;
@@ -439,6 +468,35 @@ body > main {
   font-weight: var(--font-bold);
 }
 
+/* ID / EN: beside the account on every screen size. */
+.site-lang {
+  display: inline-flex;
+  flex: none;
+  border: 1px solid var(--color-panel-line);
+  border-radius: var(--radius-md);
+}
+
+.site-lang button {
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-on-panel);
+  font: inherit;
+  font-size: var(--text-xs);
+  cursor: pointer;
+}
+
+.site-lang button:hover {
+  background: var(--color-panel-hover);
+}
+
+.site-lang button[aria-pressed="true"] {
+  background: var(--color-on-panel);
+  color: var(--color-black);
+  font-weight: var(--font-semibold);
+}
+
 .site-header__burger {
   justify-content: center;
   width: var(--size-control);
@@ -537,9 +595,10 @@ body > main {
   position: static;
   order: 1;
   flex: 0 0 auto;
+  gap: 0;
 }
 
-.site-header__menu[data-collapsed] ~ * {
+.site-header__menu[data-collapsed] ~ .site-lang {
   margin-left: auto;
 }
 
@@ -994,6 +1053,13 @@ body > main {
 
 .site-lists--news .site-lists__fields {
   grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* On a phone every filter gets its own row. */
+@media (max-width: 40rem) {
+  .site-lists--news .site-lists__fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 .site-lists--news .site-lists__bar .ui-input {

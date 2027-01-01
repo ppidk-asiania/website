@@ -4,7 +4,7 @@ import { Suspense } from "react";
 import { PUBLIC_NAME } from "@website/domain/shared";
 import { canAccessAdmin } from "@website/permissions";
 import { initials } from "@website/ui";
-import type { Dictionary } from "@/i18n/dictionaries";
+import type { Dictionary, Language } from "@/i18n/dictionaries";
 import { LEGAL_VERSION } from "@/i18n/dictionaries";
 import { activeChapters } from "@/server/chapters";
 import { getAppUrls } from "@/server/env";
@@ -13,6 +13,7 @@ import { FooterHeight } from "./footer-height";
 import { HeaderScroll } from "./header-scroll";
 import { AccountFallback, LoginChip, SiteAccount } from "./site-account";
 import { PPIDK_SOCIALS, SocialLinks } from "./social-links";
+import { LanguageSwitch } from "./language-switch";
 import { SiteNav } from "./site-nav";
 
 const ADDRESS =
@@ -34,7 +35,7 @@ function Logo({ t }: { t: Dictionary }) {
   );
 }
 
-export function SiteHeader({ t }: { t: Dictionary }) {
+export function SiteHeader({ t, language }: { t: Dictionary; language: Language }) {
   const links = [
     ["/about", t.nav.about],
     ["/events", t.nav.events],
@@ -64,6 +65,7 @@ export function SiteHeader({ t }: { t: Dictionary }) {
           store={storeUrl ? [storeUrl, t.footer.store] : null}
           home={["/", t.nav.home]}
         />
+        <LanguageSwitch current={language} label={t.nav.language} />
         <Suspense fallback={<AccountFallback t={t.account} />}>
           <HeaderAccount t={t} />
         </Suspense>

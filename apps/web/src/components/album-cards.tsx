@@ -13,7 +13,7 @@ export function AlbumCards({ items, t }: { items: readonly PublicAlbum[]; t: Dic
           )}
           {a.eventStartsAt ? (
             <p className="site-card__meta">
-              {formatEventDate(a.eventStartsAt, a.eventTimezone ?? "UTC")}
+              {formatEventDate(a.eventStartsAt, a.eventTimezone ?? "UTC", t.locale)}
               {a.eventLocation && (
                 <>
                   <span aria-hidden="true">•</span>

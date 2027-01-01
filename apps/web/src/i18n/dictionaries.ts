@@ -17,6 +17,8 @@ interface Section {
 }
 
 const id = {
+  /** How dates and times are written. */
+  locale: "id-ID",
   siteName: "PPIDK Asiania",
   meta: {
     home: {
@@ -109,6 +111,7 @@ const id = {
     gallery: "Galeri",
     map: "Peta",
     about: "Tentang Kami",
+    language: "Bahasa",
   },
   account: {
     login: "Mulai",
@@ -148,7 +151,7 @@ const id = {
   footer: {
     explore: "Jelajahi",
     services: "Layanan",
-    store: "Store",
+    store: "Toko",
     community: "Komunitas Kami",
     social: "Media sosial",
     rights: "Hak cipta dilindungi",
@@ -1585,6 +1588,7 @@ const id = {
 export type Dictionary = typeof id;
 
 const en: Dictionary = {
+  locale: "en-US",
   siteName: "PPIDK Asiania",
   meta: {
     home: {
@@ -1678,6 +1682,7 @@ const en: Dictionary = {
     gallery: "Gallery",
     map: "Map",
     about: "About Us",
+    language: "Language",
   },
   account: {
     login: "Get Started",

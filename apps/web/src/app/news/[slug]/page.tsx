@@ -40,7 +40,7 @@ export default async function NewsArticlePage({ params }: PageProps<"/news/[slug
         </a>
         <h1 className="site-lists__title">{item.title}</h1>
         <p className="site-article__meta">
-          {formatEventDate(item.publishAt, "UTC")}
+          {formatEventDate(item.publishAt, "UTC", t.locale)}
           <span aria-hidden="true">•</span>
           {t.news.categories[item.category]}
         </p>
