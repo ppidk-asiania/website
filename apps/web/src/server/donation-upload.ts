@@ -4,7 +4,8 @@ import { DonationInputSchema } from "@website/domain/organizations";
 import { detectProofType, MAX_PROOF_BYTES } from "@website/domain/members";
 import type { Message } from "@website/domain/messaging";
 import { RuleViolationError, toMinor } from "@website/domain/shared";
-import { jsonError, readBodyLimited } from "@website/security";
+import { jsonError } from "@website/security";
+import { readFormLimited } from "./form-body";
 
 export interface DonationUploadDeps {
   readonly donations: Pick<SqlDonationWebStore, "channel" | "submit">;
@@ -27,8 +28,8 @@ const refused = (error: Refusal, status = 400) =>
   Response.json({ ok: false, error }, { status, headers: noStore });
 
 /**
- * A donation sent with its proof (DEC-26): the fields travel in the query string, the file is the body
- * (as for the event proof). The donation waits as `pending` until a treasurer checks it.
+ * A donation sent with its proof (DEC-26): one form with the fields and the file, so the amount and the
+ * message never end up in the address. The donation waits as `pending` until a treasurer checks it.
  */
 export function createDonationUpload(deps: DonationUploadDeps) {
   return async (
@@ -40,21 +41,28 @@ export function createDonationUpload(deps: DonationUploadDeps) {
     request: Request,
   ): Promise<Response> => {
     if (!owner) return jsonError("unauthenticated");
-    const query = new URL(request.url).searchParams;
-    const channelId = query.get("channel") ?? "";
+    const form = await readFormLimited(request, MAX_PROOF_BYTES);
+    if (form === "too_large") return refused("too_large", 413);
+    if (form === "invalid") return refused("invalid");
+    const text = (key: string) => {
+      const value = form.get(key);
+      return typeof value === "string" ? value : "";
+    };
+    const channelId = text("channel");
     const channel = await deps.donations.channel(channelId).catch(() => null);
     if (!channel) return refused("no_channel", 404);
-    const amountMinor = toMinor(query.get("amount") ?? "", channel.currency);
+    const amountMinor = toMinor(text("amount"), channel.currency);
     if (amountMinor === null) return refused("amount");
     const parsed = DonationInputSchema.safeParse({
       channelId,
       amountMinor,
-      message: query.get("message") ?? "",
-      showName: query.get("name") === "1",
+      message: text("message"),
+      showName: text("name") === "1",
     });
-    if (!parsed.success) return refused("invalid");
-    const bytes = await readBodyLimited(request, MAX_PROOF_BYTES);
-    if (bytes === null) return refused("too_large", 413);
+    const proof = form.get("proof");
+    if (!parsed.success || !(proof instanceof File)) return refused("invalid");
+    if (proof.size > MAX_PROOF_BYTES) return refused("too_large", 413);
+    const bytes = new Uint8Array(await proof.arrayBuffer());
     const type = detectProofType(bytes);
     if (!type) return refused("not_file");
     const id = deps.uuid();

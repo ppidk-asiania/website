@@ -426,8 +426,7 @@ Above the statutes card, while at least one recruitment is open (`isRecruitmentO
 
 `/donate` (footer link): a signed-in member sees the published donation channels with their
 payment details (never cached, never shown to visitors), a form (channel, amount, message, "show my
-name", proof file) that posts to `/api/donations` (query string plus the file as body, like the event
-proof), and the donor gets a receipt e-mail. Everyone sees the Supporters wall (names or
+name", proof file) that posts to `/api/donations` (one multipart form), and the donor gets a receipt e-mail. Everyone sees the Supporters wall (names or
 "Anonymous", no amounts; cached for minutes, `cacheTag("supporters")`). Managed on the admin
 Finance > Donations page. Code: `apps/web/src/server/donations.ts`, `donation-upload.ts`.
 
