@@ -66,7 +66,7 @@ export default async function OpportunitiesPage({ searchParams }: PageProps<"/op
       <OpportunityList
         items={items}
         labels={labels}
-        empty={labels.empty}
+        empty={board.length === 0 ? labels.empty : t.events.noMatch}
         signedIn={user !== null}
         applied={applied}
       />

@@ -428,9 +428,11 @@ Finance > Donations page. Code: `apps/web/src/server/donations.ts`, `donation-up
 ## Universities directory
 
 `/universities` (footer link) lists the approved campuses (`universities`, status `approved`) of
-every active chapter's country, grouped by country, each country linking to its card on the map
-(`/map?country=JP`). A country filter and a name/city search are plain GET parameters read on the
-server (the page stays small; no list of thousands of names is sent to the browser). Pending and
+every active chapter's country, one row per country with its number of campuses. A row opens its first 50 campuses, a link to
+its card on the map (`/map?country=JP`) and "Show more" (50 more each time); several countries can be open. What is open is
+in the URL (`?open=JP.100,AU`, `universitySections` in `src/lib/university-query.ts`), so the rows are plain links and no
+list of thousands of names is sent to the browser. A country filter and a name/city search are GET parameters read on the
+server too; they open every country that matches. Pending and
 rejected proposals are never listed and no member counts are shown (small groups). Cached for
 minutes (`cacheTag("universities")`). Code: `apps/web/src/server/universities-directory.ts`.
 
