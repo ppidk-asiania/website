@@ -40,9 +40,10 @@ job.
 - Status: **Save draft** → `draft`; **Publish** → `published` (a past date) or `scheduled` when
   the date is in the future. While a published or scheduled article is edited the draft button reads
   **Save and make private**: it takes the article offline (audited as UNPUBLISH). The row menu **Publish / Make Private** works immediately
-  (published now / back to draft).
+  (back to draft). Publish keeps a date that was already reached, so an
+  article published again does not move to the top; otherwise the date becomes now.
 - Permissions: `articles.read` to see the page, `articles.edit` to add, edit and delete,
-  `articles.publish` to publish, schedule or unpublish (also when saving an already published
+  `articles.publish` to publish, schedule or unpublish (also when saving or deleting an already published
   or scheduled article, as a draft too). Checked on the server by `createGuardedAction` and `save` in
   `news.ts`; the page only hides or disables buttons.
 - Body HTML is sanitised on save **and** again on render. Allowed: paragraphs, headings, bold,

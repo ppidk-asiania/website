@@ -469,6 +469,7 @@ function ArticleList({
                 <MenuItem
                   icon="trash"
                   danger
+                  disabled={!canChange(r)}
                   onClick={() => setDeleteConfirm({ kind: "one", article: r })}
                 >
                   Delete<span className="admin-long"> Article</span>
